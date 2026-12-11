@@ -68,7 +68,9 @@ export const ClassSheetModal: React.FC<ClassSheetModalProps> = ({
   onLogAction,
 }) => {
   const isCaster = isSpellcasterClass(character.class);
+  const charEdition: '5e' | '5.5e' = character.edition === '5.5e' ? '5.5e' : '5e';
   const classLower = character.class.toLowerCase();
+  const subClassLowerSheet = (character.subclass || '').toLowerCase();
 
   // Determine Class Archetype
   const isBarbarian = classLower.includes('barb') || classLower.includes('bárbaro') || classLower.includes('barbaro');
@@ -94,8 +96,12 @@ export const ClassSheetModal: React.FC<ClassSheetModalProps> = ({
     bookTitle = `Códice Primitivo & Furia: ${character.name}`;
     bookSubtitle = 'Furia indómita, instinto de batalla y senda bárbara.';
   } else if (isMonk) {
-    bookTitle = `Templo Interior & Disciplina del Ki: ${character.name}`;
-    bookSubtitle = 'Flujo de energía Ki, artes marciales y técnicas sagradas.';
+    bookTitle = charEdition === '5.5e'
+      ? `Templo Interior & Concentración: ${character.name}`
+      : `Templo Interior & Disciplina del Ki: ${character.name}`;
+    bookSubtitle = charEdition === '5.5e'
+      ? 'Puntos de Concentración (Focus), artes marciales 5.5e (1d6–1d12) y técnicas sagradas.'
+      : 'Flujo de energía Ki, artes marciales y técnicas sagradas.';
   } else if (isFighter) {
     bookTitle = `Manual Táctico & Maestría de Armas: ${character.name}`;
     bookSubtitle = 'Reservas de combate, segundo aire y maniobras marciales.';
@@ -158,23 +164,49 @@ export const ClassSheetModal: React.FC<ClassSheetModalProps> = ({
         description: '+2 al daño cuerpo a cuerpo, ventaja en tiradas de Fuerza y resistencia a daño cortante, contundente y perforante.',
       });
     } else if (isMonk) {
-      res.push({
-        id: 'res-ki',
-        name: 'Puntos de Ki',
-        current: character.level,
-        max: character.level,
-        resetOn: 'short',
-        description: 'Puntos de Ki para Ráfaga de Golpes, Defensa Paciente, Paso del Viento y Golpe Aturdidor.',
-      });
+      if (charEdition === '5.5e') {
+        if (character.level >= 2) {
+          res.push({
+            id: 'res-puntos-ki',
+            name: 'Puntos de Concentración (Focus)',
+            current: character.level,
+            max: character.level,
+            resetOn: 'short',
+            description: 'Concentración del Monje (5.5e) para Ráfaga de Golpes, Defensa Paciente combinada, Paso del Viento combinado y Golpe Aturdidor.',
+          });
+          res.push({
+            id: 'res-metabolismo-sobrenatural',
+            name: 'Metabolismo Sobrenatural (5.5e)',
+            current: 1,
+            max: 1,
+            resetOn: 'long',
+            description: 'Al tirar Iniciativa (1/descanso largo): recuperas todos tus Puntos de Concentración y sanas 1 dado de Artes Marciales + nivel de monje PG.',
+          });
+        }
+      } else if (character.level >= 2) {
+        res.push({
+          id: 'res-ki',
+          name: 'Puntos de Ki',
+          current: character.level,
+          max: character.level,
+          resetOn: 'short',
+          description: 'Puntos de Ki para Ráfaga de Golpes, Defensa Paciente, Paso del Viento y Golpe Aturdidor.',
+        });
+      }
     } else if (isFighter) {
+      const maxSecondWind = charEdition === '5.5e'
+        ? (character.level >= 10 ? 4 : character.level >= 4 ? 3 : 2)
+        : 1;
       res.push({
         id: 'res-segundo-aire',
-        name: 'Segundo Aire (Second Wind)',
-        current: 1,
-        max: 1,
-        resetOn: 'short',
+        name: charEdition === '5.5e' ? 'Segundo Aliento (Second Wind 2024)' : 'Segundo Aire (Second Wind)',
+        current: maxSecondWind,
+        max: maxSecondWind,
+        resetOn: charEdition === '5.5e' ? 'long' : 'short',
         diceType: '1d10',
-        description: 'Acción adicional: recuperas 1d10 + nivel de guerrero puntos de golpe.',
+        description: charEdition === '5.5e'
+          ? 'Acción adicional: recuperas 1d10 + nivel de guerrero PG. Recuperas 1 uso en descanso corto y todos en descanso largo.'
+          : 'Acción adicional: recuperas 1d10 + nivel de guerrero puntos de golpe.',
       });
       res.push({
         id: 'res-oleada',
@@ -505,8 +537,6 @@ export const ClassSheetModal: React.FC<ClassSheetModalProps> = ({
   const profBonus = Math.floor((character.level - 1) / 4) + 2;
   const spellSaveDc = character.spellSaveDc || (8 + profBonus + abilityMod);
   const spellAttackBonus = character.spellAttackBonus !== undefined ? character.spellAttackBonus : (profBonus + abilityMod);
-
-  const charEdition: '5e' | '5.5e' = character.edition === '5.5e' ? '5.5e' : '5e';
 
   // Filter compendium strictly by race and class
   const filteredCompendium = React.useMemo(() => {
@@ -959,47 +989,111 @@ export const ClassSheetModal: React.FC<ClassSheetModalProps> = ({
                 )}
 
                 {/* Monk Features list */}
-                {isMonk && (
-                  <div className="space-y-3">
-                    <div className="p-3.5 bg-[#f4ece1] rounded-xl border border-[#d6c4aa]">
-                      <h4 className="font-bold font-fantasy text-xs text-[#294c63] uppercase">
-                        Ráfaga de Golpes (Flurry of Blows - 1 Ki)
-                      </h4>
-                      <p className="text-xs text-[#5c4a35] mt-1 leading-relaxed">
-                        Inmediatamente después de realizar la acción de Atacar en tu turno, puedes gastar 1 punto de Ki para realizar dos ataques desarmados como acción adicional.
-                      </p>
-                    </div>
+                {isMonk && (() => {
+                  const is55Monk = charEdition === '5.5e';
+                  const monkDie = is55Monk
+                    ? (character.level >= 17 ? '1d12' : character.level >= 11 ? '1d10' : character.level >= 5 ? '1d8' : '1d6')
+                    : (character.level >= 17 ? '1d10' : character.level >= 11 ? '1d8' : character.level >= 5 ? '1d6' : '1d4');
+                  const wisModMonk = Math.floor(((character.stats.wis || 10) - 10) / 2);
+                  const monkSaveDc = 8 + profBonus + wisModMonk;
+                  const isElementalistaMonk =
+                    subClassLowerSheet.includes('elementalista') ||
+                    subClassLowerSheet.includes('guerrero de los elementos') ||
+                    subClassLowerSheet.includes('warrior of the elements') ||
+                    (is55Monk && subClassLowerSheet.includes('element'));
 
-                    <div className="p-3.5 bg-[#f4ece1] rounded-xl border border-[#d6c4aa]">
-                      <h4 className="font-bold font-fantasy text-xs text-[#294c63] uppercase">
-                        Defensa Paciente (Patient Defense - 1 Ki)
-                      </h4>
-                      <p className="text-xs text-[#5c4a35] mt-1 leading-relaxed">
-                        Puedes gastar 1 punto de Ki para realizar la acción de Esquivar como acción adicional en tu turno.
-                      </p>
-                    </div>
-
-                    <div className="p-3.5 bg-[#f4ece1] rounded-xl border border-[#d6c4aa]">
-                      <h4 className="font-bold font-fantasy text-xs text-[#294c63] uppercase">
-                        Paso del Viento (Step of the Wind - 1 Ki)
-                      </h4>
-                      <p className="text-xs text-[#5c4a35] mt-1 leading-relaxed">
-                        Gastas 1 punto de Ki para realizar la acción de Destrabarse o Correr como acción adicional, y tu distancia de salto se duplica durante el turno.
-                      </p>
-                    </div>
-
-                    {character.level >= 5 && (
+                  return (
+                    <div className="space-y-3">
                       <div className="p-3.5 bg-[#f4ece1] rounded-xl border border-[#d6c4aa]">
-                        <h4 className="font-bold font-fantasy text-xs text-[#294c63] uppercase">
-                          Golpe Aturdidor (Stunning Strike - 1 Ki)
-                        </h4>
+                        <div className="flex items-center justify-between gap-2">
+                          <h4 className="font-bold font-fantasy text-xs text-[#294c63] uppercase">
+                            Artes Marciales & Ráfaga de Golpes ({is55Monk ? '1 Concentración' : '1 Ki'})
+                          </h4>
+                          <span className="text-[11px] font-mono font-bold text-[#294c63] bg-[#e6eef2] px-2 py-0.5 rounded border border-[#bfd3de]">
+                            Dado: {monkDie}
+                          </span>
+                        </div>
                         <p className="text-xs text-[#5c4a35] mt-1 leading-relaxed">
-                          Al impactar con un ataque cuerpo a cuerpo, gasta 1 Ki: el objetivo debe superar salvación de Constitución (CD {8 + profBonus + Math.floor((character.stats.wis - 10) / 2)}) o quedar Aturdido hasta el final de tu siguiente turno.
+                          {is55Monk
+                            ? `Tus ataques desarmados usan ${monkDie} y Destreza o Fuerza (y pueden apresar/empujar usando Destreza). Puedes hacer 1 ataque desarmado como acción adicional gratis, o gastar 1 Punto de Concentración para Ráfaga de Golpes (${character.level >= 10 ? '3 ataques desarmados' : '2 ataques desarmados'}).`
+                            : `Inmediatamente después de realizar la acción de Atacar en tu turno, puedes realizar 1 ataque desarmado (${monkDie}) gratis como acción adicional o gastar 1 punto de Ki para hacer dos ataques desarmados.`}
                         </p>
                       </div>
-                    )}
-                  </div>
-                )}
+
+                      <div className="p-3.5 bg-[#f4ece1] rounded-xl border border-[#d6c4aa]">
+                        <h4 className="font-bold font-fantasy text-xs text-[#294c63] uppercase">
+                          Defensa Paciente ({is55Monk ? 'Gratis / 1 Concentración' : '1 Ki'})
+                        </h4>
+                        <p className="text-xs text-[#5c4a35] mt-1 leading-relaxed">
+                          {is55Monk
+                            ? 'Puedes realizar la acción de Desengancharse como acción adicional sin coste, o gastar 1 Punto de Concentración para Desengancharse y Esquivar al mismo tiempo.'
+                            : 'Puedes gastar 1 punto de Ki para realizar la acción de Esquivar como acción adicional en tu turno.'}
+                        </p>
+                      </div>
+
+                      <div className="p-3.5 bg-[#f4ece1] rounded-xl border border-[#d6c4aa]">
+                        <h4 className="font-bold font-fantasy text-xs text-[#294c63] uppercase">
+                          Paso del Viento ({is55Monk ? 'Gratis / 1 Concentración' : '1 Ki'})
+                        </h4>
+                        <p className="text-xs text-[#5c4a35] mt-1 leading-relaxed">
+                          {is55Monk
+                            ? 'Puedes realizar la acción de Correr como acción adicional sin coste, o gastar 1 Punto de Concentración para Correr y Desengancharse duplicando tu distancia de salto.'
+                            : 'Gastas 1 punto de Ki para realizar la acción de Destrabarse o Correr como acción adicional, y tu distancia de salto se duplica durante el turno.'}
+                        </p>
+                      </div>
+
+                      {character.level >= 3 && is55Monk && (
+                        <div className="p-3.5 bg-[#f4ece1] rounded-xl border border-[#d6c4aa]">
+                          <h4 className="font-bold font-fantasy text-xs text-[#294c63] uppercase">
+                            {character.level >= 13 ? 'Deflector de Energía (Deflect Energy - 5.5e)' : 'Deflectar Ataques (Deflect Attacks - 5.5e)'}
+                          </h4>
+                          <p className="text-xs text-[#5c4a35] mt-1 leading-relaxed">
+                            Reacción al recibir un impacto cuerpo a cuerpo o a distancia ({character.level >= 13 ? 'cualquier tipo de daño' : 'daño contundente, perforante o cortante'}): reduces el daño en 1d10 + Mod. Destreza + nivel de monje. Si queda en 0, puedes gastar 1 Punto de Concentración para redirigir el golpe (CD {monkSaveDc}).
+                          </p>
+                        </div>
+                      )}
+
+                      {character.level >= 5 && (
+                        <div className="p-3.5 bg-[#f4ece1] rounded-xl border border-[#d6c4aa]">
+                          <h4 className="font-bold font-fantasy text-xs text-[#294c63] uppercase">
+                            Golpe Aturdidor (Stunning Strike - {is55Monk ? '1 Concentración / turno' : '1 Ki'})
+                          </h4>
+                          <p className="text-xs text-[#5c4a35] mt-1 leading-relaxed">
+                            {is55Monk
+                              ? `Una vez por turno al impactar con un arma de monje o ataque desarmado, gastas 1 Punto de Concentración: salvación de Constitución (CD ${monkSaveDc}). Si falla queda Aturdido hasta el inicio de tu siguiente turno; si tiene éxito, su velocidad se reduce a la mitad y el siguiente ataque contra ella tiene ventaja.`
+                              : `Al impactar con un ataque cuerpo a cuerpo, gasta 1 Ki: el objetivo debe superar salvación de Constitución (CD ${monkSaveDc}) o quedar Aturdido hasta el final de tu siguiente turno.`}
+                          </p>
+                        </div>
+                      )}
+
+                      {isElementalistaMonk && character.level >= 3 && (
+                        <div className="p-3.5 bg-[#eef7fc] rounded-xl border-2 border-[#0284c7] space-y-1.5">
+                          <h4 className="font-bold font-fantasy text-xs text-[#0369a1] uppercase">
+                            Subclase Elementalista (Guerrero de los Elementos 5.5e)
+                          </h4>
+                          <p className="text-xs text-[#284b63] leading-relaxed">
+                            Conoces automáticamente el truco <strong>Elementalismo</strong>. Con <strong>Sintonía Elemental</strong> (1 Concentración al inicio de tu turno, 10 minutos), tus ataques desarmados ganan +10 pies de alcance (15 pies total), pueden infligir daño de Ácido, Frío, Fuego, Relámpago o Trueno, y al impactar obligan salvación de Fuerza (CD {monkSaveDc}) para acercar o alejar 10 pies al blanco.
+                          </p>
+                          {character.level >= 6 && (
+                            <p className="text-xs text-[#284b63] leading-relaxed">
+                              <strong>Estallido Elemental (Nv 6, 2 Concentración):</strong> Esfera de 20 pies de radio a hasta 120 pies infligiendo 3{monkDie.replace('1', '')} de daño elemental (salvación de Destreza CD {monkSaveDc} para mitad de daño).
+                            </p>
+                          )}
+                          {character.level >= 11 && (
+                            <p className="text-xs text-[#284b63] leading-relaxed">
+                              <strong>Zancada de los Elementos (Nv 11):</strong> Mientras Sintonía Elemental esté activa, obtienes velocidad de Vuelo y de Nado igual a tu velocidad normal.
+                            </p>
+                          )}
+                          {character.level >= 17 && (
+                            <p className="text-xs text-[#284b63] leading-relaxed">
+                              <strong>Epítome Elemental (Nv 17):</strong> Resistencia a un tipo elemental elegido, tu Zancada no cuesta energía adicional, los enemigos golpeados cerca reciben daño elemental extra y añades 1{monkDie.replace('1', '')} elemental adicional a un impacto por turno.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Pugilist Features list */}
                 {isPugilist && (
@@ -1290,7 +1384,7 @@ export const ClassSheetModal: React.FC<ClassSheetModalProps> = ({
                               </div>
                             </div>
 
-                            <p className="text-xs text-[#5c4a35] mt-2 line-clamp-2 leading-relaxed">
+                            <p className="text-xs text-[#5c4a35] mt-2 leading-relaxed">
                               {spell.description}
                             </p>
 
@@ -1460,7 +1554,7 @@ export const ClassSheetModal: React.FC<ClassSheetModalProps> = ({
                           </div>
                         </div>
 
-                        <p className="text-xs text-[#5c4a35] mt-2 line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-[#5c4a35] mt-2 leading-relaxed">
                           {spell.description}
                         </p>
 
@@ -1596,7 +1690,7 @@ export const ClassSheetModal: React.FC<ClassSheetModalProps> = ({
                               </button>
                             </div>
 
-                            <p className="text-xs text-[#5c4a35] mt-2 line-clamp-3 leading-relaxed">
+                            <p className="text-xs text-[#5c4a35] mt-2 leading-relaxed">
                               {spell.description}
                             </p>
 
@@ -1676,7 +1770,7 @@ export const ClassSheetModal: React.FC<ClassSheetModalProps> = ({
                             </div>
                           </div>
 
-                          <p className="text-xs text-[#5c4a35] mt-2 line-clamp-3 leading-relaxed">
+                          <p className="text-xs text-[#5c4a35] mt-2 leading-relaxed">
                             {spell.description}
                           </p>
 

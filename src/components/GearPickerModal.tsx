@@ -234,7 +234,7 @@ export const GearPickerModal: React.FC<GearPickerModalProps> = ({
                 <div className="flex items-start gap-2.5 min-w-0">
                   <EquipmentBadge name={item.name} size="md" />
                   <div className="min-w-0">
-                    <div className="font-fantasy font-bold text-xs sm:text-sm text-[#2c221a] group-hover:text-[#8c672b] transition truncate">
+                    <div className="font-fantasy font-bold text-xs sm:text-sm text-[#2c221a] group-hover:text-[#8c672b] transition leading-snug">
                       {item.name}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
@@ -254,7 +254,7 @@ export const GearPickerModal: React.FC<GearPickerModalProps> = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-[#5e4b37] mt-1 line-clamp-2 leading-snug">
+                    <p className="text-[11px] text-[#5e4b37] mt-1 leading-relaxed">
                       {item.description}
                     </p>
                   </div>

@@ -432,7 +432,7 @@ export const EquipmentBuilderModal: React.FC<EquipmentBuilderModalProps> = ({
                           <span className="font-bold">{isSpanish ? prop.labelEs : prop.labelEn}</span>
                           {selected && <Check className="w-3.5 h-3.5 text-[#ffd56b] shrink-0" />}
                         </div>
-                        <span className="text-[10px] text-[#8c745d] line-clamp-2 leading-tight">
+                        <span className="text-[10px] text-[#8c745d] leading-snug">
                           {isSpanish ? prop.descEs : prop.descEn}
                         </span>
                       </button>

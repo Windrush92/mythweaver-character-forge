@@ -283,7 +283,7 @@ export const ArmorPickerModal: React.FC<ArmorPickerModalProps> = ({
                       </div>
 
                       {/* Description */}
-                      <p className="text-xs text-[#5c4a35] mt-2.5 leading-relaxed line-clamp-3">
+                      <p className="text-xs text-[#5c4a35] mt-2.5 leading-relaxed">
                         {armor.description}
                       </p>
                     </div>

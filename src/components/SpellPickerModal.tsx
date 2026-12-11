@@ -228,7 +228,7 @@ export const SpellPickerModal: React.FC<SpellPickerModalProps> = ({
                       {/* Spell Top Header */}
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <h4 className="font-fantasy font-bold text-sm text-[#2c221a] truncate">
+                          <h4 className="font-fantasy font-bold text-sm text-[#2c221a] leading-snug">
                             {isSpanish ? spell.name : (spell.nameEn || translateDndTitle(spell.name))}
                             {isSpanish && spell.nameEn && spell.nameEn.toLowerCase() !== spell.name.toLowerCase() && (
                               <span className="text-[11px] font-serif font-normal italic text-[#8c672b] ml-1.5">
@@ -272,7 +272,7 @@ export const SpellPickerModal: React.FC<SpellPickerModalProps> = ({
                       </div>
 
                       {/* Description */}
-                      <p className="text-xs text-[#5c4a35] mt-2.5 leading-relaxed line-clamp-3">
+                      <p className="text-xs text-[#5c4a35] mt-2.5 leading-relaxed">
                         {isSpanish ? spell.description : (spell.descriptionEn || translateDndText(spell.description))}
                       </p>
                     </div>

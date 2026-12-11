@@ -369,7 +369,7 @@ export const WeaponPickerModal: React.FC<WeaponPickerModalProps> = ({
                       )}
 
                       {/* Description */}
-                      <p className="text-[11px] text-[#6b5845] mt-2 line-clamp-2 leading-relaxed">
+                      <p className="text-[11px] text-[#6b5845] mt-2 leading-relaxed">
                         {weapon.description}
                       </p>
                     </div>

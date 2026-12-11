@@ -3,6 +3,8 @@ import { Character, CharacterAttack, Spell } from '../types';
 import {
   WIKIDOT_RACES,
   WIKIDOT_CLASSES,
+  getWikidotClassesForEdition,
+  getClassByIdOrNameForEdition,
   WIKIDOT_BACKGROUNDS,
   FULL_CASTER_SLOTS_TABLE,
   HALF_CASTER_SLOTS_TABLE,
@@ -94,13 +96,15 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
   const [selectedDetailSpell, setSelectedDetailSpell] = useState<Spell | null>(null);
 
   // Current selected Wikidot entries
+  const charEdition: '5e' | '5.5e' = formData.edition === '5.5e' ? '5.5e' : '5e';
+  const classesCatalog = getWikidotClassesForEdition(charEdition);
+
   const currentRace = WIKIDOT_RACES.find(
     (r) => r.name.toLowerCase() === formData.race.toLowerCase() || r.id === formData.race.toLowerCase()
   ) || WIKIDOT_RACES[0];
 
-  const currentClass = WIKIDOT_CLASSES.find(
-    (c) => c.name.toLowerCase().includes(formData.class.toLowerCase()) || c.id === formData.class.toLowerCase()
-  ) || WIKIDOT_CLASSES[3]; // default Guerrero
+  const currentClass =
+    getClassByIdOrNameForEdition(formData.class, charEdition) || classesCatalog[3] || classesCatalog[0];
 
   const currentBackground = WIKIDOT_BACKGROUNDS.find(
     (b) => b.name.toLowerCase().includes(formData.background?.toLowerCase() || '') || b.id === formData.background?.toLowerCase()
@@ -109,8 +113,6 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
   const isCaster = isSpellcasterClass(formData.class);
 
   // Auto-calculate spell slots when class or level changes
-  const charEdition: '5e' | '5.5e' = formData.edition === '5.5e' ? '5.5e' : '5e';
-
   const updateSpellSlotsForClassAndLevel = (className: string, lvl: number) => {
     const norm = className.toLowerCase();
     let newSlots = {};
@@ -175,7 +177,7 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
 
   // When class changes
   const handleClassChange = (classId: string) => {
-    const selected = WIKIDOT_CLASSES.find((c) => c.id === classId || c.name === classId);
+    const selected = getClassByIdOrNameForEdition(classId, charEdition);
     if (!selected) return;
 
     const initialSubclass = selected.subclasses[0]?.name || '';
@@ -502,7 +504,7 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
                       onChange={(e) => handleClassChange(e.target.value)}
                       className="w-full bg-[#fcf9f2] border border-[#d6c4aa] rounded-md px-2.5 py-1.5 text-xs font-bold text-[#2c241b] focus:outline-none focus:border-[#8c672b]"
                     >
-                      {WIKIDOT_CLASSES.map((c) => (
+                      {classesCatalog.map((c) => (
                         <option key={c.id} value={c.name}>
                           {c.name} (d{c.hitDie})
                         </option>
@@ -847,7 +849,7 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-[#705c43] mt-1 line-clamp-2">
+                          <p className="text-[11px] text-[#705c43] mt-1 leading-relaxed">
                             {spell.description}
                           </p>
                         </div>
@@ -909,7 +911,7 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
                                 </span>
                               )}
                             </div>
-                            <p className="text-[10px] text-[#705c43] line-clamp-2 mt-0.5">{spell.description}</p>
+                            <p className="text-[10.5px] text-[#705c4a] leading-relaxed mt-0.5">{spell.description}</p>
                           </div>
                           <span className="text-[9px] bg-[#ded0ba] text-[#5e4b37] px-1.5 py-0.5 rounded font-mono shrink-0">
                             Bloqueado

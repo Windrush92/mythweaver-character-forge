@@ -295,8 +295,14 @@ export function getSongOfRestDie(level: number): 'd6' | 'd8' | 'd10' | 'd12' {
   return 'd6';
 }
 
-// 8.1 Dado de Artes Marciales del Monje (PHB p.78)
-export function getMonkMartialArtsDie(level: number): string {
+// 8.1 Dado de Artes Marciales del Monje (PHB 2014 p.78 vs PHB 2024 p.101)
+export function getMonkMartialArtsDie(level: number, edition: '5e' | '5.5e' = '5e'): string {
+  if (edition === '5.5e') {
+    if (level >= 17) return '1d12';
+    if (level >= 11) return '1d10';
+    if (level >= 5) return '1d8';
+    return '1d6';
+  }
   if (level >= 17) return '1d10';
   if (level >= 11) return '1d8';
   if (level >= 5) return '1d6';
@@ -416,7 +422,8 @@ export function generateClassResourcesForCharacter(
   level: number,
   stats: AbilityScores,
   existingResources?: ClassResource[],
-  subclassName?: string
+  subclassName?: string,
+  edition: '5e' | '5.5e' = '5e'
 ): ClassResource[] {
   const cLower = characterClass.toLowerCase();
   const chaMod = getAbilityModifier(stats.cha || 10);
@@ -438,7 +445,7 @@ export function generateClassResourcesForCharacter(
       current: findExistingCurrent('res-furia', maxRages),
       max: maxRages,
       resetOn: 'long',
-      description: `+${rageDmg} al daño cuerpo a cuerpo con FUE, ventaja en pruebas de Fuerza y resistencia a daño contundente, cortante y perforante.${level >= 20 ? ' (Furia ilimitada a Nivel 20)' : ''}`,
+      description: `+${rageDmg} al daño cuerpo a cuerpo con FUE, ventaja en pruebas y salvaciones de Fuerza y resistencia a daño contundente, cortante y perforante.${edition === '5.5e' ? ' En 5.5e recuperas 1 uso en descanso corto y todos en descanso largo, y puedes mantener la Furia usando acción adicional.' : ''}${level >= 20 ? ' (Furia ilimitada a Nivel 20)' : ''}`,
     });
 
     const subLower = (subclassName || '').toLowerCase();
@@ -501,57 +508,87 @@ export function generateClassResourcesForCharacter(
     const wisMod = getAbilityModifier(stats.wis || 10);
     const profBonus = Math.floor((level - 1) / 4) + 2;
     const subLower = (subclassName || '').toLowerCase();
-    const martialArtsDie = getMonkMartialArtsDie(level);
+    const is2024Monk = edition === '5.5e';
+    const martialArtsDie = getMonkMartialArtsDie(level, edition);
+    const monFocusCd = 8 + profBonus + wisMod;
 
-    // Ki (Energía Mística - Nivel 2+)
+    // Ki / Puntos de Concentración (Nivel 2+)
     if (level >= 2) {
       const maxKi = level;
-      result.push({
-        id: 'res-puntos-ki',
-        name: 'Puntos de Ki',
-        current: findExistingCurrent('res-puntos-ki', findExistingCurrent('res-ki', maxKi)),
-        max: maxKi,
-        resetOn: 'short',
-        description: `Energía mística (${maxKi} puntos, recarga en descanso corto): Ráfaga de Golpes (1 Ki, 2 ataques desarmados de ${martialArtsDie}), Defensa Paciente (1 Ki, Esquivar como acción adicional), Paso del Viento (1 Ki, Destrabarse o Correr con salto doble)${level >= 5 ? ', Golpe Aturdidor (1 Ki, salvación Con CD ' + (8 + profBonus + wisMod) + ' o Aturdido)' : ''}.`,
-      });
+      if (is2024Monk) {
+        const flurryCount = level >= 10 ? 3 : 2;
+        result.push({
+          id: 'res-puntos-ki',
+          name: 'Puntos de Concentración (Focus)',
+          current: findExistingCurrent('res-puntos-ki', findExistingCurrent('res-ki', maxKi)),
+          max: maxKi,
+          resetOn: 'short',
+          description: `Concentración del Monje (${maxKi} puntos, recarga en descanso corto o largo): Ráfaga de Golpes (1 Concentración: ${flurryCount} ataques desarmados de ${martialArtsDie}), Defensa Paciente (Desengancharse gratis como acción adicional; o 1 Concentración para Desengancharse y Esquivar), Paso del Viento (Correr gratis como acción adicional; o 1 Concentración para Correr + Desengancharse y salto doble)${level >= 5 ? `, Golpe Aturdidor (1 Concentración/turno, salvación Con CD ${monFocusCd}: Aturdido al fallar, o velocidad a la mitad y ventaja en el siguiente ataque contra el blanco si supera)` : ''}.`,
+        });
+
+        result.push({
+          id: 'res-metabolismo-sobrenatural',
+          name: 'Metabolismo Sobrenatural (5.5e)',
+          current: findExistingCurrent('res-metabolismo-sobrenatural', 1),
+          max: 1,
+          resetOn: 'long',
+          description: `1/descanso largo al tirar Iniciativa: recuperas todos tus Puntos de Concentración (${maxKi}) y sanas ${martialArtsDie} + ${level} puntos de golpe.`,
+        });
+      } else {
+        result.push({
+          id: 'res-puntos-ki',
+          name: 'Puntos de Ki',
+          current: findExistingCurrent('res-puntos-ki', findExistingCurrent('res-ki', maxKi)),
+          max: maxKi,
+          resetOn: 'short',
+          description: `Energía mística (${maxKi} puntos, recarga en descanso corto): Ráfaga de Golpes (1 Ki, 2 ataques desarmados de ${martialArtsDie}), Defensa Paciente (1 Ki, Esquivar como acción adicional), Paso del Viento (1 Ki, Destrabarse o Correr con salto doble)${level >= 5 ? ', Golpe Aturdidor (1 Ki, salvación Con CD ' + monFocusCd + ' o Aturdido)' : ''}.`,
+        });
+      }
     }
 
-    // Alma de Diamante (Diamond Soul - Nivel 14+)
+    // Nivel 14+: Alma de Diamante (5e) / Superviviente Disciplinado (5.5e)
     if (level >= 14) {
       result.push({
         id: 'res-alma-diamante',
-        name: 'Alma de Diamante (Diamond Soul)',
+        name: is2024Monk ? 'Superviviente Disciplinado (5.5e)' : 'Alma de Diamante (Diamond Soul)',
         current: 1,
         max: 1,
         resetOn: 'short',
-        description: 'Competencia en todas las tiradas de salvación. Además, si fallas una tirada de salvación, puedes gastar 1 Ki para volver a tirarla.',
+        description: is2024Monk
+          ? 'Competencia en todas las tiradas de salvación. Además, si fallas una tirada de salvación, puedes gastar 1 Punto de Concentración para repetirla.'
+          : 'Competencia en todas las tiradas de salvación. Además, si fallas una tirada de salvación, puedes gastar 1 Ki para volver a tirarla.',
       });
     }
 
-    // Cuerpo Vacío (Empty Body - Nivel 18+)
+    // Nivel 18+: Cuerpo Vacío (5e) / Defensa Superior (5.5e)
     if (level >= 18) {
       result.push({
         id: 'res-cuerpo-vacio',
-        name: 'Cuerpo Vacío (Empty Body)',
+        name: is2024Monk ? 'Defensa Superior (Superior Defense)' : 'Cuerpo Vacío (Empty Body)',
         current: 1,
         max: 1,
         resetOn: 'short',
-        description: 'Como acción por 4 Ki: te vuelves invisible durante 1 min y obtienes resistencia a todo daño excepto fuerza. Por 8 Ki: lanzas Proyección Astral.',
+        description: is2024Monk
+          ? 'Al inicio de tu turno (sin acción), gastas 3 Puntos de Concentración para obtener resistencia a todo tipo de daño excepto daño de fuerza durante 1 minuto.'
+          : 'Como acción por 4 Ki: te vuelves invisible durante 1 min y obtienes resistencia a todo daño excepto fuerza. Por 8 Ki: lanzas Proyección Astral.',
       });
     }
 
-    // --- RECURSOS Y RASGOS DE LAS 10 SUBCLASES DE MONJE ---
+    // --- RECURSOS Y RASGOS DE SUBCLASES DE MONJE ---
 
-    // 1. Camino de la Palma Abierta (Way of the Open Hand)
-    if (subLower.includes('palma') || subLower.includes('abierta') || subLower.includes('open hand')) {
+    // 1. Camino de la Palma Abierta / Guerrero de la Mano Abierta
+    if (subLower.includes('palma') || subLower.includes('mano abierta') || subLower.includes('abierta') || subLower.includes('open hand')) {
       if (level >= 6) {
+        const plenitudUses = is2024Monk ? Math.max(1, wisMod) : 1;
         result.push({
           id: 'res-plenitud-cuerpo',
           name: 'Plenitud del Cuerpo (Wholeness of Body)',
-          current: findExistingCurrent('res-plenitud-cuerpo', 1),
-          max: 1,
+          current: findExistingCurrent('res-plenitud-cuerpo', plenitudUses),
+          max: plenitudUses,
           resetOn: 'long',
-          description: `Acción (1/descanso largo): recuperas ${3 * level} puntos de golpe canalizando la armonía de tu Ki interno.`,
+          description: is2024Monk
+            ? `Acción adicional (${plenitudUses} usos/descanso largo, igual a Mod. Sabiduría): sanas ${martialArtsDie} + ${wisMod} PG.`
+            : `Acción (1/descanso largo): recuperas ${3 * level} puntos de golpe canalizando la armonía de tu Ki interno.`,
         });
       }
       if (level >= 17) {
@@ -561,7 +598,9 @@ export function generateClassResourcesForCharacter(
           current: 1,
           max: 1,
           resetOn: 'short',
-          description: 'Gastas 3 Ki al golpear con ataque desarmado para fijar vibraciones letales. Como acción posterior: salvación Con o cae a 0 PG (o sufre 10d10 daño necrótico si tiene éxito).',
+          description: is2024Monk
+            ? `Gastas 4 Puntos de Concentración al impactar un ataque desarmado para fijar vibraciones letales. Como acción posterior: salvación de Con (CD ${monFocusCd}), infligiendo 10d12 de daño de fuerza si falla o la mitad si tiene éxito.`
+            : 'Gastas 3 Ki al golpear con ataque desarmado para fijar vibraciones letales. Como acción posterior: salvación Con o cae a 0 PG (o sufre 10d10 daño necrótico si tiene éxito).',
         });
       }
     }
@@ -717,7 +756,7 @@ export function generateClassResourcesForCharacter(
       }
     }
 
-    // 7. Camino de la Sombra (Way of Shadow)
+    // 7. Camino / Guerrero de la Sombra (Shadow)
     if (subLower.includes('sombra') || subLower.includes('shadow')) {
       if (level >= 3) {
         result.push({
@@ -726,13 +765,34 @@ export function generateClassResourcesForCharacter(
           current: 1,
           max: 1,
           resetOn: 'short',
-          description: `Gastas 2 Ki para lanzar Oscuridad, Pasar sin Huella, Silencio o Visión en la Oscuridad sin componentes materiales.${level >= 6 ? ' A Nivel 6+: como acción adicional te teletransportas 60 pies entre sombras con ventaja en el siguiente ataque.' : ''}${level >= 11 ? ' A Nivel 11+: te vuelves invisible en penumbra u oscuridad.' : ''}`,
+          description: is2024Monk
+            ? `Aprendes Ilusión Menor. Gastas 1 Concentración para lanzar Oscuridad sin componentes viendo a través de ella.${level >= 6 ? ' Nv 6 Paso Sombrío: acción adicional te teletransportas 60 pies entre sombras con ventaja.' : ''}${level >= 11 ? ' Nv 11 Paso Sombrío Mejorado: gastas 1 Concentración para prescindir de oscuridad.' : ''}${level >= 17 ? ' Nv 17 Manto de Sombras: 3 Concentración para volverte invisible e incorpóreo.' : ''}`
+            : `Gastas 2 Ki para lanzar Oscuridad, Pasar sin Huella, Silencio o Visión en la Oscuridad sin componentes materiales.${level >= 6 ? ' A Nivel 6+: como acción adicional te teletransportas 60 pies entre sombras con ventaja en el siguiente ataque.' : ''}${level >= 11 ? ' A Nivel 11+: te vuelves invisible en penumbra u oscuridad.' : ''}`,
         });
       }
     }
 
-    // 8. Senda de los Cuatro Elementos (Way of the Four Elements)
-    if (subLower.includes('cuatro') || subLower.includes('four elements') || subLower.includes('elemental')) {
+    // 8. Elementalista / Guerrero de los Elementos (5.5e) vs Cuatro Elementos (5e)
+    const isElementalista2024 =
+      subLower.includes('elementalista') ||
+      subLower.includes('guerrero de los elementos') ||
+      subLower.includes('warrior of the elements') ||
+      (is2024Monk && subLower.includes('element'));
+    const isCuatroElementos2014 =
+      !isElementalista2024 && (subLower.includes('cuatro') || subLower.includes('four elements'));
+
+    if (isElementalista2024) {
+      if (level >= 3) {
+        result.push({
+          id: 'res-sintonia-elemental',
+          name: 'Sintonía Elemental (Elementalista)',
+          current: 1,
+          max: 1,
+          resetOn: 'short',
+          description: `Truco Elementalismo automático. Gastas 1 Concentración al inicio de tu turno (10 min): tus ataques desarmados tienen +10 pies de alcance (15 pies total), pueden infligir daño de Ácido, Frío, Fuego, Relámpago o Trueno, y al impactar obligan salvación de FUE (CD ${monFocusCd}) para acercar o alejar 10 pies al blanco.${level >= 6 ? ` Nv 6 Estallido Elemental (2 Concentración, acción): esfera de 20 pies a 120 pies con 3 dados (${martialArtsDie}) de daño elemental (Des CD ${monFocusCd} mitad).` : ''}${level >= 11 ? ' Nv 11 Zancada de los Elementos: obtienes velocidad de Vuelo y Nado igual a tu velocidad mientras Sintonía Elemental esté activa.' : ''}${level >= 17 ? ` Nv 17 Epítome Elemental: resistencia elemental y +1 dado (${martialArtsDie}) adicional por turno.` : ''}`,
+        });
+      }
+    } else if (isCuatroElementos2014) {
       if (level >= 3) {
         const maxKiDisc = level >= 17 ? 6 : level >= 13 ? 5 : level >= 9 ? 4 : level >= 5 ? 3 : 2;
         result.push({
@@ -741,7 +801,7 @@ export function generateClassResourcesForCharacter(
           current: maxKiDisc,
           max: maxKiDisc,
           resetOn: 'short',
-          description: `Límite máximo de Ki por disciplina elemental: ${maxKiDisc} Ki. CD de salvación de Ki: ${8 + profBonus + wisMod}. Canaliza disciplinas de agua, tierra, fuego y aire.`,
+          description: `Límite máximo de Ki por disciplina elemental: ${maxKiDisc} Ki. CD de salvación de Ki: ${monFocusCd}. Canaliza disciplinas de agua, tierra, fuego y aire.`,
         });
       }
     }
@@ -784,14 +844,17 @@ export function generateClassResourcesForCharacter(
     const subLower = (subclassName || '').toLowerCase();
 
     // 1. Segundo Aliento (Nivel 1+)
+    const maxSecondWind = edition === '5.5e' ? (level >= 10 ? 4 : level >= 4 ? 3 : 2) : 1;
     result.push({
       id: 'res-segundo-aliento',
       name: 'Segundo Aliento (Second Wind)',
-      current: findExistingCurrent('res-segundo-aliento', findExistingCurrent('res-segundo-aire', 1)),
-      max: 1,
-      resetOn: 'short',
+      current: findExistingCurrent('res-segundo-aliento', findExistingCurrent('res-segundo-aire', maxSecondWind)),
+      max: maxSecondWind,
+      resetOn: edition === '5.5e' ? 'long' : 'short',
       diceType: '1d10',
-      description: `Acción adicional (1/descanso corto o largo): recuperas 1d10 + ${level} puntos de golpe.`,
+      description: edition === '5.5e'
+        ? `Acción adicional (${maxSecondWind} usos; recuperas 1 en descanso corto y todos en descanso largo): sanas 1d10 + ${level} PG.`
+        : `Acción adicional (1/descanso corto o largo): recuperas 1d10 + ${level} puntos de golpe.`,
     });
 
     // 2. Oleada de Acción (Nivel 2+)
@@ -1009,29 +1072,36 @@ export function generateClassResourcesForCharacter(
       current: findExistingCurrent('res-imposicion-manos', findExistingCurrent('res-manos', maxLoH)),
       max: maxLoH,
       resetOn: 'long',
-      description: `Reserva curativa de ${maxLoH} PG (recarga en descanso largo). Con un toque sanas puntos de golpe o gastas 5 PG de la reserva para curar 1 enfermedad o neutralizar 1 veneno.`,
+      description: edition === '5.5e'
+        ? `Reserva curativa de ${maxLoH} PG (recarga en descanso largo). Como acción adicional tocas para sanar puntos de golpe o gastas 5 PG para eliminar la condición Envenenado.`
+        : `Reserva curativa de ${maxLoH} PG (recarga en descanso largo). Con un toque sanas puntos de golpe o gastas 5 PG de la reserva para curar 1 enfermedad o neutralizar 1 veneno.`,
     });
 
-    // 2. Sentido Divino (Divine Sense - Nivel 1+)
-    const maxSense = Math.max(1, 1 + chaMod);
-    result.push({
-      id: 'res-sentido-divino',
-      name: 'Sentido Divino (Divine Sense)',
-      current: findExistingCurrent('res-sentido-divino', maxSense),
-      max: maxSense,
-      resetOn: 'long',
-      description: `Acción (${maxSense}/descanso largo): detectas la presencia y ubicación exacta de celestiales, infernales y muertos vivientes a 60 pies que no tengan cobertura total.`,
-    });
+    // 2. Sentido Divino (Divine Sense - Nivel 1+, reemplazado por uso de Canalizar Divinidad en 5.5e Nv 3)
+    if (edition !== '5.5e') {
+      const maxSense = Math.max(1, 1 + chaMod);
+      result.push({
+        id: 'res-sentido-divino',
+        name: 'Sentido Divino (Divine Sense)',
+        current: findExistingCurrent('res-sentido-divino', maxSense),
+        max: maxSense,
+        resetOn: 'long',
+        description: `Acción (${maxSense}/descanso largo): detectas la presencia y ubicación exacta de celestiales, infernales y muertos vivientes a 60 pies que no tengan cobertura total.`,
+      });
+    }
 
     // 3. Canalizar Divinidad (Channel Divinity - Nivel 3+)
     if (level >= 3) {
+      const maxPalCD = edition === '5.5e' ? (level >= 11 ? 3 : 2) : 1;
       result.push({
         id: 'res-canalizar-divinidad-paladin',
         name: 'Canalizar Divinidad (Channel Divinity)',
-        current: findExistingCurrent('res-canalizar-divinidad-paladin', 1),
-        max: 1,
-        resetOn: 'short',
-        description: '1 uso por descanso corto o largo para invocar el poder sagrado de tu Juramento.',
+        current: findExistingCurrent('res-canalizar-divinidad-paladin', maxPalCD),
+        max: maxPalCD,
+        resetOn: edition === '5.5e' ? 'long' : 'short',
+        description: edition === '5.5e'
+          ? `${maxPalCD} usos (recuperas 1 en descanso corto y todos en descanso largo) para activar Sentido Divino o los poderes sagrados de tu Juramento.`
+          : '1 uso por descanso corto o largo para invocar el poder sagrado de tu Juramento.',
       });
     }
 
@@ -3279,7 +3349,8 @@ export function updateCharacterAttacks(
   stats: AbilityScores,
   newProfBonus: number,
   characterClass?: string,
-  level?: number
+  level?: number,
+  edition: '5e' | '5.5e' = '5e'
 ): CharacterAttack[] {
   const strMod = getAbilityModifier(stats.str || 10);
   const dexMod = getAbilityModifier(stats.dex || 10);
@@ -3293,9 +3364,13 @@ export function updateCharacterAttacks(
       return generateAttackFromWeapon(weapon, stats, newProfBonus, true);
     }
 
-    if (att.name.toLowerCase().includes('desarmado') || att.id === 'unarmed-strike') {
+    if (
+      att.name.toLowerCase().includes('desarmado') ||
+      att.name.toLowerCase().includes('unarmed') ||
+      att.id === 'unarmed-strike'
+    ) {
       const attackMod = isMonk ? Math.max(strMod, dexMod) : strMod;
-      const monkDie = isMonk && level ? getMonkMartialArtsDie(level) : '1';
+      const monkDie = isMonk && level ? getMonkMartialArtsDie(level, edition) : '1';
       const bonus = attackMod + newProfBonus;
       return {
         ...att,
@@ -3464,8 +3539,10 @@ export function recalculateAllCharacterDerivedStats(
     : jackBonus;
   const passivePerception = 10 + wisMod + perceptionBonus + (hasObservant ? 5 : 0);
 
+  const edition: '5e' | '5.5e' = character.edition === '5.5e' ? '5.5e' : '5e';
+
   // E. Ataques Actualizados
-  const attacks = updateCharacterAttacks(character.attacks, stats, profBonus, charClass, level);
+  const attacks = updateCharacterAttacks(character.attacks, stats, profBonus, charClass, level, edition);
 
   // F. Recursos de Clase (Soporte Monoclase y Multiclase)
   let classResources: ClassResource[] = [];
@@ -3479,7 +3556,8 @@ export function recalculateAllCharacterDerivedStats(
         mc.level,
         stats,
         character.classResources,
-        mc.subclass
+        mc.subclass,
+        edition
       );
       for (const r of mcRes) {
         if (!combinedRes.some((x) => x.name.toLowerCase() === r.name.toLowerCase())) {
@@ -3495,7 +3573,7 @@ export function recalculateAllCharacterDerivedStats(
     }
     classResources = combinedRes;
   } else {
-    classResources = generateClassResourcesForCharacter(charClass, level, stats, character.classResources, character.subclass);
+    classResources = generateClassResourcesForCharacter(charClass, level, stats, character.classResources, character.subclass, edition);
   }
 
   return {

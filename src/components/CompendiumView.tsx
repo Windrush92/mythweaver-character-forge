@@ -842,7 +842,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                   <span className="text-[10px] text-[#786450] font-fantasy uppercase block">
                     {t('Competencia Armaduras', 'Armor Proficiencies')}
                   </span>
-                  <span className="text-[11px] font-bold text-[#2c221a] line-clamp-1">
+                  <span className="text-[11px] font-bold text-[#2c221a] leading-snug block">
                     {selectedClass.armorProficiencies.length > 0
                       ? selectedClass.armorProficiencies
                           .map((ap) => (isSpanish ? ap : translateProficiencyText(ap)))
@@ -1231,11 +1231,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                                         </div>
                                       </div>
 
-                                      <p
-                                        className={`text-[11px] text-[#5e4a36] mt-0.5 leading-relaxed whitespace-pre-line ${
-                                          !isExpanded ? 'line-clamp-2' : ''
-                                        }`}
-                                      >
+                                      <p className="text-[11px] text-[#5e4a36] mt-0.5 leading-relaxed whitespace-pre-line">
                                         {fDescDisplay}
                                       </p>
                                     </div>
@@ -1872,7 +1868,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-[#6e5c4a] line-clamp-2 mt-1.5 leading-snug">
+                  <p className="text-[11px] text-[#6e5c4a] mt-1.5 leading-relaxed">
                     {isSpanish ? sp.description : (sp.descriptionEn || translateDndText(sp.description))}
                   </p>
                 </div>
@@ -2205,7 +2201,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <EquipmentBadge name={w.name} category={w.category} size="md" />
-                      <span className="font-fantasy font-bold text-xs text-[#2c221a] truncate">
+                      <span className="font-fantasy font-bold text-xs text-[#2c221a] leading-snug">
                         {isSpanish ? w.name : (w.nameEn || translateDndTitle(w.name))}
                       </span>
                     </div>
@@ -2235,7 +2231,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <EquipmentBadge name={a.name} category={a.category} size="md" />
-                      <span className="font-fantasy font-bold text-xs text-[#2c221a] truncate">
+                      <span className="font-fantasy font-bold text-xs text-[#2c221a] leading-snug">
                         {isSpanish ? a.name : (a.nameEn || translateDndTitle(a.name))}
                       </span>
                     </div>

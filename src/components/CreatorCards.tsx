@@ -528,7 +528,7 @@ export const RaceCard: React.FC<RaceCardProps> = ({
       <div>
         <div className="flex items-center justify-between gap-1">
           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-            <h5 className="font-fantasy font-bold text-xs text-[#4a361c] truncate">
+            <h5 className="font-fantasy font-bold text-xs text-[#4a361c] leading-snug break-words">
               {isSpanish ? race.name : (race.nameEn || translateDndTitle(race.name))}
             </h5>
             {race.category && (
@@ -607,6 +607,7 @@ export const RaceCard: React.FC<RaceCardProps> = ({
 interface ClassCardProps {
   cls: WikidotClass;
   isSelected: boolean;
+  edition?: '5e' | '5.5e';
   onSelect: () => void;
   onInspect: (data: CompendiumInspectData) => void;
 }
@@ -614,6 +615,7 @@ interface ClassCardProps {
 export const ClassCard: React.FC<ClassCardProps> = ({
   cls,
   isSelected,
+  edition = '5e',
   onSelect,
   onInspect,
 }) => {
@@ -642,7 +644,9 @@ export const ClassCard: React.FC<ClassCardProps> = ({
   const inspectData: CompendiumInspectData = {
     id: cls.id,
     title: clsNameDisplay,
-    category: t('Clase Oficial D&D 5e', 'Official D&D 5e Class'),
+    category: edition === '5.5e'
+      ? t('Clase Oficial D&D 5.5e (PHB 2024)', 'Official D&D 5.5e Class (PHB 2024)')
+      : t('Clase Oficial D&D 5e', 'Official D&D 5e Class'),
     iconType: 'class',
     description: isSpanish ? cls.description : (cls.descriptionEn || translateDndText(cls.description)),
     traits: classTraits,
@@ -1160,7 +1164,7 @@ export const BackgroundCard: React.FC<BackgroundCardProps> = ({
       <div>
         <div className="flex items-center justify-between gap-1">
           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-            <h5 className="font-fantasy font-bold text-xs text-[#4a361c] truncate">
+            <h5 className="font-fantasy font-bold text-xs text-[#4a361c] leading-snug break-words">
               {bgNameDisplay}
             </h5>
             {bg.orientation && (

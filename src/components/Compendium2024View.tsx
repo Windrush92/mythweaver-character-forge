@@ -504,27 +504,69 @@ export const Compendium2024View: React.FC<Compendium2024ViewProps> = ({
                   </p>
                 </div>
 
-                {/* Subclasses */}
-                <div className="space-y-2 pt-2 border-t border-[#ebdcc7]">
+                {/* Subclasses 2024 (shown first when viewing Subclasses tab) */}
+                <div className={`space-y-3 pt-2 border-t border-[#ebdcc7] ${section === 'subclasses' ? '' : ''}`}>
                   <h4 className="font-fantasy font-bold text-xs uppercase text-[#8c672b]">
                     {t(
-                      `Subclases Oficiales de ${isSpanish ? selectedClass.name : selectedClass.nameEn} (Nivel 3+):`,
-                      `Official Subclasses for ${selectedClass.nameEn} (Level 3+):`
+                      `Subclases Oficiales de ${isSpanish ? selectedClass.name : selectedClass.nameEn} (${selectedClass.subclasses.length} disponibles • Nivel 3+):`,
+                      `Official Subclasses for ${selectedClass.nameEn} (${selectedClass.subclasses.length} available • Level 3+):`
                     )}
                   </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {selectedClass.subclasses.map((sub) => (
-                      <div key={sub.id} className="bg-[#faf3e8] p-3 rounded-xl border border-[#d8c8af] space-y-1">
-                        <strong className="text-xs text-[#2c221a] font-fantasy block flex items-center gap-1.5">
-                          <Crown className="w-3.5 h-3.5 text-[#8c672b]" /> {isSpanish ? sub.name : sub.nameEn}
+                      <div key={sub.id} className="bg-[#faf3e8] p-3.5 rounded-xl border border-[#d8c8af] space-y-2 flex flex-col">
+                        <strong className="text-xs text-[#2c221a] font-fantasy flex items-center gap-1.5">
+                          <Crown className="w-3.5 h-3.5 text-[#8c672b] shrink-0" />
+                          <span>{isSpanish ? sub.name : sub.nameEn}</span>
                         </strong>
-                        <p className="text-[11px] text-[#6e5c4a] leading-relaxed">
+                        <p className="text-[11px] text-[#5c4a35] leading-relaxed">
                           {isSpanish ? sub.description : (sub.descriptionEn || sub.description)}
                         </p>
+                        {sub.features && sub.features.length > 0 && (
+                          <div className="pt-2 border-t border-[#e5d8c3] space-y-1.5">
+                            {sub.features.map((feat, fIdx) => (
+                              <div key={fIdx} className="bg-white/75 p-2 rounded-lg border border-[#e8dcc9] text-[11px] leading-relaxed text-[#4a361c]">
+                                <span className="font-bold text-[#8c521f]">
+                                  {t(`Nv. ${feat.level}`, `Lv. ${feat.level}`)} — {feat.name}:
+                                </span>{' '}
+                                {feat.desc}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
                 </div>
+
+                {/* Class Progression 1-20 in 2024 */}
+                {selectedClass.featuresByLevel && selectedClass.featuresByLevel.length > 0 && (
+                  <div className="space-y-2.5 pt-3 border-t border-[#ebdcc7]">
+                    <h4 className="font-fantasy font-bold text-xs uppercase text-[#8c672b]">
+                      {t(
+                        `Progresión Completa de Clase (Niveles 1–20 • ${selectedClass.featuresByLevel.length} rasgos):`,
+                        `Full Class Progression (Levels 1–20 • ${selectedClass.featuresByLevel.length} features):`
+                      )}
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                      {selectedClass.featuresByLevel.map((f, idx) => (
+                        <div key={idx} className="p-3 bg-[#f5ede0]/80 rounded-xl border border-[#d8c8af] space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-fantasy font-bold text-xs text-[#2c221a]">
+                              {f.name}
+                            </span>
+                            <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#e8dcc8] text-[#6d4e1f] shrink-0">
+                              {t('Nv.', 'Lv.')} {f.level}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[#5c4a35] leading-relaxed">
+                            {f.desc}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

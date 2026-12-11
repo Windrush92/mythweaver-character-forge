@@ -951,7 +951,7 @@ export const EXPANDED_SUBCLASSES_BY_CLASS: Record<string, SubclassDefinition[]> 
         {
           level: 3,
           name: 'Grabador de Runas (Rune Carver)',
-          desc: 'Puedes grabar runas de gigante en tus armas y armaduras: Runa de Nube (reacción para redirigir un ataque enemigo a otro objetivo), Runa de Fuego (ataques apresan al enemigo con cadenas ardientes de 2d6 fuego), Runa de Frío (+2 a pruebas de característica de Fuerza/Con), Runa de Piedra (visión en la oscuridad y sumir en estupor a un enemigo), etc.'
+          desc: 'Puedes grabar runas de gigante en tus armas y armaduras: Runa de Nube (ventaja en Juego de Manos y Engaño, y reacción para redirigir un ataque enemigo a otro objetivo), Runa de Fuego (doble competencia en herramientas y ataques apresan al enemigo con cadenas ardientes de 2d6 fuego), Runa de Frío (+2 a pruebas de Fuerza/Con y ventaja en Trato con Animales/Intimidación), Runa de Piedra (visión en la oscuridad 120 pies y sumir en estupor a un enemigo), además de Runa de Colina (Nv 7+) y Runa de Tormenta (Nv 7+).'
         },
         {
           level: 3,
@@ -1151,7 +1151,7 @@ export const EXPANDED_SUBCLASSES_BY_CLASS: Record<string, SubclassDefinition[]> 
         {
           level: 3,
           name: 'Discípulo de los Elementos (Disciple of the Elements)',
-          desc: 'Aprendes la disciplina Sintonía Elemental y otras disciplinas elementales gastando Puntos de Ki: Colmillos de la Serpiente de Fuego (ataques desarmados a 10 pies con daño de fuego extra), Látigo de Agua (tirar y derribar al enemigo), Puño de Cuatro Truenos (lanzar Onda Atronadora), Barrido de Cenizas (Manos Ardientes), etc.'
+          desc: 'Aprendes la disciplina Sintonía Elemental y eliges 1 disciplina elemental adicional gastando Puntos de Ki (entre ellas Colmillos de la Serpiente de Fuego, Látigo de Agua, Puño de Cuatro Truenos para lanzar Onda Atronadora, Barrer con Cenizas para lanzar Manos Ardientes, Ráfaga de Espíritus del Vendaval para lanzar Ráfaga de Viento o Moldear el Río Fluyente).'
         },
         {
           level: 6,
@@ -1913,7 +1913,7 @@ export const EXPANDED_SUBCLASSES_BY_CLASS: Record<string, SubclassDefinition[]> 
         {
           level: 1,
           name: 'Conjuros Psiónicos (Psionic Spells)',
-          desc: 'Aprendes conjuros psiónicos adicionales temáticos (Brazos de Hadar, Susurros Disonantes, Detectar Pensamientos, Calamar Mental, etc.).'
+          desc: 'Aprendes conjuros psiónicos adicionales temáticos siempre preparados según tu nivel (Brazos de Hadar, Susurros Disonantes, Calmar Emociones, Detectar Pensamientos, Hambre de Hadar, Enviar, Tentáculos Negros de Evard, Invocar Aberración, Vínculo Telepático de Rary y Telequinesis).'
         },
         {
           level: 6,
@@ -1945,7 +1945,7 @@ export const EXPANDED_SUBCLASSES_BY_CLASS: Record<string, SubclassDefinition[]> 
         {
           level: 1,
           name: 'Magia de la Mecánica (Clockwork Magic)',
-          desc: 'Aprendes conjuros de abjuración y transmutación de orden adicionales (Alarma, Protección contra el Mal, Restaurar, Contrajuro, Muro de Fuerza, etc.).'
+          desc: 'Aprendes conjuros adicionales de orden siempre preparados según tu nivel (Alarma, Protección contra el Mal y el Bien, Auxilio, Restablecimiento Menor, Disipar Magia, Protección contra Energía, Libertad de Movimiento, Invocar Constructo, Restablecimiento Mayor y Muro de Fuerza).'
         },
         {
           level: 1,

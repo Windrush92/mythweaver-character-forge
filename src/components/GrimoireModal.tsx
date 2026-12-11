@@ -534,7 +534,7 @@ export const GrimoireModal: React.FC<GrimoireModalProps> = ({
                     >
                       <div>
                         <div className="flex items-center justify-between">
-                          <h4 className="font-fantasy font-bold text-sm text-[#2e170c] truncate">
+                          <h4 className="font-fantasy font-bold text-sm text-[#2e170c] leading-snug">
                             {displayName}
                             {isSpanish && spell.nameEn && spell.nameEn.toLowerCase() !== spell.name.toLowerCase() && (
                               <span className="text-[11px] font-serif font-normal italic text-[#8a5b28] ml-1">
@@ -550,7 +550,7 @@ export const GrimoireModal: React.FC<GrimoireModalProps> = ({
                         <div className="text-[11px] text-[#705036] mt-0.5">
                           {displaySchool} • {isSpanish ? spell.castingTime : (spell.castingTimeEn || translateSpellMeta(spell.castingTime))}
                         </div>
-                        <p className="text-xs text-[#4d331e] mt-2 line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-[#4d331e] mt-2 leading-relaxed">
                           {isSpanish ? spell.description : (spell.descriptionEn || translateDndText(spell.description))}
                         </p>
                       </div>
@@ -645,7 +645,7 @@ export const GrimoireModal: React.FC<GrimoireModalProps> = ({
                         <div className="text-[11px] text-[#705036] mt-0.5">
                           {displaySchool} • {isSpanish ? spell.castingTime : (spell.castingTimeEn || translateSpellMeta(spell.castingTime))}
                         </div>
-                        <p className="text-xs text-[#4d331e] mt-2 line-clamp-3 leading-relaxed">
+                        <p className="text-xs text-[#4d331e] mt-2 leading-relaxed">
                           {isSpanish ? spell.description : (spell.descriptionEn || translateDndText(spell.description))}
                         </p>
                       </div>

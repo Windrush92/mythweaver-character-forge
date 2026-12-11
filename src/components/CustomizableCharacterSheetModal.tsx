@@ -14,6 +14,7 @@ import { FantasyAvatarFrame } from './FantasyAvatarFrame';
 import { AvatarLightboxModal } from './AvatarLightboxModal';
 import {
   WIKIDOT_CLASSES,
+  getClassByIdOrNameForEdition,
   WIKIDOT_RACES,
   FULL_CASTER_SLOTS_TABLE,
   HALF_CASTER_SLOTS_TABLE,
@@ -82,6 +83,7 @@ import {
   calculateCharacterSpeed,
   getExtraAttackInfo,
   generateClassResourcesForCharacter,
+  getMonkMartialArtsDie,
   getBarbarianMaxRages,
   getBarbarianRageDamageBonus,
   recalculateAllCharacterDerivedStats,
@@ -1463,7 +1465,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
     return getExtraAttackInfo(charData.class, charData.level, charData.subclass);
   }, [charData.multiclass, charData.class, charData.level, charData.subclass]);
 
-  // Class Resources (Furia, Ki, Segundo Aliento, etc.)
+  // Class Resources (Furia, Ki, Concentración, Segundo Aliento, etc.)
   const effectiveClassResources = useMemo(() => {
     if (charData.multiclass && charData.multiclass.length > 1) {
       const combinedRes: ClassResource[] = [];
@@ -1473,7 +1475,8 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
           mc.level,
           charData.stats,
           charData.classResources,
-          mc.subclass
+          mc.subclass,
+          sheetEdition
         );
         for (const r of mcRes) {
           if (!combinedRes.some((x) => x.name.toLowerCase() === r.name.toLowerCase())) {
@@ -1488,9 +1491,10 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       charData.level,
       charData.stats,
       charData.classResources,
-      charData.subclass
+      charData.subclass,
+      sheetEdition
     );
-  }, [charData.multiclass, charData.class, charData.level, charData.stats, charData.classResources, charData.subclass]);
+  }, [charData.multiclass, charData.class, charData.level, charData.stats, charData.classResources, charData.subclass, sheetEdition]);
 
   const handleUpdateResourceCurrent = (resId: string, delta: number) => {
     const updatedRes = effectiveClassResources.map((r) => {
@@ -1853,16 +1857,10 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
     setIsEditingNotes(false);
   };
 
-  // Class & Subclass lookup for rich features
+  // Class & Subclass lookup for rich features (respetando edición 5e vs 5.5e)
   const classObj = useMemo(() => {
-    return (
-      WIKIDOT_CLASSES.find(
-        (c) =>
-          c.name.toLowerCase() === charData.class.toLowerCase() ||
-          c.id === charData.class.toLowerCase()
-      ) || WIKIDOT_CLASSES[3]
-    );
-  }, [charData.class]);
+    return getClassByIdOrNameForEdition(charData.class, sheetEdition) || WIKIDOT_CLASSES[3];
+  }, [charData.class, sheetEdition]);
 
   const raceObj = useMemo(() => {
     return (
@@ -1890,13 +1888,28 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
   // Subclass features unlocked
   const unlockedSubclassFeatures = useMemo(() => {
     if (!charData.subclass) return [];
-    const sub = classObj.subclasses.find(
-      (s) =>
-        s.name.toLowerCase().includes(charData.subclass?.toLowerCase() || '') ||
-        charData.subclass?.toLowerCase().includes(s.name.toLowerCase())
-    );
+    const subLow = charData.subclass.toLowerCase().trim();
+    const subBase = subLow.split('(')[0].trim();
+    const findInClass = (cls: typeof classObj) =>
+      cls.subclasses.find((s) => {
+        const sLow = s.name.toLowerCase();
+        const sBase = sLow.split('(')[0].trim();
+        return (
+          s.id.toLowerCase() === subLow ||
+          sLow.includes(subLow) ||
+          subLow.includes(sLow) ||
+          (subBase && (sBase === subBase || sLow.includes(subBase) || subLow.includes(sBase)))
+        );
+      });
+    let sub = findInClass(classObj);
+    if (!sub && sheetEdition === '5e') {
+      const legacyCls = WIKIDOT_CLASSES.find(
+        (c) => c.id === classObj.id || c.name.toLowerCase() === charData.class.toLowerCase()
+      );
+      if (legacyCls) sub = findInClass(legacyCls);
+    }
     return (sub?.features || []).filter((f) => f.level <= charData.level);
-  }, [classObj, charData.subclass, charData.level]);
+  }, [classObj, charData.subclass, charData.level, charData.class, sheetEdition]);
 
   // Identified feats from character.feats, creatorState, 2024 background, classDecisions, or notes
   const identifiedFeats = useMemo(() => {
@@ -2260,7 +2273,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                     {currentAc}
                   </span>
                 </div>
-                <div className="text-[9.5px] text-[#5e4e3e] font-semibold leading-tight line-clamp-1 px-0.5">
+                <div className="text-[9.5px] text-[#5e4e3e] font-semibold leading-tight px-0.5 break-words">
                   {equippedArmor
                     ? isSpanish
                       ? equippedArmor.name.split('(')[0].trim()
@@ -2325,7 +2338,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                     {isSpanish ? 'pies' : 'ft'}
                   </span>
                 </div>
-                <div className="text-[9.5px] text-[#5e4e3e] leading-tight line-clamp-1 px-0.5">
+                <div className="text-[9.5px] text-[#5e4e3e] leading-tight px-0.5">
                   {effectiveSpeed.speedFeet} {isSpanish ? 'pies' : 'ft.'}
                 </div>
               </div>
@@ -2722,7 +2735,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                                 )
                               )}
                             </div>
-                            <span className="text-[10px] text-[#786450] line-clamp-1 mt-0.5">
+                            <span className="text-[10.5px] text-[#786450] leading-relaxed block mt-0.5">
                               {resDescDisplay}
                             </span>
                           </div>
@@ -5093,7 +5106,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                           </span>
                         </div>
                         <p className="text-[10px] text-[#5e4e3e]">
-                          2 usos por descanso corto o largo: imbúe flechas con efectos mágicos (Bramido, Desterradora, Enredadera, etc.) que causan {fighterLevel >= 18 ? '4d6' : '2d6'} de daño adicional.
+                          2 usos por descanso corto o largo: imbúe flechas con efectos mágicos (Bramido, Desterradora, Enredadera, Buscadora, Explosiva, Debilitadora, Lacerante o Sombría) que causan {fighterLevel >= 18 ? '4d6' : '2d6'} de daño adicional.
                         </p>
                         <button
                           type="button"
@@ -5175,17 +5188,24 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                 if (!isMonk) return null;
 
                 const monkLevel = charData.level || 1;
+                const is55Monk = sheetEdition === '5.5e';
                 const dexMod = Math.floor(((charData.stats.dex || 10) - 10) / 2);
                 const wisMod = Math.floor(((charData.stats.wis || 10) - 10) / 2);
                 const profBonus = Math.floor((monkLevel - 1) / 4) + 2;
                 const kiDc = 8 + profBonus + wisMod;
-                const martialArtsDie = monkLevel >= 17 ? '1d10' : monkLevel >= 11 ? '1d8' : monkLevel >= 5 ? '1d6' : '1d4';
+                const martialArtsDie = getMonkMartialArtsDie(monkLevel, sheetEdition);
                 const unarmoredSpeed = monkLevel >= 18 ? '+30 pies' : monkLevel >= 14 ? '+25 pies' : monkLevel >= 10 ? '+20 pies' : monkLevel >= 6 ? '+15 pies' : monkLevel >= 2 ? '+10 pies' : '+0 pies';
                 const subLower = (charData.subclass || '').toLowerCase();
 
-                const isPalmaAbierta = subLower.includes('palma') || subLower.includes('abierta') || subLower.includes('open hand');
+                const isPalmaAbierta = subLower.includes('palma') || subLower.includes('mano abierta') || subLower.includes('abierta') || subLower.includes('open hand');
                 const isSombra = subLower.includes('sombra') || subLower.includes('shadow');
-                const isCuatroElementos = subLower.includes('cuatro') || subLower.includes('element') || subLower.includes('four elements');
+                const isElementalista2024 =
+                  subLower.includes('elementalista') ||
+                  subLower.includes('guerrero de los elementos') ||
+                  subLower.includes('warrior of the elements') ||
+                  (is55Monk && subLower.includes('element'));
+                const isCuatroElementos =
+                  !isElementalista2024 && (subLower.includes('cuatro') || subLower.includes('four elements'));
                 const isMaestroBorracho = subLower.includes('borracho') || subLower.includes('drunken');
                 const isKensei = subLower.includes('kensei');
                 const isMisericordia = subLower.includes('misericordia') || subLower.includes('mercy');
@@ -5194,18 +5214,22 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                 const isDragonAscendente = subLower.includes('dragon') || subLower.includes('dragón') || subLower.includes('ascendant');
                 const isLongDeath = subLower.includes('muerte') || subLower.includes('long death');
 
+                const elementalismInSpells = (charData.spells || []).some((s) =>
+                  s.name.toLowerCase().includes('elementalismo') || s.id === 'spl-elementalism'
+                );
+
                 return (
                   <div className="p-3.5 bg-[#f5ede0] rounded-2xl border border-[#d8c8af] space-y-3">
-                    <div className="flex items-center justify-between gap-2 border-b border-[#e2d2ba] pb-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2d2ba] pb-2">
                       <div className="flex items-center gap-2">
                         <Zap className="w-4 h-4 text-[#8c672b]" />
                         <span className="font-fantasy font-bold text-xs uppercase text-[#4a361c] tracking-wide">
-                          Disciplina Marcial del Monje (Ki & Técnicas)
+                          {is55Monk ? 'Disciplina Marcial del Monje (Concentración & Técnicas 5.5e)' : 'Disciplina Marcial del Monje (Ki & Técnicas)'}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] text-[#786450] font-serif italic">
-                          CD Ki: <strong className="text-[#8c672b]">{kiDc}</strong>
+                          {is55Monk ? 'CD Conc.' : 'CD Ki'}: <strong className="text-[#8c672b]">{kiDc}</strong>
                         </span>
                         <span className="text-[10px] px-1.5 py-0.5 bg-[#ebdcc4] text-[#4a361c] rounded font-bold">
                           Artes: {martialArtsDie}
@@ -5218,16 +5242,18 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
 
                     {/* Acciones Básicas de Monje: Artes Marciales & Ráfaga de Golpes */}
                     <div className="p-3 bg-[#fcf9f2] rounded-xl border border-[#d8c8af] space-y-2">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="font-fantasy font-bold text-xs text-[#8c672b]">
-                          Artes Marciales & Ráfaga de Golpes (Flurry of Blows)
+                          Artes Marciales & Ráfaga de Golpes ({is55Monk ? `${monkLevel >= 10 ? '3 Golpes' : '2 Golpes'} • 1 Concentración` : 'Flurry of Blows'})
                         </div>
                         <span className="px-2 py-0.5 bg-[#ebdcc4] text-[#4a361c] rounded text-[10px] font-bold">
                           Ataque: +{profBonus + dexMod} | Daño: {martialArtsDie} + {dexMod}
                         </span>
                       </div>
-                      <p className="text-[10px] text-[#5e4e3e]">
-                        Ataque con Destreza. Acción adicional: 1 ataque desarmado adicional gratuito tras atacar, o 1 Ki para Ráfaga de Golpes (2 ataques desarmados adicionales).
+                      <p className="text-[10.5px] text-[#5e4e3e] leading-relaxed">
+                        {is55Monk
+                          ? `Ataque desarmado con Destreza o Fuerza (y CD ${8 + profBonus + dexMod} con Destreza para apresar o empujar). Acción adicional gratis: 1 ataque desarmado (no requiere atacar primero), o gasta 1 Concentración para Ráfaga de Golpes (${monkLevel >= 10 ? '3 ataques desarmados' : '2 ataques desarmados'}).`
+                          : 'Ataque con Destreza. Acción adicional: 1 ataque desarmado adicional gratuito tras atacar, o 1 Ki para Ráfaga de Golpes (2 ataques desarmados adicionales).'}
                       </p>
                       <button
                         type="button"
@@ -5241,40 +5267,59 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                     {/* Desviar Proyectiles (Nivel 3+) */}
                     {monkLevel >= 3 && (
                       <div className="p-3 bg-[#fcf9f2] rounded-xl border border-[#d8c8af] space-y-2">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="font-fantasy font-bold text-xs text-[#8c672b]">
-                            Desviar Proyectiles (Deflect Missiles)
+                            {is55Monk
+                              ? monkLevel >= 13
+                                ? 'Deflector de Energía (Deflect Energy 5.5e)'
+                                : 'Deflectar Ataques (Deflect Attacks 5.5e)'
+                              : 'Desviar Proyectiles (Deflect Missiles)'}
                           </div>
                           <span className="px-2 py-0.5 bg-[#ebdcc4] text-[#4a361c] rounded text-[10px] font-bold">
                             Reacción: 1d10 + {dexMod + monkLevel}
                           </span>
                         </div>
-                        <p className="text-[10px] text-[#5e4e3e]">
-                          Reacción al ser alcanzado por ataque a distancia: reduces el daño en 1d10 + {dexMod + monkLevel}. Si lo reduces a 0, puedes gastar 1 Ki para atraparlo y dispararlo inmediatamente (alcance 20/60 pies).
+                        <p className="text-[10.5px] text-[#5e4e3e] leading-relaxed">
+                          {is55Monk
+                            ? `Reacción al recibir un impacto cuerpo a cuerpo o a distancia (${monkLevel >= 13 ? 'cualquier tipo de daño' : 'daño contundente, perforante o cortante'}): reduces el daño en 1d10 + ${dexMod + monkLevel}. Si lo reduces a 0, puedes gastar 1 Punto de Concentración para redirigir la energía (salvación de Destreza CD ${kiDc} o 2${martialArtsDie.replace('1', '')} + ${dexMod} de daño a 60 pies).`
+                            : `Reacción al ser alcanzado por ataque a distancia: reduces el daño en 1d10 + ${dexMod + monkLevel}. Si lo reduces a 0, puedes gastar 1 Ki para atraparlo y dispararlo inmediatamente (alcance 20/60 pies).`}
                         </p>
-                        <button
-                          type="button"
-                          onClick={() => rollDie(`Desviar Proyectiles (Reducción de Daño)`, dexMod + monkLevel, 'd10', 'normal', `1d10 + ${dexMod + monkLevel}`)}
-                          className="px-3 py-1 bg-[#ebdcc4] hover:bg-[#dfcfb4] text-[#4a361c] border border-[#cbb99f] rounded text-[11px] font-fantasy font-bold transition flex items-center gap-1 cursor-pointer shadow-xs"
-                        >
-                          <Dices className="w-3.5 h-3.5 text-[#8c672b]" /> Tirar Reducción (1d10 + {dexMod + monkLevel})
-                        </button>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => rollDie(`${is55Monk ? 'Deflectar Ataques' : 'Desviar Proyectiles'} (Reducción de Daño)`, dexMod + monkLevel, 'd10', 'normal', `1d10 + ${dexMod + monkLevel}`)}
+                            className="px-3 py-1 bg-[#ebdcc4] hover:bg-[#dfcfb4] text-[#4a361c] border border-[#cbb99f] rounded text-[11px] font-fantasy font-bold transition flex items-center gap-1 cursor-pointer shadow-xs"
+                          >
+                            <Dices className="w-3.5 h-3.5 text-[#8c672b]" /> Tirar Reducción (1d10 + {dexMod + monkLevel})
+                          </button>
+                          {is55Monk && (
+                            <button
+                              type="button"
+                              onClick={() => rollDie(`Redirigir Ataque (CD Des ${kiDc})`, dexMod, martialArtsDie.replace('1', '') as any, 'normal', `2${martialArtsDie.replace('1', '')} + ${dexMod}`)}
+                              className="px-3 py-1 bg-[#f5ede0] hover:bg-[#ebdcc4] text-[#4a361c] border border-[#cbb99f] rounded text-[11px] font-fantasy font-bold transition flex items-center gap-1 cursor-pointer shadow-xs"
+                            >
+                              <Zap className="w-3.5 h-3.5 text-[#8c672b]" /> Redirigir (2{martialArtsDie.replace('1', '')} + {dexMod})
+                            </button>
+                          )}
+                        </div>
                       </div>
                     )}
 
                     {/* Golpe Aturdidor (Nivel 5+) */}
                     {monkLevel >= 5 && (
                       <div className="p-3 bg-[#fefce8] rounded-xl border border-[#ca8a04] space-y-1.5">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="font-fantasy font-bold text-xs text-[#854d0e]">
                             Golpe Aturdidor (Stunning Strike)
                           </div>
                           <span className="px-2 py-0.5 bg-[#fef08a] text-[#854d0e] rounded text-[10px] font-bold">
-                            1 Ki • CD Salvación Con: {kiDc}
+                            {is55Monk ? '1 Concentración / turno' : '1 Ki'} • CD Salvación Con: {kiDc}
                           </span>
                         </div>
-                        <p className="text-[10px] text-[#5e4e3e]">
-                          Al impactar con arma cuerpo a cuerpo o golpe desarmado: gasta 1 Ki. La criatura debe superar una salvación de Constitución (CD {kiDc}) o quedará Aturdida (Stunned) hasta el final de tu siguiente turno.
+                        <p className="text-[10.5px] text-[#5e4e3e] leading-relaxed">
+                          {is55Monk
+                            ? `Una vez por turno al impactar con un arma de monje o golpe desarmado: gasta 1 Concentración. Salvación de Constitución (CD ${kiDc}): si falla queda Aturdido hasta el inicio de tu siguiente turno; si supera, su velocidad se reduce a la mitad y el siguiente ataque contra el objetivo tiene ventaja.`
+                            : `Al impactar con arma cuerpo a cuerpo o golpe desarmado: gasta 1 Ki. La criatura debe superar una salvación de Constitución (CD ${kiDc}) o quedará Aturdida (Stunned) hasta el final de tu siguiente turno.`}
                         </p>
                       </div>
                     )}
@@ -5282,17 +5327,30 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                     {/* Palma Abierta: Plenitud del Cuerpo (Nivel 6+) */}
                     {isPalmaAbierta && monkLevel >= 6 && (
                       <div className="p-3 bg-[#f0fdf4] rounded-xl border border-[#16a34a] space-y-1.5">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="font-fantasy font-bold text-xs text-[#166534]">
                             Plenitud del Cuerpo (Wholeness of Body)
                           </div>
                           <span className="px-2 py-0.5 bg-[#dcfce7] text-[#166534] rounded text-[10px] font-bold">
-                            Cura {3 * monkLevel} PG (1/descanso largo)
+                            {is55Monk
+                              ? `Cura ${martialArtsDie} + ${wisMod} PG (${Math.max(1, wisMod)}/descanso largo)`
+                              : `Cura ${3 * monkLevel} PG (1/descanso largo)`}
                           </span>
                         </div>
-                        <p className="text-[10px] text-[#5e4e3e]">
-                          Como acción recuperas instantáneamente {3 * monkLevel} puntos de golpe canalizando la armonía perfecta de tu espíritu.
+                        <p className="text-[10.5px] text-[#5e4e3e] leading-relaxed">
+                          {is55Monk
+                            ? `Como acción adicional (${Math.max(1, wisMod)} veces por descanso largo): sanas ${martialArtsDie} + ${wisMod} puntos de golpe al instante.`
+                            : `Como acción recuperas instantáneamente ${3 * monkLevel} puntos de golpe canalizando la armonía perfecta de tu espíritu.`}
                         </p>
+                        {is55Monk && (
+                          <button
+                            type="button"
+                            onClick={() => rollDie(`Plenitud del Cuerpo (Curación)`, wisMod, martialArtsDie.replace('1', '') as any, 'normal', `${martialArtsDie} + ${wisMod}`)}
+                            className="px-3 py-1 bg-[#dcfce7] hover:bg-[#bbf7d0] text-[#166534] border border-[#86efac] rounded text-[11px] font-fantasy font-bold transition flex items-center gap-1 cursor-pointer shadow-xs"
+                          >
+                            <Heart className="w-3.5 h-3.5 text-[#16a34a]" /> Curar ({martialArtsDie} + {wisMod})
+                          </button>
+                        )}
                       </div>
                     )}
 
@@ -5456,24 +5514,97 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                             Sigilo Sobrenatural
                           </span>
                         </div>
-                        <p className="text-[10px] text-[#5e4e3e]">
-                          Gastas 2 Ki para lanzar Oscuridad, Pasar sin Huella, Silencio o Visión en la Oscuridad. {monkLevel >= 6 ? 'A Nivel 6+: como acción adicional te teletransportas hasta 60 pies entre sombras con ventaja en tu siguiente ataque.' : ''}
+                        <p className="text-[10.5px] text-[#5e4e3e] leading-relaxed">
+                          {is55Monk
+                            ? `Aprendes Ilusión Menor. Gastas 1 Concentración para lanzar Oscuridad sin componentes viendo a través de ella. ${monkLevel >= 6 ? 'Nv 6 Paso Sombrío: acción adicional te teletransportas 60 pies entre sombras con ventaja en tu siguiente ataque.' : ''}`
+                            : `Gastas 2 Ki para lanzar Oscuridad, Pasar sin Huella, Silencio o Visión en la Oscuridad. ${monkLevel >= 6 ? 'A Nivel 6+: como acción adicional te teletransportas hasta 60 pies entre sombras con ventaja en tu siguiente ataque.' : ''}`}
                         </p>
                       </div>
                     )}
 
-                    {/* Senda de los Cuatro Elementos */}
+                    {/* Elementalista (Guerrero de los Elementos 5.5e) */}
+                    {isElementalista2024 && monkLevel >= 3 && (
+                      <div className="p-3.5 bg-[#f0f9ff] rounded-xl border-2 border-[#0284c7] space-y-2 shadow-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="font-fantasy font-bold text-xs text-[#0369a1]">
+                            Elementalista (Guerrero de los Elementos 5.5e)
+                          </div>
+                          <span className="px-2 py-0.5 bg-[#e0f2fe] text-[#0369a1] rounded text-[10px] font-bold">
+                            Alcance 15 pies • CD FUE/DES: {kiDc}
+                          </span>
+                        </div>
+                        <p className="text-[10.5px] text-[#284b63] leading-relaxed">
+                          <strong>Manipulador Elemental + Sintonía Elemental:</strong> Conoces automáticamente el truco <strong>Elementalismo</strong>. Al inicio de tu turno gastas 1 Concentración (10 min): tus ataques desarmados tienen <strong>15 pies de alcance</strong> (+10 pies), pueden causar daño de <strong>Ácido, Frío, Fuego, Relámpago o Trueno</strong>, y al impactar obligan salvación de Fuerza (<strong>CD {kiDc}</strong>) o mueves al blanco 10 pies (acercar o alejar).
+                        </p>
+                        {monkLevel >= 6 && (
+                          <p className="text-[10.5px] text-[#284b63] leading-relaxed">
+                            <strong>Estallido Elemental (Nv 6, 2 Concentración, Acción):</strong> Esfera de 20 pies a hasta 120 pies infligiendo <strong>3{martialArtsDie.replace('1', '')}</strong> de daño elemental (salvación Destreza CD {kiDc} para mitad).
+                          </p>
+                        )}
+                        {monkLevel >= 11 && (
+                          <p className="text-[10.5px] text-[#284b63] leading-relaxed">
+                            <strong>Zancada de los Elementos (Nv 11):</strong> Obtienes velocidad de <strong>Vuelo y de Nado</strong> igual a tu velocidad mientras Sintonía Elemental esté activa.
+                          </p>
+                        )}
+                        {monkLevel >= 17 && (
+                          <p className="text-[10.5px] text-[#284b63] leading-relaxed">
+                            <strong>Epítome Elemental (Nv 17):</strong> Resistencia a un tipo elemental elegido, explosión reactiva cuerpo a cuerpo y <strong>+1{martialArtsDie.replace('1', '')}</strong> de daño elemental extra una vez por turno.
+                          </p>
+                        )}
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {monkLevel >= 6 && (
+                            <button
+                              type="button"
+                              onClick={() => rollDie(`Estallido Elemental (CD Des ${kiDc})`, 0, martialArtsDie.replace('1', '') as any, 'normal', `3${martialArtsDie.replace('1', '')}`)}
+                              className="px-3 py-1 bg-[#e0f2fe] hover:bg-[#bae6fd] text-[#0369a1] border border-[#7dd3fc] rounded text-[11px] font-fantasy font-bold transition flex items-center gap-1 cursor-pointer shadow-xs"
+                            >
+                              <Sparkles className="w-3.5 h-3.5" /> Tirar Estallido Elemental (3{martialArtsDie.replace('1', '')})
+                            </button>
+                          )}
+                          {!elementalismInSpells && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const elemCantrip = findSpellByNameOrAlias('Elementalismo', '5.5e');
+                                if (!elemCantrip) return;
+                                const updated = {
+                                  ...charData,
+                                  spells: [
+                                    ...(charData.spells || []),
+                                    {
+                                      ...elemCantrip,
+                                      id: `char-spl-monk-elem-${elemCantrip.id}`,
+                                      prepared: true,
+                                      isFeatSpell: true,
+                                      featOrigin: 'Subclase: Elementalista (5.5e)',
+                                      notes: 'Truco automático obtenido con Sintonía Elemental (Monje 5.5e).',
+                                    },
+                                  ],
+                                };
+                                setCharData(updated);
+                                onUpdateCharacter(updated);
+                              }}
+                              className="px-3 py-1 bg-[#0284c7] hover:bg-[#0369a1] text-white rounded text-[11px] font-fantasy font-bold transition flex items-center gap-1 cursor-pointer shadow-xs"
+                            >
+                              <Plus className="w-3.5 h-3.5" /> Añadir Truco Elementalismo a Conjuros
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Senda de los Cuatro Elementos (5e 2014) */}
                     {isCuatroElementos && monkLevel >= 3 && (
                       <div className="p-3 bg-[#f0f9ff] rounded-xl border border-[#0284c7] space-y-1.5">
                         <div className="flex items-center justify-between">
                           <div className="font-fantasy font-bold text-xs text-[#0369a1]">
-                            Disciplinas de los Cuatro Elementos
+                            Disciplinas de los Cuatro Elementos (5e)
                           </div>
                           <span className="px-2 py-0.5 bg-[#e0f2fe] text-[#0369a1] rounded text-[10px] font-bold">
                             Límite: {monkLevel >= 17 ? 6 : monkLevel >= 13 ? 5 : monkLevel >= 9 ? 4 : monkLevel >= 5 ? 3 : 2} Ki • CD {kiDc}
                           </span>
                         </div>
-                        <p className="text-[10px] text-[#5e4e3e]">
+                        <p className="text-[10.5px] text-[#5e4e3e] leading-relaxed">
                           Canalizas la energía de los 4 elementos en conjuros y ataques elementales usando tu Ki. Gasto máximo por disciplina: {monkLevel >= 17 ? 6 : monkLevel >= 13 ? 5 : monkLevel >= 9 ? 4 : monkLevel >= 5 ? 3 : 2} Ki. CD de salvación elemental: {kiDc}.
                         </p>
                       </div>
@@ -5535,7 +5666,9 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                           </span>
                         </div>
                         <p className="text-[10px] text-[#5e4e3e]">
-                          Al impactar cuerpo a cuerpo con arma: gasta 1 ranura para causar 2d8 (Nv 1), 3d8 (Nv 2), 4d8 (Nv 3), 5d8 (Nv 4/5). Suma +1d8 extra si el enemigo es infernal o no muerto.
+                          {sheetEdition === '5.5e'
+                            ? 'Al impactar cuerpo a cuerpo con arma o ataque desarmado (Acción adicional): gasta 1 ranura para causar 2d8 (Nv 1), 3d8 (Nv 2), 4d8 (Nv 3), 5d8 (Nv 4/5) de daño radiante (+1d8 vs Infernal o No Muerto).'
+                            : 'Al impactar cuerpo a cuerpo con arma: gasta 1 ranura para causar 2d8 (Nv 1), 3d8 (Nv 2), 4d8 (Nv 3), 5d8 (Nv 4/5). Suma +1d8 extra si el enemigo es infernal o no muerto.'}
                           {paladinLevel >= 11 ? ' Castigo Mejorado: ¡todos tus ataques con armas suman permanentemente +1d8 radiante!' : ''}
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -7496,8 +7629,8 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                             onClick={() => setSelectedSpellDetail(sp)}
                             className="p-2 bg-[#f5ede0] rounded-lg border border-[#d8c8af] hover:border-[#8c672b] cursor-pointer transition flex items-center justify-between text-xs group"
                           >
-                            <div className="flex items-center gap-1.5 truncate">
-                              <span className="font-fantasy font-bold text-[#2c221a] truncate">
+                            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                              <span className="font-fantasy font-bold text-[#2c221a] leading-snug">
                                 {isSpanish ? sp.name : ((sp as any).nameEn || translateDndTitle(sp.name))}
                               </span>
                               {(sp as any).isFeatSpell && (
@@ -7548,8 +7681,8 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                             onClick={() => setSelectedSpellDetail(sp)}
                             className="p-2 bg-[#f5ede0] rounded-lg border border-[#d8c8af] hover:border-[#8c672b] cursor-pointer transition flex items-center justify-between text-xs group"
                           >
-                            <div className="flex items-center gap-1.5 truncate">
-                              <span className="font-fantasy font-bold text-[#2c221a] truncate">
+                            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                              <span className="font-fantasy font-bold text-[#2c221a] leading-snug">
                                 {isSpanish ? sp.name : ((sp as any).nameEn || translateDndTitle(sp.name))}
                               </span>
                               {sp.concentration && (
@@ -9899,7 +10032,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                             <span className="text-[10px] text-[#786450] block mt-0.5">
                               {wc.school} • {wc.castingTime}
                             </span>
-                            <p className="text-[10px] text-[#6e5c4a] line-clamp-1 mt-0.5">
+                            <p className="text-[10.5px] text-[#6e5c4a] leading-relaxed mt-0.5">
                               {wc.description}
                             </p>
                           </div>

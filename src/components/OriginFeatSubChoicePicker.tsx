@@ -265,8 +265,8 @@ export const OriginFeatSubChoicePicker: React.FC<OriginFeatSubChoicePickerProps>
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="font-bold text-[11px] truncate">{sp.name}</div>
-                    <div className={`text-[9px] truncate ${chosen ? 'text-purple-100' : 'text-[#6e5c4a]'}`}>
+                    <div className="font-bold text-[11px] leading-snug">{sp.name}</div>
+                    <div className={`text-[9px] leading-snug ${chosen ? 'text-purple-100' : 'text-[#6e5c4a]'}`}>
                       {sp.school} • {sp.castingTime}
                     </div>
                   </div>
@@ -311,8 +311,8 @@ export const OriginFeatSubChoicePicker: React.FC<OriginFeatSubChoicePickerProps>
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="font-bold text-[11px] truncate">{sp.name}</div>
-                    <div className={`text-[9px] truncate ${chosen ? 'text-purple-100' : 'text-[#6e5c4a]'}`}>
+                    <div className="font-bold text-[11px] leading-snug">{sp.name}</div>
+                    <div className={`text-[9px] leading-snug ${chosen ? 'text-purple-100' : 'text-[#6e5c4a]'}`}>
                       {sp.school} • {sp.castingTime}
                       {sp.ritual ? ' • Ritual' : ''}
                     </div>

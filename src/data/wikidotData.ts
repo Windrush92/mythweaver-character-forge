@@ -49,6 +49,17 @@ export interface WikidotRace {
   subraces?: WikidotSubrace[];
 }
 
+export interface WikidotSubclass {
+  id: string;
+  name: string;
+  nameEn?: string;
+  description: string;
+  descriptionEn?: string;
+  features: { level: number; name: string; desc: string }[];
+  isCasterSubclass?: boolean;
+  spellcastingAbility?: 'int' | 'wis' | 'cha';
+}
+
 export interface WikidotClass {
   nameEn?: string;
   descriptionEn?: string;
@@ -65,14 +76,7 @@ export interface WikidotClass {
   spellcastingAbility?: 'int' | 'wis' | 'cha';
   subclassesName: string;
   subclassUnlockLevel?: number;
-  subclasses: {
-    id: string;
-    name: string;
-    description: string;
-    features: { level: number; name: string; desc: string }[];
-    isCasterSubclass?: boolean;
-    spellcastingAbility?: 'int' | 'wis' | 'cha';
-  }[];
+  subclasses: WikidotSubclass[];
   featuresByLevel: { level: number; name: string; desc: string }[];
   defaultResources?: {
     id: string;
@@ -92,6 +96,7 @@ export type {
   BackgroundEquipmentChoice,
 } from './wikidotBackgroundsData';
 import { EXPANDED_SUBCLASSES_BY_CLASS, ARTIFICER_CLASS } from './wikidotSubclassesExpanded';
+import { DND_2024_CLASSES } from './dnd2024/classesData2024';
 
 // ==========================================
 // 1. RAZAS (RACES DE WIKIDOT 5E)
@@ -156,7 +161,7 @@ const BASE_WIKIDOT_CLASSES: WikidotClass[] = [
       { level: 1, name: 'Defensa sin Armadura', desc: 'Cuando no llevas armadura, tu CA es igual a 10 + Modificador de Destreza + Modificador de Constitución (+ escudo si lo usas).' },
       { level: 2, name: 'Ataque Temerario (Reckless Attack)', desc: 'Puedes ganar ventaja en tus ataques cuerpo a cuerpo en tu turno; a cambio, los ataques contra ti tienen ventaja hasta tu siguiente turno.' },
       { level: 2, name: 'Sentido del Peligro (Danger Sense)', desc: 'Ventaja en salvaciones de Destreza contra efectos que puedas ver (trampas, conjuros).' },
-      { level: 3, name: 'Senda Primitiva (Subclase)', desc: 'Eliges una senda que moldea la naturaleza de tu furia (Berserker, Guerrero Totémico, etc.), obteniendo rasgos a niveles 3, 6, 10 y 14.' },
+      { level: 3, name: 'Senda Primitiva (Subclase)', desc: 'Eliges una senda que moldea la naturaleza de tu furia (Berserker, Guerrero Totémico, Fanático o Guardián Ancestral), obteniendo rasgos a niveles 3, 6, 10 y 14.' },
       { level: 4, name: 'Mejora de Característica o Dote', desc: 'Aumentas una puntuación de característica en 2, dos en 1 (máx 20), o eliges una Dote oficial de D&D 5e.' },
       { level: 5, name: 'Ataque Adicional (Extra Attack)', desc: 'Puedes atacar dos veces en lugar de una cuando realizas la acción de Atacar en tu turno.' },
       { level: 5, name: 'Movimiento Rápido', desc: 'Tu velocidad terrestre aumenta en 10 pies mientras no lleves armadura pesada.' },
@@ -364,11 +369,11 @@ const BASE_WIKIDOT_CLASSES: WikidotClass[] = [
       { level: 1, name: 'Libro de Conjuros (Grimorio)', desc: 'Contiene tus conjuros conocidos. Empiezas con 6 conjuros de nivel 1 y añades 2 conjuros nuevos gratis en cada nivel de mago, además de los que copies.' },
       { level: 1, name: 'Recuperación Arcana', desc: 'Una vez al día tras un descanso corto, recuperas ranuras de conjuro gastadas cuya suma de niveles sea menor o igual a la mitad de tu nivel de mago (redondeando hacia arriba, máx nivel 5).' },
       { level: 1, name: 'Lanzamiento Ritual', desc: 'Puedes lanzar cualquier conjuro de mago de tu libro como ritual si tiene la etiqueta ritual, sin necesidad de tenerlo preparado ni gastar ranura.' },
-      { level: 2, name: 'Tradición Arcana (Subclase)', desc: 'Consagras tu estudio a una Escuela de Magia (Abjuración, Evocación, Canto de la Hoja, Adivinación, etc.), obteniendo rasgos arcanos a niveles 2, 6, 10 y 14.' },
-      { level: 3, name: 'Conjuros de 2.º Nivel', desc: 'Desbloqueas el acceso a ranuras y conjuros arcanos de 2.º nivel (Imagen Espejada, Paso Brumoso, Telaraña, etc.).' },
+      { level: 2, name: 'Tradición Arcana (Subclase)', desc: 'Consagras tu estudio a una Escuela de Magia (Abjuración, Evocación, Adivinación, Conjuración, Encantamiento, Ilusión, Nigromancia, Transmutación, Canto de la Hoja o Magia de Guerra), obteniendo rasgos arcanos a niveles 2, 6, 10 y 14.' },
+      { level: 3, name: 'Conjuros de 2.º Nivel', desc: 'Desbloqueas el acceso a ranuras y conjuros arcanos de 2.º nivel (como Imagen Espejada, Paso Brumoso, Telaraña, Invisibilidad y Sugestión).' },
       { level: 3, name: 'Fórmulas de Trucos (Cantrip Formulas - Opcional)', desc: 'Has inscrito fórmulas arcanas en tu libro de conjuros. Tras finalizar un descanso largo, puedes consultar esas fórmulas para reemplazar un truco de mago que conozcas por otro truco de la lista de mago.' },
       { level: 4, name: 'Mejora de Característica o Dote', desc: 'Aumentas una puntuación de característica en 2, dos en 1 (máx 20), o eliges una Dote oficial de D&D 5e.' },
-      { level: 5, name: 'Conjuros de 3.er Nivel', desc: 'Desbloqueas ranuras y conjuros arcanos de 3.er nivel (Bola de Fuego, Contrahechizo, Relámpago, Volar, etc.).' },
+      { level: 5, name: 'Conjuros de 3.er Nivel', desc: 'Desbloqueas ranuras y conjuros arcanos de 3.er nivel (como Bola de Fuego, Contrahechizo, Relámpago, Volar y Acelerar).' },
       { level: 6, name: 'Rasgo de Tradición Arcana', desc: 'Obtienes un nuevo rasgo otorgado por tu Escuela de Magia (por ejemplo, Ataque Adicional Mejorado en Canto de la Hoja, Guarda Proyectada en Abjuración o Truco Potente en Evocación).' },
       { level: 7, name: 'Conjuros de 4.º Nivel', desc: 'Desbloqueas el acceso a ranuras y conjuros arcanos de 4.º nivel (Polimorfar, Puerta Dimensional, Ojo Arcano, Muro de Fuego).' },
       { level: 8, name: 'Mejora de Característica o Dote', desc: 'Aumentas una puntuación de característica en 2, dos en 1 (máx 20), o eliges una Dote oficial de D&D 5e.' },
@@ -453,7 +458,7 @@ const BASE_WIKIDOT_CLASSES: WikidotClass[] = [
     ],
     featuresByLevel: [
       { level: 1, name: 'Lanzamiento de Conjuros Divinos', desc: 'Preparas Sabiduría + nivel de clérigo conjuros cada día a partir de toda la lista divina.' },
-      { level: 1, name: 'Dominio Divino (Subclase)', desc: 'Eliges el Dominio concedido por tu deidad (Vida, Guerra, Luz, etc.), obteniendo conjuros de dominio siempre preparados y rasgos divinos a niveles 1, 2, 6, 8 y 17.' },
+      { level: 1, name: 'Dominio Divino (Subclase)', desc: 'Eliges el Dominio concedido por tu deidad (Vida, Guerra, Luz, Tempestad, Saber, Naturaleza, Engaño, Forja, Tumba, Crepúsculo, Orden o Paz), obteniendo conjuros de dominio siempre preparados y rasgos divinos a niveles 1, 2, 6, 8 y 17.' },
       { level: 2, name: 'Canalizar Divinidad (1 uso)', desc: 'Canalizas energía de tu deidad para Expulsar Muertos Vivientes o activar el poder especial de tu Dominio Divino. Recarga en descanso corto.' },
       { level: 2, name: 'Canalizar Divinidad: Expulsar Muertos Vivientes', desc: 'Cada muerto viviente a 30 pies debe superar salvación de Sabiduría o huir aterrorizado durante 1 minuto.' },
       { level: 3, name: 'Conjuros Divinos de 2.º Nivel', desc: 'Desbloqueas ranuras y conjuros divinos de 2.º nivel (Restauración Menor, Plegaria de Curación, Ayuda, Arma Espiritual).' },
@@ -534,7 +539,7 @@ const BASE_WIKIDOT_CLASSES: WikidotClass[] = [
         features: [
           { level: 3, name: 'Superioridad en Combate', desc: 'Ganas 4 dados de superioridad (d8) para ejecutar maniobras tácticas (Ataque con Finta, Barrido, Desarmar, Empujar, Maniobra Táctica, Parada, Provocación, Precisión).' },
           { level: 3, name: 'Estudiante de la Guerra', desc: 'Ganas competencia con un tipo de herramientas de artesano de tu elección.' },
-          { level: 7, name: 'Conoce a tu Enemigo', desc: 'Si observas o interactúas con una criatura fuera de combate durante al menos 1 minuto, el DM te revela si es igual, superior o inferior a ti en ciertas características (CA, PG, Fuerza, etc.).' },
+          { level: 7, name: 'Conoce a tu Enemigo', desc: 'Si observas o interactúas con una criatura fuera de combate durante al menos 1 minuto, el DM te revela si es igual, superior o inferior a ti en dos de las siguientes características: Fuerza, Destreza, Constitución, CA, PG actuales o niveles de clase.' },
           { level: 10, name: 'Superioridad Mejorada (d10)', desc: 'Tus dados de superioridad se convierten en d10.' },
           { level: 15, name: 'Implacable', desc: 'Cuando tiras iniciativa y no te quedan dados de superioridad, recuperas 1 dado de superioridad.' },
           { level: 18, name: 'Superioridad Suprema (d12)', desc: 'Tus dados de superioridad se convierten en d12.' },
@@ -744,7 +749,7 @@ const BASE_WIKIDOT_CLASSES: WikidotClass[] = [
       { level: 2, name: 'Estilo de Combate', desc: 'Especialización en combate: Defensa (+1 CA), Duelo (+2 daño con una mano), Gran Arma (repetir 1 y 2 en dados de daño) o Protección.' },
       { level: 2, name: 'Lanzamiento de Conjuros Divinos', desc: 'Preparas la mitad de tu nivel de paladín + Carisma conjuros de paladín cada día usando tu Carisma como aptitud mágica.' },
       { level: 2, name: 'Castigo Divino (Divine Smite)', desc: 'Cuando impactas a una criatura con un ataque cuerpo a cuerpo con arma, puedes gastar una ranura de conjuro para infligir 2d8 de daño radiante adicional (+1d8 por cada nivel por encima de 1.º, hasta 5d8; +1d8 extra contra infernales o muertos vivientes).' },
-      { level: 3, name: 'Juramento Sagrado (Subclase)', desc: 'Pronuncias los votos de tu Juramento (Devoción, Venganza, etc.), obteniendo conjuros de juramento siempre preparados y Canalizar Divinidad a niveles 3, 7, 15 y 20.' },
+      { level: 3, name: 'Juramento Sagrado (Subclase)', desc: 'Pronuncias los votos de tu Juramento (Devoción, Venganza, Antiguos, Conquista, Gloria, Vigilantes o Corona), obteniendo conjuros de juramento siempre preparados y Canalizar Divinidad a niveles 3, 7, 15 y 20.' },
       { level: 3, name: 'Salud Divina', desc: 'La magia divina fluye por tus venas haciéndote completamente inmune a todas las enfermedades.' },
       { level: 4, name: 'Mejora de Característica o Dote', desc: 'Aumentas una puntuación de característica en 2, dos en 1 (máx 20), o eliges una Dote oficial de D&D 5e.' },
       { level: 5, name: 'Ataque Adicional (Extra Attack)', desc: 'Puedes atacar dos veces en lugar de una cuando realizas la acción de Atacar en tu turno.' },
@@ -819,7 +824,7 @@ const BASE_WIKIDOT_CLASSES: WikidotClass[] = [
       { level: 1, name: 'Artes Marciales (d4)', desc: 'Puedes usar Destreza en lugar de Fuerza para armas de monje y ataques desarmados; tiras un d4 en lugar del daño normal desarmado; y puedes realizar un ataque desarmado adicional como acción adicional tras atacar.' },
       { level: 2, name: 'Ki (Energía Mística)', desc: 'Obtienes tantos puntos de Ki como tu nivel de monje. Puedes gastar Ki para activar: Ráfaga de Golpes (2 ataques desarmados adicionales), Defensa Paciente (Esquivar como acción adicional) o Paso del Viento (Destrabarse o Correr con salto doble). Recarga en descanso corto.' },
       { level: 2, name: 'Movimiento sin Armadura (+10 pies)', desc: 'Tu velocidad aumenta en 10 pies mientras no lleves armadura ni escudo (aumenta según tu nivel).' },
-      { level: 3, name: 'Tradición Monástica (Subclase)', desc: 'Te consagras a una orden monástica (Palma Abierta, Sombra, etc.), obteniendo rasgos a niveles 3, 6, 11 y 17.' },
+      { level: 3, name: 'Tradición Monástica (Subclase)', desc: 'Te consagras a una orden monástica (Palma Abierta, Sombra, Cuatro Elementos, Misericordia, Yo Astral o Kensei), obteniendo rasgos a niveles 3, 6, 11 y 17.' },
       { level: 3, name: 'Desviar Proyectiles', desc: 'Reacción al ser alcanzado por un proyectil a distancia: reduces el daño en 1d10 + Des + nivel de monje. Si reduces el daño a 0, puedes atraparlo y gastar 1 Ki para devolverlo inmediatamente como ataque.' },
       { level: 4, name: 'Caída Lenta (Slow Fall)', desc: 'Reacción al caer: reduces cualquier daño que sufras por una caída en una cantidad igual a 5 veces tu nivel de monje.' },
       { level: 4, name: 'Mejora de Característica o Dote', desc: 'Aumentas una puntuación de característica en 2, dos en 1 (máx 20), o eliges una Dote oficial de D&D 5e.' },
@@ -918,7 +923,7 @@ const BASE_WIKIDOT_CLASSES: WikidotClass[] = [
       { level: 1, name: 'Inspiración Bárdica (d6)', desc: 'Como acción adicional otorgas un dado de inspiración (d6) a un aliado a 60 pies. Puede sumarlo a un ataque, prueba de característica o salvación en los próximos 10 minutos (usos = Mod. Carisma por descanso largo).' },
       { level: 2, name: 'Todoterreno (Jack of All Trades)', desc: 'Añades la mitad de tu bonificador de competencia (redondeando hacia abajo) a cualquier prueba de característica que no incluya ya tu bonificador de competencia (¡incluye tiradas de iniciativa!).' },
       { level: 2, name: 'Canción de Descanso (1d6)', desc: 'Tú y los aliados que escuchen tu música durante un descanso corto recuperáis 1d6 puntos de golpe adicionales al gastar dados de golpe.' },
-      { level: 3, name: 'Colegio Bárdico (Subclase)', desc: 'Te unes a un Colegio Bárdico (Saber, Valor, Espadas, etc.), obteniendo rasgos artísticos y marciales a niveles 3, 6 y 14.' },
+      { level: 3, name: 'Colegio Bárdico (Subclase)', desc: 'Te unes a un Colegio Bárdico (Saber, Valor, Espadas, Elocuencia, Glamour o Creación), obteniendo rasgos artísticos y marciales a niveles 3, 6 y 14.' },
       { level: 3, name: 'Pericia (Expertise)', desc: 'Eliges dos de tus competencias de habilidad: tu bonificador de competencia se duplica para ellas.' },
       { level: 4, name: 'Mejora de Característica o Dote', desc: 'Aumentas una puntuación de característica en 2, dos en 1 (máx 20), o eliges una Dote oficial de D&D 5e.' },
       { level: 5, name: 'Inspiración Bárdica Mejorada (d8)', desc: 'El dado de tu Inspiración Bárdica aumenta a d8.' },
@@ -977,7 +982,7 @@ const BASE_WIKIDOT_CLASSES: WikidotClass[] = [
         features: [
           { level: 2, name: 'Truco Adicional', desc: 'Aprendes un truco de druida adicional de tu elección.' },
           { level: 2, name: 'Recuperación Natural', desc: 'Una vez al día tras un descanso corto, puedes recuperar ranuras de conjuro cuya suma de niveles sea menor o igual a la mitad de tu nivel de druida.' },
-          { level: 3, name: 'Conjuros de Círculo', desc: 'Ganas acceso a conjuros asociados a tu bioma (Ártico, Costa, Desierto, Bosque, Montaña, Pantano, etc.) siempre preparados.' },
+          { level: 3, name: 'Conjuros de Círculo', desc: 'Ganas acceso a conjuros asociados a tu bioma (Ártico, Costa, Desierto, Bosque, Pradera, Montaña, Pantano o Infraoscuridad) siempre preparados.' },
           { level: 6, name: 'Paso de la Tierra', desc: 'Moverte a través de terreno difícil no mágico no te cuesta movimiento extra ni sufres daño de plantas espinosas.' },
           { level: 10, name: 'Protección de la Naturaleza', desc: 'No puedes ser envenenado ni asustado por elementales o fatas, y eres inmune a venenos y enfermedades.' },
           { level: 14, name: 'Santuario de la Naturaleza', desc: 'Las bestias y criaturas vegetales deben superar salvación de Sabiduría contra tu CD para atacarte.' },
@@ -1001,7 +1006,7 @@ const BASE_WIKIDOT_CLASSES: WikidotClass[] = [
       { level: 1, name: 'Lanzamiento de Conjuros Divinos', desc: 'Preparas Sabiduría + nivel de druida conjuros cada día de toda la lista de druida usando Sabiduría como aptitud mágica.' },
       { level: 1, name: 'Lanzamiento Ritual', desc: 'Puedes lanzar cualquier conjuro de druida preparado como ritual si tiene la etiqueta ritual.' },
       { level: 2, name: 'Forma Salvaje (Wild Shape - 2 usos)', desc: 'Como acción puedes transformarte mágicamente en una bestia que hayas visto (2 usos por descanso corto). Asumes los PG y atributos físicos de la criatura (VD 1/4 máx, sin nadar ni volar).' },
-      { level: 2, name: 'Círculo Druídico (Subclase)', desc: 'Eliges pertenecer a un Círculo Druídico (Tierra, Luna, etc.), obteniendo rasgos mágicos o transformaciones ferales a niveles 2, 6, 10 y 14.' },
+      { level: 2, name: 'Círculo Druídico (Subclase)', desc: 'Eliges pertenecer a un Círculo Druídico (Tierra, Luna, Estrellas, Fuego Salvaje, Esporas o Pastor), obteniendo rasgos mágicos o transformaciones ferales a niveles 2, 6, 10 y 14.' },
       { level: 3, name: 'Conjuros Druídicos de 2.º Nivel', desc: 'Desbloqueas ranuras y conjuros de 2.º nivel (Crecimiento Espinoso, Rayo de Luna, Pasar sin Huella, Piel de Roble).' },
       { level: 4, name: 'Mejora de Característica o Dote', desc: 'Aumentas una puntuación de característica en 2, dos en 1 (máx 20), o eliges una Dote oficial de D&D 5e.' },
       { level: 4, name: 'Forma Salvaje Mejorada (VD 1/2 y Nadar)', desc: 'Puedes transformarte en bestias de hasta VD 1/2 con velocidad de nado (como Cocodrilo).' },
@@ -1068,7 +1073,7 @@ const BASE_WIKIDOT_CLASSES: WikidotClass[] = [
         name: 'Linaje Dracónico (Draconic Bloodline)',
         description: 'La sangre de los dragones corre por sus venas, otorgándoles escamas y magia elemental.',
         features: [
-          { level: 1, name: 'Ancestro Dracónico', desc: 'Eliges el tipo de dragón (Rojo, Azul, Dorado, Blanco, etc.) asociado a un tipo de daño elemental y aprendes el idioma Dracónico.' },
+          { level: 1, name: 'Ancestro Dracónico', desc: 'Eliges el tipo de dragón (Rojo, Azul, Negro, Blanco, Verde, Dorado, Plateado, Bronce, Cobre o Latón) asociado a un tipo de daño elemental y aprendes el idioma Dracónico.' },
           { level: 1, name: 'Resiliencia Dracónica', desc: 'Tus PG máximos aumentan en 1 por cada nivel de hechicero, y sin armadura tu CA es 13 + Destreza.' },
           { level: 6, name: 'Afinidad Elemental', desc: 'Sumas tu modificador de Carisma al daño de conjuros del elemento de tu ancestro, y gastas 1 punto de hechicería para ganar resistencia a ese elemento durante 1 hora.' },
           { level: 14, name: 'Alas de Dragón', desc: 'Como acción adicional brotan alas dracónicas de tu espalda otorgándote una velocidad de vuelo igual a tu velocidad actual.' },
@@ -1078,7 +1083,7 @@ const BASE_WIKIDOT_CLASSES: WikidotClass[] = [
     ],
     featuresByLevel: [
       { level: 1, name: 'Lanzamiento de Conjuros Arcanos', desc: 'Lanzas conjuros arcanos innatos mediante tu Carisma. Conoces un número fijo de conjuros y no requieres prepararlos.' },
-      { level: 1, name: 'Origen de Hechicería (Subclase)', desc: 'Eliges la fuente de tu magia innata (Magia Salvaje, Linaje Dracónico, etc.), obteniendo rasgos mágicos a niveles 1, 6, 14 y 18.' },
+      { level: 1, name: 'Origen de Hechicería (Subclase)', desc: 'Eliges la fuente de tu magia innata (Magia Salvaje, Linaje Dracónico, Mente Aberrante o Alma Mecánica), obteniendo rasgos mágicos a niveles 1, 6, 14 y 18.' },
       { level: 2, name: 'Fuente de Magia (Font of Magic)', desc: 'Obtienes Puntos de Hechicería iguales a tu nivel de hechicero. Puedes gastar puntos para crear ranuras de conjuro adicionales, o convertir ranuras de conjuro en puntos de hechicería como acción adicional.' },
       { level: 3, name: 'Metamagia (Metamagic - 2 opciones)', desc: 'Aprendes a doblar y alterar las reglas de tus conjuros: eliges dos opciones entre Conjuro Acelerado (lanzar con acción adicional), Conjuro Gemelo (afectar a 2 blancos), Conjuro Sutil (sin componentes verbales ni somáticos), Conjuro Potenciado (repetir dados de daño), Conjuro Extendido o Conjuro Cuidadoso.' },
       { level: 3, name: 'Conjuros de Hechicero de 2.º Nivel', desc: 'Desbloqueas ranuras y conjuros arcanos de 2.º nivel (Imagen Espejada, Rayo Abrasador, Paso Brumoso).' },
@@ -1154,7 +1159,7 @@ const BASE_WIKIDOT_CLASSES: WikidotClass[] = [
     ],
     featuresByLevel: [
       { level: 1, name: 'Magia del Pacto (Pact Magic)', desc: 'Lanzas conjuros arcanos mediante tu Carisma. Todas tus ranuras de conjuro son siempre del nivel más alto disponible y se recargan por completo en cada descanso corto o largo.' },
-      { level: 1, name: 'Patrón de Otro Mundo (Subclase)', desc: 'Pactas con un ser primordial de otro plano (El Infernal, El Hexblade, etc.), obteniendo una lista de conjuros expandida y rasgos sobrenaturales a niveles 1, 6, 10 y 14.' },
+      { level: 1, name: 'Patrón de Otro Mundo (Subclase)', desc: 'Pactas con un ser primordial de otro plano (El Infernal, El Archifeérico, El Primigenio, El Celestial, El Hexblade o El Genio), obteniendo una lista de conjuros expandida y rasgos sobrenaturales a niveles 1, 6, 10 y 14.' },
       { level: 2, name: 'Invocaciones Sobrenaturales (2 invocaciones)', desc: 'Fragmentos de conocimiento prohibido que te otorgan poderes permanentes (p. ej. Explosión Agónica para sumar Carisma al daño de Eldritch Blast, o Visión del Diablo para ver en oscuridad mágica a 120 pies).' },
       { level: 3, name: 'Don del Pacto (Pact Boon)', desc: 'Tu patrón te otorga un regalo de lealtad: Pacto del Filo (arma mágica invocada), Pacto del Tomo (Grimorio de sombras con 3 trucos de cualquier clase) o Pacto de la Cadena (familiar sobrenatural mejorado).' },
       { level: 3, name: 'Ranuras de Pacto de 2.º Nivel', desc: 'Todas tus ranuras de pacto ascienden a 2.º nivel.' },
@@ -1226,11 +1231,11 @@ const BASE_WIKIDOT_CLASSES: WikidotClass[] = [
       },
     ],
     featuresByLevel: [
-      { level: 1, name: 'Enemigo Predilecto (Favored Enemy)', desc: 'Eliges un tipo de enemigo predilecto (aberraciones, dragones, no muertos, etc.). Tienes ventaja en pruebas de Sabiduría (Supervivencia) para rastrearlos y pruebas de Inteligencia para recordar información sobre ellos, y aprendes uno de sus idiomas.' },
-      { level: 1, name: 'Explorador Natural (Natural Explorer)', desc: 'Eliges un terreno predilecto (Ártico, Costa, Desierto, Bosque, Montaña, Pantano, etc.). Tu grupo no puede perderse por medios no mágicos, el terreno difícil no os ralentiza y tu competencia se duplica en pruebas de Inteligencia y Sabiduría en dicho terreno.' },
+      { level: 1, name: 'Enemigo Predilecto (Favored Enemy)', desc: 'Eliges un tipo de enemigo predilecto (aberraciones, bestias, celestiales, constructos, dragones, elementales, fatas, gigantes, infernales, monstruosidades, cienos, plantas o no muertos) o dos razas de humanoides. Tienes ventaja en pruebas de Sabiduría (Supervivencia) para rastrearlos y pruebas de Inteligencia para recordar información sobre ellos, y aprendes uno de sus idiomas.' },
+      { level: 1, name: 'Explorador Natural (Natural Explorer)', desc: 'Eliges un terreno predilecto (Ártico, Costa, Desierto, Bosque, Pradera, Montaña, Pantano o Infraoscuridad). Tu grupo no puede perderse por medios no mágicos, el terreno difícil no os ralentiza y tu competencia se duplica en pruebas de Inteligencia y Sabiduría en dicho terreno.' },
       { level: 2, name: 'Estilo de Combate', desc: 'Especialización marcial: Tiro con Arco (+2 a tiradas de ataque con armas a distancia), Defensa (+1 CA), Duelo (+2 daño a una mano) o Combate con Dos Armas (+modificador al daño en ataque adicional).' },
       { level: 2, name: 'Lanzamiento de Conjuros de Explorador', desc: 'Lanzas conjuros de la naturaleza basados en Sabiduría. Conoces un número fijo de conjuros y tienes ranuras para lanzarlos.' },
-      { level: 3, name: 'Arquetipo de Explorador (Subclase)', desc: 'Eliges tu arquetipo de cazador o explorador (Cazador, Acechador Sombrío, etc.), obteniendo rasgos a niveles 3, 7, 11 y 15.' },
+      { level: 3, name: 'Arquetipo de Explorador (Subclase)', desc: 'Eliges tu arquetipo de cazador o explorador (Cazador, Señor de las Bestias, Acechador Sombrío o Caminante Feérico), obteniendo rasgos a niveles 3, 7, 11 y 15.' },
       { level: 3, name: 'Consciencia Primigenia', desc: 'Puedes gastar una ranura de conjuro de explorador como acción para percibir si hay aberraciones, celestiales, dragones, elementales, fatas, infernales o no muertos a 1 milla (o 6 millas en tu terreno predilecto).' },
       { level: 4, name: 'Mejora de Característica o Dote', desc: 'Aumentas una puntuación de característica en 2, dos en 1 (máx 20), o eliges una Dote oficial de D&D 5e.' },
       { level: 5, name: 'Ataque Adicional (Extra Attack)', desc: 'Puedes atacar dos veces en lugar de una cuando realizas la acción de Atacar en tu turno.' },
@@ -1360,6 +1365,163 @@ export const WIKIDOT_CLASSES: WikidotClass[] = RAW_WIKIDOT_CLASSES.map((cls) => 
   };
 });
 
+const SLUG_TO_WIKIDOT_ID_2024: Record<string, string> = {
+  barbarian: 'barbaro',
+  bard: 'bardo',
+  cleric: 'clerigo',
+  druid: 'druida',
+  fighter: 'guerrero',
+  monk: 'monje',
+  paladin: 'paladin',
+  ranger: 'explorador',
+  rogue: 'picaro',
+  sorcerer: 'hechicero',
+  warlock: 'brujo',
+  wizard: 'mago',
+  artificer: 'artifice',
+};
+
+export const WIKIDOT_CLASSES_2024: WikidotClass[] = DND_2024_CLASSES.map((c24) => {
+  const legacyId = SLUG_TO_WIKIDOT_ID_2024[c24.slug] || c24.slug;
+  const baseTemplate = WIKIDOT_CLASSES.find((c) => c.id === legacyId);
+
+  let defaultResources = baseTemplate?.defaultResources;
+  if (legacyId === 'monje') {
+    defaultResources = [
+      {
+        id: 'res-puntos-ki',
+        name: 'Puntos de Concentración (Focus)',
+        calculateMax: (lvl) => (lvl >= 2 ? lvl : 0),
+        resetOn: 'short',
+        description:
+          'Puntos de Concentración desde nivel 2 (igual a tu nivel de Monje, recarga en descanso corto o largo) para Ráfaga de Golpes, Defensa Paciente combinada, Paso del Viento combinado, Golpe Aturdidor y técnicas de subclase. Artes Marciales escala de 1d6 a 1d12.',
+      },
+      {
+        id: 'res-metabolismo-sobrenatural',
+        name: 'Metabolismo Sobrenatural',
+        calculateMax: (lvl) => (lvl >= 2 ? 1 : 0),
+        resetOn: 'long',
+        description:
+          'Una vez por descanso largo al tirar Iniciativa: recuperas todos tus Puntos de Concentración y curas 1 dado de Artes Marciales + tu nivel de Monje en puntos de golpe.',
+      },
+    ];
+  } else if (legacyId === 'guerrero') {
+    defaultResources = [
+      {
+        id: 'res-segundo-aliento',
+        name: 'Segundo Aliento (Second Wind 2024)',
+        calculateMax: (lvl) => (lvl >= 10 ? 4 : lvl >= 4 ? 3 : 2),
+        resetOn: 'long',
+        diceType: '1d10',
+        description:
+          'Acción Adicional: recuperas 1d10 + nivel de Guerrero PG (o sumas 1d10 a una prueba fallida con Mente Táctica). Recuperas 1 uso en descanso corto y todos en descanso largo.',
+      },
+      {
+        id: 'res-oleada-accion',
+        name: 'Oleada de Acción (Action Surge 2024)',
+        calculateMax: (lvl) => (lvl >= 17 ? 2 : lvl >= 2 ? 1 : 0),
+        resetOn: 'short',
+        description: 'Obtienes una acción adicional en tu turno (no utilizable para acción de Magia; recarga en descanso corto o largo).',
+      },
+    ];
+  } else if (legacyId === 'barbaro') {
+    defaultResources = [
+      {
+        id: 'res-furia',
+        name: 'Furia (Rage 2024)',
+        calculateMax: (lvl) => (lvl >= 17 ? 6 : lvl >= 12 ? 5 : lvl >= 6 ? 4 : lvl >= 3 ? 3 : 2),
+        resetOn: 'long',
+        description: 'Recuperas 1 uso tras descanso corto y todos tras descanso largo. +2/+3/+4 de daño con Fuerza o armas arrojadizas y resistencia Contundente/Perforante/Cortante.',
+      },
+    ];
+  } else if (legacyId === 'hechicero') {
+    defaultResources = [
+      {
+        id: 'res-hechiceria-innata',
+        name: 'Hechicería Innata (Innate Sorcery)',
+        calculateMax: () => 2,
+        resetOn: 'long',
+        description: 'Acción Adicional (1 min, 2/descanso largo): +1 a tu CD de conjuros de Hechicero y ventaja en todos los ataques con conjuros de Hechicero.',
+      },
+      ...(baseTemplate?.defaultResources || []),
+    ];
+  }
+
+  return {
+    id: legacyId,
+    name: c24.name,
+    nameEn: c24.nameEn,
+    description: c24.description,
+    descriptionEn: c24.descriptionEn,
+    hitDie: c24.hitDie as 6 | 8 | 10 | 12,
+    primaryAbility: c24.primaryAbility,
+    savingThrows: c24.savingThrows.split(/\s*(?:,| y | e )\s*/i).map((s) => s.trim()).filter(Boolean),
+    armorProficiencies:
+      legacyId === 'clerigo'
+        ? ['Armaduras ligeras', 'Armaduras medias', 'Escudos (Orden Protector añade pesadas)']
+        : legacyId === 'druida'
+        ? ['Armaduras ligeras', 'Escudos (Orden Guardián añade medias)']
+        : baseTemplate?.armorProficiencies || ['Ninguna'],
+    weaponProficiencies: baseTemplate?.weaponProficiencies || ['Armas simples'],
+    isSpellcaster: baseTemplate?.isSpellcaster ?? false,
+    casterType: baseTemplate?.casterType ?? 'none',
+    spellcastingAbility: baseTemplate?.spellcastingAbility,
+    subclassesName: c24.subclassesName || baseTemplate?.subclassesName || 'Subclase',
+    subclassUnlockLevel: 3,
+    featuresByLevel: c24.featuresByLevel && c24.featuresByLevel.length > 0
+      ? c24.featuresByLevel
+      : baseTemplate?.featuresByLevel || [],
+    subclasses: c24.subclasses.map((sub) => ({
+      id: sub.id,
+      name: sub.name,
+      nameEn: sub.nameEn,
+      description: sub.description,
+      descriptionEn: sub.descriptionEn,
+      features: sub.features || [],
+      isCasterSubclass:
+        sub.id === 'subclass-2024-eldritch-knight' ||
+        sub.id === 'subclass-2024-arcane-trickster',
+      spellcastingAbility:
+        sub.id === 'subclass-2024-eldritch-knight' ||
+        sub.id === 'subclass-2024-arcane-trickster'
+          ? ('int' as const)
+          : undefined,
+    })),
+    defaultResources,
+  };
+});
+
+export function getWikidotClassesForEdition(edition: '5e' | '5.5e' = '5e'): WikidotClass[] {
+  return edition === '5.5e' ? WIKIDOT_CLASSES_2024 : WIKIDOT_CLASSES;
+}
+
+export function getClassByIdOrNameForEdition(
+  idOrName: string,
+  edition: '5e' | '5.5e' = '5e'
+): WikidotClass | undefined {
+  const pool = getWikidotClassesForEdition(edition);
+  const low = (idOrName || '').toLowerCase().trim();
+  const baseName = low.split('(')[0].trim();
+  const found =
+    pool.find(
+      (c) =>
+        c.id.toLowerCase() === low ||
+        c.name.toLowerCase() === low ||
+        (c.nameEn && c.nameEn.toLowerCase() === low) ||
+        c.name.toLowerCase().split('(')[0].trim() === baseName ||
+        (baseName.length > 2 && c.name.toLowerCase().includes(baseName))
+    ) ||
+    (edition === '5.5e'
+      ? WIKIDOT_CLASSES.find(
+          (c) =>
+            c.id.toLowerCase() === low ||
+            c.name.toLowerCase() === low ||
+            c.name.toLowerCase().split('(')[0].trim() === baseName
+        )
+      : undefined);
+  return found;
+}
+
 // ==========================================
 // 3. TRASFONDOS (BACKGROUNDS DE WIKIDOT 5E)
 // ==========================================
@@ -1485,7 +1647,8 @@ export function getMaxSpellLevelForClass(className: string, level: number, editi
  * - Nivel 2: Mago, Druida
  * - Nivel 3: Bárbaro, Bardo, Guerrero, Monje, Paladín, Explorador, Pícaro, Pugilista, Artífice
  */
-export function getClassSubclassLevel(cls?: WikidotClass | string): number {
+export function getClassSubclassLevel(cls?: WikidotClass | string, edition: '5e' | '5.5e' = '5e'): number {
+  if (edition === '5.5e') return 3;
   if (!cls) return 3;
   if (typeof cls === 'object' && typeof cls.subclassUnlockLevel === 'number') {
     return cls.subclassUnlockLevel;

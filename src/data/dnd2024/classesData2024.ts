@@ -1,4 +1,12 @@
 // Compendio Oficial de Clases y Subclases D&D 5.5e (2024 Revised Rules) - Bilingüe
+import {
+  CLASS_FEATURES_2024_BY_ID,
+  SUBCLASS_FEATURES_2024_BY_ID,
+  ClassFeature2024Entry,
+} from './classesFeatures2024';
+
+export type { ClassFeature2024Entry };
+
 export interface Subclass2024 {
   id: string;
   slug: string;
@@ -6,6 +14,7 @@ export interface Subclass2024 {
   nameEn: string;
   description: string;
   descriptionEn?: string;
+  features?: ClassFeature2024Entry[];
 }
 
 export interface Class2024 {
@@ -19,9 +28,11 @@ export interface Class2024 {
   primaryAbilityEn?: string;
   savingThrows: string;
   subclassLevel: number; // 3 en 2024
+  subclassesName?: string;
   weaponMasteryCount: number;
   description: string;
   descriptionEn?: string;
+  featuresByLevel?: ClassFeature2024Entry[];
   subclasses: Subclass2024[];
 }
 
@@ -44,7 +55,7 @@ export function getWeaponMasteryLimit2024(className: string, level: number): num
   return 0;
 }
 
-export const DND_2024_CLASSES: Class2024[] = [
+export const RAW_DND_2024_CLASSES: Class2024[] = [
   {
     "id": "class-2024-barbarian",
     "slug": "barbarian",
@@ -324,10 +335,10 @@ export const DND_2024_CLASSES: Class2024[] = [
       {
         "id": "subclass-2024-warrior-of-the-elements",
         "slug": "warrior-of-the-elements",
-        "name": "Guerrero de los Elementos",
+        "name": "Elementalista (Guerrero de los Elementos)",
         "nameEn": "Warrior of the Elements",
-        "description": "Canalizan el Caos Elemental para golpear a 15 pies de alcance con daño ácido, frío, fuego o relámpago y volar en niveles altos.",
-        "descriptionEn": "Channel elemental energy for 15-foot elemental unarmed strikes and flight."
+        "description": "Canalizan los planos elementales mediante el truco Elementalismo y Sintonía Elemental: golpean desarmados a 15 pies con daño de Ácido, Frío, Fuego, Relámpago o Trueno, acercan o alejan 10 pies a los rivales al impactar, desatan Estallido Elemental y vuelan en niveles altos.",
+        "descriptionEn": "Channel elemental planes with Elementalism cantrip and Elemental Attunement for 15-foot elemental strikes (push/pull 10 ft), Elemental Burst, and flight."
       },
       {
         "id": "subclass-2024-warrior-of-the-open-hand",
@@ -683,3 +694,48 @@ export const DND_2024_CLASSES: Class2024[] = [
     ]
   }
 ];
+
+const SLUG_TO_LEGACY_CLASS_ID: Record<string, string> = {
+  barbarian: 'barbaro',
+  bard: 'bardo',
+  cleric: 'clerigo',
+  druid: 'druida',
+  fighter: 'guerrero',
+  monk: 'monje',
+  paladin: 'paladin',
+  ranger: 'explorador',
+  rogue: 'picaro',
+  sorcerer: 'hechicero',
+  warlock: 'brujo',
+  wizard: 'mago',
+  artificer: 'artifice',
+};
+
+const SUBCLASS_GROUP_BY_SLUG_2024: Record<string, string> = {
+  barbarian: 'Senda Primitiva',
+  bard: 'Colegio Bárdico',
+  cleric: 'Dominio Divino',
+  druid: 'Círculo Druídico',
+  fighter: 'Arquetipo Marcial',
+  monk: 'Tradición Monástica',
+  paladin: 'Juramento Sagrado',
+  ranger: 'Arquetipo de Explorador',
+  rogue: 'Arquetipo Picaresco',
+  sorcerer: 'Origen Hechicero',
+  warlock: 'Patrón Sobrenatural',
+  wizard: 'Tradición Arcana',
+  artificer: 'Especializaciones de Artífice',
+};
+
+export const DND_2024_CLASSES: Class2024[] = RAW_DND_2024_CLASSES.map((cls) => {
+  const legacyId = SLUG_TO_LEGACY_CLASS_ID[cls.slug] || cls.slug;
+  return {
+    ...cls,
+    subclassesName: SUBCLASS_GROUP_BY_SLUG_2024[cls.slug] || 'Subclase',
+    featuresByLevel: CLASS_FEATURES_2024_BY_ID[legacyId] || [],
+    subclasses: cls.subclasses.map((sub) => ({
+      ...sub,
+      features: SUBCLASS_FEATURES_2024_BY_ID[sub.id] || [],
+    })),
+  };
+});

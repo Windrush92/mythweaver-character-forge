@@ -7,6 +7,8 @@ import {
 } from './OriginFeatSubChoicePicker';
 import {
   WIKIDOT_CLASSES,
+  getWikidotClassesForEdition,
+  getClassByIdOrNameForEdition,
   FULL_CASTER_SLOTS_TABLE,
   HALF_CASTER_SLOTS_TABLE,
   getHalfCasterSlotsTable,
@@ -105,6 +107,8 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
   onClose,
 }) => {
   const { isSpanish } = useLanguageStore();
+  const charEdition: '5e' | '5.5e' = character.edition === '5.5e' ? '5.5e' : '5e';
+  const is55e = charEdition === '5.5e';
   const currentLevel = character.level || 1;
   const newLevel = Math.min(20, currentLevel + 1);
 
@@ -114,11 +118,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       return character.multiclass;
     }
     const cleanPrimaryName = character.class.split('/')[0].replace(/\d+/g, '').trim();
-    const primaryObj = WIKIDOT_CLASSES.find(
-      (c) =>
-        c.name.toLowerCase() === cleanPrimaryName.toLowerCase() ||
-        c.id === cleanPrimaryName.toLowerCase()
-    );
+    const primaryObj = getClassByIdOrNameForEdition(cleanPrimaryName, charEdition);
     return [
       {
         className: primaryObj?.name || character.class,
@@ -151,25 +151,19 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
     }
   };
 
-  // Active Class definition lookup
+  // Active Class definition lookup (respetando edición 5e vs 5.5e)
   const classObj = useMemo(() => {
     return (
-      WIKIDOT_CLASSES.find(
-        (c) =>
-          c.name.toLowerCase() === activeClassName.toLowerCase() ||
-          c.id === activeClassName.toLowerCase()
-      ) || WIKIDOT_CLASSES[0]
+      getClassByIdOrNameForEdition(activeClassName, charEdition) ||
+      getWikidotClassesForEdition(charEdition)[0]
     );
-  }, [activeClassName]);
+  }, [activeClassName, charEdition]);
 
   const existingEntry = existingMulticlass.find(
     (m) => m.className.toLowerCase() === activeClassName.toLowerCase()
   );
   const currentClassLevel = existingEntry ? existingEntry.level : 0;
   const newClassLevel = currentClassLevel + 1;
-
-  const charEdition: '5e' | '5.5e' = character.edition === '5.5e' ? '5.5e' : '5e';
-  const is55e = charEdition === '5.5e';
 
   const classNorm = classObj.name.toLowerCase();
   const isWarlockClass = classNorm.includes('brujo') || classNorm.includes('warlock');
@@ -202,10 +196,14 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
   const newSubclassFeatures = useMemo(() => {
     const subName = selectedSubclass || existingEntry?.subclass;
     if (!subName) return [];
+    const subLower = subName.toLowerCase();
+    const subBase = subLower.split('(')[0].trim();
     const sub = classObj.subclasses.find(
       (s) =>
-        s.name.toLowerCase().includes(subName.toLowerCase()) ||
-        subName.toLowerCase().includes(s.name.toLowerCase())
+        s.id.toLowerCase() === subLower ||
+        s.name.toLowerCase().includes(subLower) ||
+        subLower.includes(s.name.toLowerCase()) ||
+        (subBase && s.name.toLowerCase().includes(subBase))
     );
     return (sub?.features || []).filter((f) => f.level === newClassLevel);
   }, [classObj, selectedSubclass, existingEntry?.subclass, newClassLevel]);
@@ -754,9 +752,10 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       currentLevel,
       character.stats,
       character.classResources,
-      character.subclass
+      character.subclass,
+      charEdition
     );
-  }, [character, currentLevel]);
+  }, [character, currentLevel, charEdition]);
 
   const newResources = useMemo(() => {
     if (projectedMulticlass.length > 1) {
@@ -767,7 +766,8 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
           mc.level,
           character.stats,
           character.classResources,
-          mc.subclass
+          mc.subclass,
+          charEdition
         );
         for (const r of mcRes) {
           if (!combinedRes.some((x) => x.name.toLowerCase() === r.name.toLowerCase())) {
@@ -782,9 +782,10 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       newClassLevel,
       character.stats,
       character.classResources,
-      selectedSubclass || character.subclass
+      selectedSubclass || character.subclass,
+      charEdition
     );
-  }, [projectedMulticlass, activeClassName, newClassLevel, character.stats, character.classResources, selectedSubclass, character.subclass]);
+  }, [projectedMulticlass, activeClassName, newClassLevel, character.stats, character.classResources, selectedSubclass, character.subclass, charEdition]);
 
   // Roll die action
   const handleRollHitDie = () => {
@@ -1329,6 +1330,34 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       });
     }
 
+    // 5.1b. Truco gratuito de Subclase de Monje 5.5e (Elementalista -> Elementalismo; Sombras -> Ilusión Menor)
+    if (is55e && classObj.id === 'monje' && activeSubclassChoice && newClassLevel >= 3) {
+      const subChoiceLow = activeSubclassChoice.toLowerCase();
+      const autoMonkCantrip =
+        subChoiceLow.includes('elemental') || subChoiceLow.includes('elementos')
+          ? 'Elementalismo'
+          : subChoiceLow.includes('sombra') || subChoiceLow.includes('shadow')
+          ? 'Ilusión Menor'
+          : '';
+      if (autoMonkCantrip) {
+        const alreadyHas = updatedSpells.some((s) => s.name.toLowerCase() === autoMonkCantrip.toLowerCase());
+        if (!alreadyHas) {
+          const found = findSpellByNameOrAlias(autoMonkCantrip, charEdition);
+          if (found) {
+            updatedSpells.push({
+              ...found,
+              id: `char-spl-monk-sub-${found.id || found.name.toLowerCase().replace(/\s+/g, '-')}`,
+              prepared: true,
+              isFeatSpell: true,
+              featOrigin: `Subclase (${activeSubclassChoice})`,
+              notes: `Truco gratuito obtenido por la subclase de Monje 5.5e (${activeSubclassChoice}).`,
+            });
+            addedNotes += `\n[Nivel ${newLevel}] Subclase de Monje (${activeSubclassChoice}): Truco automático "${found.name}".`;
+          }
+        }
+      }
+    }
+
     // 5.2. Capstone de Bárbaro Nivel 20: Campeón Primitivo (Primal Champion)
     const isBarbarianChar = activeClassName.toLowerCase().includes('barbaro') || activeClassName.toLowerCase().includes('bárbaro') || activeClassName.toLowerCase().includes('barbarian');
     let effectiveMaxHp = newMaxHp + lessonsToughBonusHp;
@@ -1858,9 +1887,20 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                         </span>
                         {isSelected && <Check className="w-4 h-4 text-[#8c672b]" />}
                       </div>
-                      <p className="text-[11px] text-[#6e5c4a] mt-1 line-clamp-2">
+                      <p className="text-[11px] text-[#6e5c4a] mt-1 leading-relaxed">
                         {sub.description}
                       </p>
+                      {sub.features && sub.features.length > 0 && (
+                        <div className="mt-2 pt-2 border-t border-[#e6d8c3] space-y-1">
+                          {sub.features
+                            .filter((f) => f.level <= newClassLevel)
+                            .map((f, fIdx) => (
+                              <div key={fIdx} className="text-[10.5px] text-[#4a361c] leading-snug">
+                                <span className="font-bold text-[#8c521f]">Nv.{f.level} {f.name}:</span> {f.desc}
+                              </div>
+                            ))}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -2069,7 +2109,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                                 </span>
                               )}
                             </div>
-                            <p className="text-[10px] text-[#6e5c4a] line-clamp-1 mt-0.5 font-normal">
+                            <p className="text-[10.5px] text-[#6e5c4a] mt-0.5 font-normal leading-relaxed">
                               {feat.description}
                             </p>
                           </div>
@@ -3219,8 +3259,8 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                             className="mt-1 accent-[#7d519e]"
                           />
                           <div className="min-w-0 flex-1 text-xs">
-                            <div className="flex items-center justify-between">
-                              <span className="font-bold text-[#2c221a] truncate">
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="font-bold text-[#2c221a] leading-snug">
                                 {spell.name}
                               </span>
                               <div className="flex items-center gap-1.5 shrink-0 ml-1">
@@ -3240,7 +3280,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                                 </button>
                               </div>
                             </div>
-                            <p className="text-[10px] text-[#6e5c4a] line-clamp-1 mt-0.5">
+                            <p className="text-[10.5px] text-[#6e5c4a] mt-0.5 leading-relaxed">
                               {spell.school} • {spell.castingTime} • {spell.range} • {spell.description}
                             </p>
                           </div>

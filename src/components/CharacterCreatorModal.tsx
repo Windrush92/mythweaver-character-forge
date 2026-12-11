@@ -3,6 +3,8 @@ import { Character, AbilityScores, CharacterAttack, Spell, AvatarFrameStyle } fr
 import {
   WIKIDOT_RACES,
   WIKIDOT_CLASSES,
+  getWikidotClassesForEdition,
+  getClassByIdOrNameForEdition,
   WIKIDOT_BACKGROUNDS,
   WIKIDOT_BACKGROUND_CATEGORIES,
   BackgroundCategory,
@@ -82,6 +84,7 @@ import {
 import {
   calculateCharacterSpeed,
   generateClassResourcesForCharacter,
+  getMonkMartialArtsDie,
 } from '../data/characterRulesEngine';
 import {
   getAllClassDecisionsForCreation,
@@ -294,11 +297,14 @@ function getInitialCreatorState(initialChar?: Character | null): InitialCreatorS
   }
 
   // Find matching class if selectedClassId not in creatorState
+  const initEdition: '5e' | '5.5e' =
+    (cs.selectedEdition as '5e' | '5.5e') || (initialChar.edition as '5e' | '5.5e') || '5e';
   let classId = (cs.selectedClassId as string) || '';
   let subclassId = (cs.selectedSubclassId as string) || '';
   if (!classId && initialChar.class) {
     const charClassLower = initialChar.class.toLowerCase();
-    const foundClass = WIKIDOT_CLASSES.find((c) => {
+    const initClassesPool = getWikidotClassesForEdition(initEdition);
+    const foundClass = initClassesPool.find((c) => {
       const cLower = c.name.toLowerCase();
       const cNameOnly = cLower.split('(')[0].trim();
       return (
@@ -995,14 +1001,65 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     return activeRace.subraces.find((s) => s.id === selectedSubraceId) || null;
   }, [activeRace, selectedSubraceId]);
 
+  const classesCatalog = useMemo(
+    () => getWikidotClassesForEdition(selectedEdition),
+    [selectedEdition]
+  );
+
   const activeClass = useMemo(() => {
     if (!selectedClassId) return null;
-    return WIKIDOT_CLASSES.find((c) => c.id === selectedClassId) || null;
-  }, [selectedClassId]);
+    return (
+      classesCatalog.find((c) => c.id === selectedClassId) ||
+      getClassByIdOrNameForEdition(selectedClassId, selectedEdition) ||
+      null
+    );
+  }, [selectedClassId, classesCatalog, selectedEdition]);
+
+  // Al cambiar entre 5e y 5.5e, adaptar o limpiar subclase incompatible para evitar IDs huérfanos
+  useEffect(() => {
+    if (!activeClass || !selectedSubclassId) return;
+    const existsInEdition = activeClass.subclasses.some((sc) => sc.id === selectedSubclassId);
+    if (existsInEdition) return;
+
+    const subLower = selectedSubclassId.toLowerCase();
+    const allPools = [...WIKIDOT_CLASSES, ...getWikidotClassesForEdition('5.5e')];
+    const oldSub = allPools.flatMap((c) => c.subclasses).find((sc) => sc.id === selectedSubclassId);
+    const oldNameLow = (oldSub?.name || selectedSubclassId).toLowerCase();
+
+    const mapped = activeClass.subclasses.find((sc) => {
+      const sLow = sc.name.toLowerCase();
+      const sBase = sLow.split('(')[0].trim();
+      const oBase = oldNameLow.split('(')[0].trim();
+      if (sLow.includes(oBase) || oldNameLow.includes(sBase)) return true;
+      if (
+        (subLower.includes('cuatro-elementos') || subLower.includes('four-elements')) &&
+        (sc.id === 'subclass-2024-warrior-of-the-elements' || sLow.includes('elemental'))
+      ) {
+        return true;
+      }
+      if (
+        (sc.id === 'cuatro-elementos') &&
+        (subLower.includes('warrior-of-the-elements') || oldNameLow.includes('elemental'))
+      ) {
+        return true;
+      }
+      if (
+        (subLower.includes('palma') || subLower.includes('open-hand')) &&
+        (sc.id.includes('open-hand') || sLow.includes('mano abierta') || sLow.includes('palma abierta'))
+      ) {
+        return true;
+      }
+      if ((subLower.includes('sombra') || subLower.includes('shadow')) && sLow.includes('sombra')) return true;
+      if ((subLower.includes('misericordia') || subLower.includes('mercy')) && sLow.includes('misericordia')) return true;
+      return false;
+    });
+
+    setSelectedSubclassId(mapped ? mapped.id : '');
+  }, [selectedEdition, activeClass, selectedSubclassId]);
 
   const subclassUnlockLevel = useMemo(() => {
-    if (selectedEdition === '5.5e') return 3;
-    return activeClass ? getClassSubclassLevel(activeClass) : 3;
+    if (!activeClass) return 3;
+    return getClassSubclassLevel(activeClass, selectedEdition);
   }, [selectedEdition, activeClass]);
 
   const isSubclassUnlocked = characterLevel >= subclassUnlockLevel;
@@ -2049,13 +2106,21 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       (creatorClassDecisions[key] || []).forEach((spName) => pushBonusSpell(spName, label, key));
     });
 
-    // C) Conjuros siempre preparados automáticos de clase en 5.5e
+    // C) Conjuros siempre preparados automáticos de clase y subclase en 5.5e
     if (selectedEdition === '5.5e' && activeClass) {
       if (activeClass.id === 'explorador' && characterLevel >= 1) {
         pushBonusSpell('Marca del Cazador', 'Enemigo Predilecto (Explorador 5.5e)', 'auto-ranger-hm');
       }
       if (activeClass.id === 'paladin' && characterLevel >= 2) {
         pushBonusSpell('Castigo Divino', 'Castigo de Paladín (5.5e)', 'auto-paladin-smite');
+      }
+      if (activeClass.id === 'monje' && activeSubclass && characterLevel >= 3) {
+        const subLow = `${activeSubclass.id} ${activeSubclass.name}`.toLowerCase();
+        if (subLow.includes('elemental') || subLow.includes('elementos')) {
+          pushBonusSpell('Elementalismo', 'Elementalista (Monje 5.5e)', 'auto-monk-elementalism');
+        } else if (subLow.includes('sombra') || subLow.includes('shadow')) {
+          pushBonusSpell('Ilusión Menor', 'Guerrero de las Sombras (Monje 5.5e)', 'auto-monk-shadow');
+        }
       }
     }
 
@@ -2069,6 +2134,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     asiChoices,
     originFeatChoices,
     activeClass,
+    activeSubclass,
     characterLevel,
   ]);
 
@@ -2385,17 +2451,39 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       }
     });
 
+    const isMonkClass = activeClass?.id === 'monje';
+    const monkDie = isMonkClass ? getMonkMartialArtsDie(characterLevel, selectedEdition) : '1';
+    const monkMod = isMonkClass ? Math.max(getMod(finalStats.str), getMod(finalStats.dex)) : getMod(finalStats.str);
+    const monkHitBonus = monkMod + profBonus;
+    const monkUnarmedAttack: CharacterAttack = {
+      id: 'unarmed-strike',
+      name: isSpanish ? 'Ataque Desarmado (Artes Marciales)' : 'Unarmed Strike (Martial Arts)',
+      bonus: monkHitBonus >= 0 ? `+${monkHitBonus}` : `${monkHitBonus}`,
+      damage: `${monkDie} + ${monkMod}`,
+      type: isSpanish ? 'Contundente' : 'Bludgeoning',
+    };
+
+    if (isMonkClass && !attacks.some((a) => a.id === 'unarmed-strike' || a.name.toLowerCase().includes('desarmado') || a.name.toLowerCase().includes('unarmed'))) {
+      attacks.unshift(monkUnarmedAttack);
+    }
+
     const baseAttacks = attacks.length > 0
       ? attacks
-      : (classConfig?.defaultAttacks || [
-          {
-            id: 'unarmed-strike',
-            name: isSpanish ? 'Ataque Desarmado' : 'Unarmed Strike',
-            bonus: `+${Math.max(0, getMod(finalStats.str) + profBonus)}`,
-            damage: `1 + ${getMod(finalStats.str)}`,
-            type: isSpanish ? 'Contundente' : 'Bludgeoning',
-          },
-        ]);
+      : (classConfig?.defaultAttacks
+          ? classConfig.defaultAttacks.map((a) =>
+              isMonkClass && (a.name.toLowerCase().includes('desarmado') || a.id === 'att-m1')
+                ? monkUnarmedAttack
+                : a
+            )
+          : [
+              {
+                id: 'unarmed-strike',
+                name: isSpanish ? 'Ataque Desarmado' : 'Unarmed Strike',
+                bonus: `+${Math.max(0, getMod(finalStats.str) + profBonus)}`,
+                damage: `1 + ${getMod(finalStats.str)}`,
+                type: isSpanish ? 'Contundente' : 'Bludgeoning',
+              },
+            ]);
 
     // 3. Filter active attacks based on what is currently equipped
     if (activeEquippedList.length > 0) {
@@ -2408,19 +2496,21 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
         })
       );
       if (active.length > 0) return active;
-      return [
-        {
-          id: 'unarmed-strike',
-          name: isSpanish ? 'Ataque Desarmado' : 'Unarmed Strike',
-          bonus: `+${Math.max(0, getMod(finalStats.str) + profBonus)}`,
-          damage: `1 + ${getMod(finalStats.str)}`,
-          type: isSpanish ? 'Contundente' : 'Bludgeoning',
-        },
-      ];
+      return isMonkClass
+        ? [monkUnarmedAttack]
+        : [
+            {
+              id: 'unarmed-strike',
+              name: isSpanish ? 'Ataque Desarmado' : 'Unarmed Strike',
+              bonus: `+${Math.max(0, getMod(finalStats.str) + profBonus)}`,
+              damage: `1 + ${getMod(finalStats.str)}`,
+              type: isSpanish ? 'Contundente' : 'Bludgeoning',
+            },
+          ];
     }
 
     return baseAttacks;
-  }, [startingEquipmentConfig, selectedEquipmentChoices, customWeaponChoices, chosenEquipmentList, activeEquippedList, classConfig, finalStats, profBonus]);
+  }, [startingEquipmentConfig, selectedEquipmentChoices, customWeaponChoices, chosenEquipmentList, activeEquippedList, classConfig, activeClass, characterLevel, selectedEdition, finalStats, profBonus, isSpanish]);
 
   // Starting gold calculation - In 5.5e adds Class Package gold + Background gold
   const startingGoldTotal = useMemo(() => {
@@ -2721,7 +2811,8 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
         characterLevel,
         finalStats,
         undefined,
-        activeSubclass?.name || activeSubclass?.id
+        activeSubclass?.name || activeSubclass?.id,
+        selectedEdition
       ),
       attacks: equippedAttacks.length > 0 ? equippedAttacks : (classConfig?.defaultAttacks || [
         {
@@ -5514,12 +5605,13 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
 
                     {/* Class Selection Cards */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-h-[30vh] overflow-y-auto pr-1">
-                      {WIKIDOT_CLASSES.map((cls) => {
+                      {classesCatalog.map((cls) => {
                         const isSelected = cls.id === selectedClassId;
                         return (
                           <ClassCard
                             key={cls.id}
                             cls={cls}
+                            edition={selectedEdition}
                             isSelected={isSelected}
                             onSelect={() => {
                               setSelectedClassId(cls.id);
@@ -6100,13 +6192,13 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                             </label>
                             <span className="text-[11px] text-[#8c672b] font-mono font-bold">
                               {selectedFightingStyle
-                                ? FIGHTING_STYLE_OPTIONS.find((f) => f.id === selectedFightingStyle)?.name
+                                ? getFightingStyleOptions(selectedEdition).find((f) => f.id === selectedFightingStyle)?.name
                                 : (isSpanish ? 'Sin seleccionar' : 'Unselected')}
                             </span>
                           </div>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            {FIGHTING_STYLE_OPTIONS.filter((f) => f.allowedClasses.includes(activeClass.id)).map((style) => {
+                            {getFightingStyleOptions(selectedEdition).filter((f) => f.allowedClasses.includes(activeClass.id)).map((style) => {
                               const isSelected = style.id === selectedFightingStyle;
                               return (
                                 <FightingStyleCard

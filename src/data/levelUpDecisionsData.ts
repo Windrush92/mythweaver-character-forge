@@ -2064,8 +2064,14 @@ export function getClassDecisionsForLevel(
     ])
   );
 
-  // 1. Monje - Cuatro Elementos (nv 3, 6, 11, 17)
-  const isFourElements = subNorm.includes('cuatro elementos') || subNorm.includes('cuatro-elementos') || subNorm.includes('four elements') || subNorm.includes('four-elements');
+  // 1. Monje - Cuatro Elementos (solo 5e 2014; en 5.5e ya retornó arriba y Elementalista no usa disciplinas Ki)
+  const isElementalista =
+    subNorm.includes('elementalista') ||
+    subNorm.includes('guerrero de los elementos') ||
+    subNorm.includes('warrior of the elements');
+  const isFourElements =
+    !isElementalista &&
+    (subNorm.includes('cuatro elementos') || subNorm.includes('cuatro-elementos') || subNorm.includes('four elements') || subNorm.includes('four-elements'));
   if ((norm.includes('monje') || norm.includes('monk')) && isFourElements) {
     if (newLevel === 3 || newLevel === 6 || newLevel === 11 || newLevel === 17) {
       const allowed = ELEMENTAL_DISCIPLINES.filter((d) => d.minLevel <= newLevel);

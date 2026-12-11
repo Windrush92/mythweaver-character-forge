@@ -286,21 +286,16 @@ export const SubclassPickerModal: React.FC<SubclassPickerModalProps> = ({
                           <span className="text-[10px] font-bold uppercase tracking-wider text-[#7a6448] flex items-center gap-1">
                             <BookOpen className="w-3 h-3 text-[#8c672b]" /> {isSpanish ? 'Rasgos Principales:' : 'Key Features:'}
                           </span>
-                          <div className="flex flex-wrap gap-1">
-                            {sub.features.slice(0, 3).map((feat, idx) => (
+                          <div className="flex flex-wrap gap-1.5">
+                            {sub.features.map((feat, idx) => (
                               <span
                                 key={idx}
-                                className="px-1.5 py-0.5 rounded text-[10px] bg-[#ede0cc] text-[#4a361c] border border-[#d6c4aa] truncate max-w-[190px]"
+                                className="px-2 py-0.5 rounded text-[10px] bg-[#ede0cc] text-[#4a361c] border border-[#d6c4aa] whitespace-normal leading-snug"
                                 title={isSpanish ? feat.desc : translateDndText(feat.desc)}
                               >
                                 {isSpanish ? 'Nv.' : 'Lv.'}{feat.level}: {isSpanish ? feat.name : translateDndTitle(feat.name)}
                               </span>
                             ))}
-                            {sub.features.length > 3 && (
-                              <span className="text-[10px] text-[#8c672b] font-bold self-center">
-                                +{sub.features.length - 3} {isSpanish ? 'más' : 'more'}
-                              </span>
-                            )}
                           </div>
                         </div>
                       )}
