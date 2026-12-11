@@ -80,9 +80,20 @@ export const RulesInspectorModal: React.FC<RulesInspectorModalProps> = ({
 
   const formatMod = (m: number) => (m >= 0 ? `+${m}` : `${m}`);
 
+  const edition = character.edition || '5e';
   const classLower = (character.class || '').toLowerCase();
+  const subLower = (character.subclass || '').toLowerCase();
   const isBarbarian = classLower.includes('barb') || classLower.includes('bárbaro');
   const isMonk = classLower.includes('monk') || classLower.includes('monje');
+  const isDraconicSorc =
+    (classLower.includes('hechicero') || classLower.includes('sorcerer')) &&
+    (subLower.includes('draconic') || subLower.includes('dracónic')) &&
+    (edition === '5.5e' ? (character.level || 1) >= 3 : true);
+  const isDanceBard =
+    edition === '5.5e' &&
+    (classLower.includes('bardo') || classLower.includes('bard')) &&
+    (subLower.includes('danza') || subLower.includes('dance')) &&
+    (character.level || 1) >= 3;
 
   const barbarianLevel = character.level || 1;
   const rageDmg = getBarbarianRageDamageBonus(barbarianLevel);
@@ -117,6 +128,18 @@ export const RulesInspectorModal: React.FC<RulesInspectorModalProps> = ({
     acBaseVal = 10;
     acDexApplied = dexMod;
     acOtherText = `Suma Sabiduría (+${wisMod}) además de Destreza (+${dexMod}). No permite escudo.`;
+  } else if (isDanceBard) {
+    acFormulaTitle = 'Defensa Sin Armadura (Colegio de la Danza 5.5e)';
+    acBaseVal = 10;
+    acDexApplied = dexMod;
+    acOtherText = `Suma Carisma (+${chaMod}) además de Destreza (+${dexMod}). No requiere armadura ni escudo.`;
+  } else if (isDraconicSorc) {
+    acFormulaTitle = edition === '5.5e' ? 'Resistencia Dracónica (5.5e)' : 'Resistencia Dracónica (5e)';
+    acBaseVal = edition === '5.5e' ? 10 : 13;
+    acDexApplied = dexMod;
+    acOtherText = edition === '5.5e'
+      ? `10 + Destreza (+${dexMod}) + Carisma (+${chaMod}) sin llevar armadura.`
+      : `CA base natural 13 + Destreza (+${dexMod}) gracias a tus escamas dracónicas.`;
   }
 
   // Jump calculations
@@ -255,14 +278,17 @@ export const RulesInspectorModal: React.FC<RulesInspectorModalProps> = ({
                 {/* Official Rules Reference */}
                 <div className="p-3.5 bg-[#faf3e8] rounded-xl border border-[#e2d5c3] space-y-2 text-[#4a361c]">
                   <h4 className="font-fantasy font-bold text-xs text-[#8c672b] flex items-center gap-1.5 uppercase">
-                    <BookOpen className="w-3.5 h-3.5" /> Reglas Oficiales de Armadura y CA (PHB pág. 144)
+                    <BookOpen className="w-3.5 h-3.5" /> Reglas Oficiales de Armadura y CA ({edition})
                   </h4>
                   <ul className="list-disc list-inside space-y-1 text-[11px] leading-relaxed text-[#5e4e3e]">
                     <li><strong>Armaduras Ligeras:</strong> Permiten sumar tu modificador completo de Destreza sin límite.</li>
                     <li><strong>Armaduras Medias:</strong> Ofrecen mejor protección base pero limitan la bonificación de Destreza a un máximo de +2.</li>
                     <li><strong>Armaduras Pesadas:</strong> Otorgan una CA fija muy alta y no suman Destreza. Si tu Fuerza es menor a la requerida, tu velocidad se reduce en 10 pies.</li>
                     <li><strong>Escudos:</strong> Otorgan un bono de +2 a la CA mientras se empuñe con una mano libre. Solo puedes beneficiarte de un escudo a la vez.</li>
-                    <li><strong>Defensas Sin Armadura:</strong> Las características de clase que otorgan una fórmula especial de CA (como Bárbaro o Monje) no se acumulan entre sí. Debes elegir una única forma de calcular tu CA.</li>
+                    <li><strong>Defensas Sin Armadura:</strong> Las características que otorgan una fórmula especial de CA (Bárbaro, Monje, Hechicero Dracónico, Bardo de la Danza) no se acumulan entre sí.</li>
+                    {edition === '5.5e' && (character.exhaustion || 0) > 0 && (
+                      <li className="text-rose-800 font-semibold"><strong>Agotamiento Nv. {character.exhaustion}:</strong> Aplica -{(character.exhaustion || 0) * 2} a todas las Pruebas D20 y -{(character.exhaustion || 0) * 5} pies a tu Velocidad.</li>
+                    )}
                   </ul>
                 </div>
               </div>
@@ -504,10 +530,16 @@ export const RulesInspectorModal: React.FC<RulesInspectorModalProps> = ({
 
                 {/* Passive Perception & Core Rule Banner */}
                 {(() => {
+                  const hasSkillExp = (skName: string) =>
+                    (character.expertiseSkills || []).some((e) => e.toLowerCase() === skName.toLowerCase()) ||
+                    (Array.isArray(character.classDecisions?.expertise) && character.classDecisions.expertise.some((e: string) => e.toLowerCase() === skName.toLowerCase())) ||
+                    (Array.isArray(character.classDecisions?.rangerDeftExplorerSkill) && character.classDecisions.rangerDeftExplorerSkill.some((e: string) => e.toLowerCase() === skName.toLowerCase())) ||
+                    (Array.isArray(character.classDecisions?.rangerExpertise_9) && character.classDecisions.rangerExpertise_9.some((e: string) => e.toLowerCase() === skName.toLowerCase())) ||
+                    Boolean(character.notes && character.notes.includes(`Pericia: ${skName}`));
                   const isPercProf = (character.skills || []).some((s) => s.toLowerCase() === 'percepción');
-                  const hasPercExp = isPercProf && character.notes && character.notes.includes('Pericia: Percepción');
+                  const hasPercExp = isPercProf && hasSkillExp('Percepción');
                   const percBonus = wisMod + (hasPercExp ? 2 * profBonus : isPercProf ? profBonus : 0);
-                  const passivePerception = 10 + percBonus;
+                  const passivePerception = character.passivePerception || 10 + percBonus;
 
                   return (
                     <div className="p-3 bg-gradient-to-r from-[#faecd4] via-[#f7e6c4] to-[#faecd4] rounded-xl border border-[#c59b27] flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
@@ -559,8 +591,11 @@ export const RulesInspectorModal: React.FC<RulesInspectorModalProps> = ({
                     );
                     const hasExp =
                       isProf &&
-                      character.notes &&
-                      character.notes.includes(`Pericia: ${sk.name}`);
+                      ((character.expertiseSkills || []).some((e) => e.toLowerCase() === sk.name.toLowerCase()) ||
+                        (Array.isArray(character.classDecisions?.expertise) && character.classDecisions.expertise.some((e: string) => e.toLowerCase() === sk.name.toLowerCase())) ||
+                        (Array.isArray(character.classDecisions?.rangerDeftExplorerSkill) && character.classDecisions.rangerDeftExplorerSkill.some((e: string) => e.toLowerCase() === sk.name.toLowerCase())) ||
+                        (Array.isArray(character.classDecisions?.rangerExpertise_9) && character.classDecisions.rangerExpertise_9.some((e: string) => e.toLowerCase() === sk.name.toLowerCase())) ||
+                        Boolean(character.notes && character.notes.includes(`Pericia: ${sk.name}`)));
                     const totalBonus = statMod + (hasExp ? 2 * profBonus : isProf ? profBonus : 0);
 
                     return (

@@ -179,10 +179,12 @@ export const RestModal: React.FC<RestModalProps> = ({
     };
   }, [restType, longRestMode, calculatedHitDiceHeal, character.maxHp, character.currentHp]);
 
-  // Hit dice recovery on long rest (half of total, minimum 1)
+  // Hit dice recovery on long rest (5.5e recovers ALL Hit Dice; 5e recovers half of total, min 1)
+  const is55e = character.edition === '5.5e';
   const longRestRegainedDice = useMemo(() => {
+    if (is55e) return totalHitDice;
     return Math.max(1, Math.floor(totalHitDice / 2));
-  }, [totalHitDice]);
+  }, [totalHitDice, is55e]);
 
   const newUsedHitDice = useMemo(() => {
     if (restType === 'short') {
@@ -197,13 +199,13 @@ export const RestModal: React.FC<RestModalProps> = ({
     }
   }, [restType, longRestMode, usedHitDice, totalHitDice, longRestRegainedDice, hitDiceToSpend]);
 
-  // Check Wizard Level 3+ for Cantrip Formulas (Tasha)
+  // Check Wizard Cantrip Swap / Truco Experto (Lv 1+ in 5.5e, Lv 3+ in 5e)
   const isWizardLv3 = useMemo(() => {
     const isWiz =
       character.class.toLowerCase().includes('mago') ||
       character.class.toLowerCase().includes('wizard');
-    return isWiz && (character.level || 1) >= 3;
-  }, [character.class, character.level]);
+    return isWiz && (character.level || 1) >= (is55e ? 1 : 3);
+  }, [character.class, character.level, is55e]);
 
   // Resources that recharge
   const rechargeableResources = useMemo(() => {
@@ -651,8 +653,20 @@ export const RestModal: React.FC<RestModalProps> = ({
                 <div className="flex items-center gap-2 p-2 bg-[#faf6ee] rounded-lg border border-[#ebdcc7]">
                   <Check className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
-                    <strong>Recuperación de Dados de Golpe:</strong> Recuperas{' '}
-                    <strong className="text-[#8c672b]">+{longRestRegainedDice} dados</strong> gastados (hasta la mitad de tu total).
+                    <strong>Recuperación de Dados de Golpe:</strong>{' '}
+                    {is55e
+                      ? <>Recuperas <strong className="text-[#8c672b]">TODOS tus dados ({totalHitDice})</strong> al completar un descanso largo (Reglas 5.5e).</>
+                      : <>Recuperas <strong className="text-[#8c672b]">+{longRestRegainedDice} dados</strong> gastados (hasta la mitad de tu total).</>}
+                  </span>
+                </div>
+              )}
+
+              {/* Exhaustion Recovery in Long Rest */}
+              {restType === 'long' && (character.exhaustion || 0) > 0 && (
+                <div className="flex items-center gap-2 p-2 bg-[#faf6ee] rounded-lg border border-[#ebdcc7]">
+                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    <strong>Agotamiento:</strong> Se reduce en <strong>1 nivel</strong> (de Nv. {character.exhaustion} a Nv. {Math.max(0, (character.exhaustion || 0) - 1)}).
                   </span>
                 </div>
               )}
@@ -690,7 +704,11 @@ export const RestModal: React.FC<RestModalProps> = ({
                         className="inline-flex items-center gap-1 px-2.5 py-1 bg-white rounded-md border border-[#d6c4aa] text-[11px] font-bold text-[#7a5a2b]"
                       >
                         <Flame className="w-3 h-3 text-[#b88c32]" />
-                        {res.name} (se restaura a {res.max})
+                        {res.name} (
+                        {restType === 'short' && typeof res.recoverAmount === 'number' && res.recoverAmount > 0
+                          ? `+${res.recoverAmount} uso • máx ${res.max}`
+                          : `se restaura a ${res.max}`}
+                        )
                       </span>
                     ))}
                   </div>
@@ -713,10 +731,10 @@ export const RestModal: React.FC<RestModalProps> = ({
                 <div className="space-y-1 flex-1">
                   <div className="flex items-center justify-between">
                     <h5 className="font-fantasy font-bold text-xs text-[#4a361c] uppercase">
-                      Fórmulas de Trucos (Cantrip Formulas - Regla Opcional de Tasha)
+                      {is55e ? 'Truco Experto (Cantrip Swap 5.5e)' : 'Fórmulas de Trucos (Cantrip Formulas - Regla Opcional de Tasha)'}
                     </h5>
                     <span className="text-[9px] bg-[#8c672b] text-white px-2 py-0.5 rounded font-mono font-bold">
-                      Mago Nv3+
+                      {is55e ? 'Mago Nv1+' : 'Mago Nv3+'}
                     </span>
                   </div>
                   <p className="text-[11px] text-[#5c4a35] leading-relaxed">

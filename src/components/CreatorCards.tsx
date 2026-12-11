@@ -35,8 +35,20 @@ interface FeatCardProps {
   isSelected: boolean;
   onSelect: () => void;
   onInspect: (data: CompendiumInspectData) => void;
-  currentChoice: { featId?: string; featAbilityChoice?: keyof AbilityScores; featSubChoices?: string[] };
-  setSlotChoice: (update: { featId?: string; featAbilityChoice?: keyof AbilityScores; featSubChoices?: string[] }) => void;
+  currentChoice: {
+    featId?: string;
+    featAbilityChoice?: keyof AbilityScores;
+    featAbilityChoiceSecondary?: keyof AbilityScores;
+    featAsiSplitMode?: '+2' | '+1+1';
+    featSubChoices?: string[];
+  };
+  setSlotChoice: (update: {
+    featId?: string;
+    featAbilityChoice?: keyof AbilityScores;
+    featAbilityChoiceSecondary?: keyof AbilityScores;
+    featAsiSplitMode?: '+2' | '+1+1';
+    featSubChoices?: string[];
+  }) => void;
 }
 
 export const FeatCard: React.FC<FeatCardProps> = ({
@@ -50,7 +62,7 @@ export const FeatCard: React.FC<FeatCardProps> = ({
   const { isSpanish, t } = useLanguageStore();
 
   const wikiFeat = React.useMemo(() => {
-    if (isSpanish) return null;
+    if (isSpanish || feat.id?.startsWith('feat-2024-') || (feat as any).edition === '5.5e') return null;
     const nameToMatch = (feat.nameEn || feat.name || '').toLowerCase();
     const idToMatch = (feat.id || '').toLowerCase();
     return ALL_WIKIDOT_FEATS.find(
@@ -63,10 +75,10 @@ export const FeatCard: React.FC<FeatCardProps> = ({
 
   const catLabel = isSpanish ? feat.category : (FEAT_CATEGORY_EN[feat.category] || feat.category);
   const featTitle = isSpanish ? feat.name : (feat.nameEn || wikiFeat?.nameEn || translateDndTitle(feat.name));
-  const featDescription = isSpanish ? feat.description : (wikiFeat?.description || translateDndText(feat.description));
+  const featDescription = isSpanish ? feat.description : ((feat as any).descriptionEn || wikiFeat?.description || translateDndText(feat.description));
   const featBenefits = isSpanish ? feat.benefits : (wikiFeat?.benefits && wikiFeat.benefits.length > 0 ? wikiFeat.benefits : feat.benefits.map(translateDndText));
   const featPrereq = feat.prerequisite
-    ? (isSpanish ? feat.prerequisite : (wikiFeat?.prerequisite || translateDndText(feat.prerequisite)))
+    ? (isSpanish ? feat.prerequisite : ((feat as any).prerequisiteEn || wikiFeat?.prerequisite || translateDndText(feat.prerequisite)))
     : undefined;
 
   const inspectData: CompendiumInspectData = {
@@ -168,24 +180,71 @@ export const FeatCard: React.FC<FeatCardProps> = ({
         </ul>
       </div>
 
-      {/* Half-feat flexible ability score picker if selected */}
+      {/* Half-feat or +2 / +1+1 Ability Score picker if selected */}
       {isSelected && feat.abilityBonus && feat.abilityBonus.stats && feat.abilityBonus.stats.length > 1 && (
         <div
           data-prevent-card-action="true"
-          className="mt-3 pt-2 border-t border-[#c5af95] bg-[#f5ede0] p-2.5 rounded-lg select-text"
+          className="mt-3 pt-2 border-t border-[#c5af95] bg-[#f5ede0] p-2.5 rounded-lg select-text space-y-2"
           onClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
           onMouseUp={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
           onTouchEnd={(e) => e.stopPropagation()}
         >
-          <label className="block text-[10px] font-bold text-[#4a361c] uppercase mb-1 font-fantasy">
-            {t(`Elige qué característica recibe el +${feat.abilityBonus.amount}:`, `Choose which ability score receives +${feat.abilityBonus.amount}:`)}
+          {feat.abilityBonus.amount === 2 && (
+            <div className="flex items-center justify-between gap-2 pb-1 border-b border-[#d6c4aa]">
+              <span className="text-[10px] font-bold uppercase text-[#4a361c] font-fantasy">
+                {t('Distribución de Mejora:', 'Improvement Split:')}
+              </span>
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  data-prevent-card-action="true"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSlotChoice({ featAsiSplitMode: '+2', featAbilityChoiceSecondary: undefined });
+                  }}
+                  className={`px-2 py-0.5 rounded text-[10px] font-bold border transition cursor-pointer ${
+                    (currentChoice.featAsiSplitMode || '+2') === '+2'
+                      ? 'bg-[#8c672b] text-white border-[#8c672b]'
+                      : 'bg-white text-[#4a361c] border-[#d6c4aa]'
+                  }`}
+                >
+                  +2 (1 Stat)
+                </button>
+                <button
+                  type="button"
+                  data-prevent-card-action="true"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSlotChoice({ featAsiSplitMode: '+1+1' });
+                  }}
+                  className={`px-2 py-0.5 rounded text-[10px] font-bold border transition cursor-pointer ${
+                    currentChoice.featAsiSplitMode === '+1+1'
+                      ? 'bg-[#8c672b] text-white border-[#8c672b]'
+                      : 'bg-white text-[#4a361c] border-[#d6c4aa]'
+                  }`}
+                >
+                  +1 / +1 (2 Stats)
+                </button>
+              </div>
+            </div>
+          )}
+
+          <label className="block text-[10px] font-bold text-[#4a361c] uppercase font-fantasy">
+            {feat.id?.includes('resilient')
+              ? t('Elige característica (+1 y competencia en salvación):', 'Choose ability (+1 & saving throw proficiency):')
+              : feat.abilityBonus.amount === 2 && currentChoice.featAsiSplitMode === '+1+1'
+              ? t('Elige 2 características distintas (+1 cada una):', 'Choose 2 different abilities (+1 each):')
+              : t(`Elige qué característica recibe el +${feat.abilityBonus.amount}:`, `Choose which ability score receives +${feat.abilityBonus.amount}:`)}
           </label>
           <div className="flex flex-wrap gap-1">
             {feat.abilityBonus.stats.map((st) => {
-              const bonusAmount = feat.abilityBonus?.amount || 1;
-              const isStatChosen = currentChoice.featAbilityChoice === st;
+              const isSplit = feat.abilityBonus?.amount === 2 && currentChoice.featAsiSplitMode === '+1+1';
+              const bonusAmount = isSplit ? 1 : (feat.abilityBonus?.amount || 1);
+              const isStatChosen = isSplit
+                ? currentChoice.featAbilityChoice === st || currentChoice.featAbilityChoiceSecondary === st
+                : currentChoice.featAbilityChoice === st;
               const statNameEn: Record<string, string> = {
                 str: 'Strength',
                 dex: 'Dexterity',
@@ -201,7 +260,25 @@ export const FeatCard: React.FC<FeatCardProps> = ({
                   data-prevent-card-action="true"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setSlotChoice({ featAbilityChoice: st });
+                    if (isSplit) {
+                      const p1 = currentChoice.featAbilityChoice;
+                      const p2 = currentChoice.featAbilityChoiceSecondary;
+                      if (p1 === st) {
+                        setSlotChoice({ featAbilityChoice: p2, featAbilityChoiceSecondary: undefined });
+                      } else if (p2 === st) {
+                        setSlotChoice({ featAbilityChoiceSecondary: undefined });
+                      } else if (!p1) {
+                        setSlotChoice({ featAbilityChoice: st });
+                      } else if (!p2) {
+                        setSlotChoice({ featAbilityChoiceSecondary: st });
+                      } else {
+                        setSlotChoice({ featAbilityChoice: p2, featAbilityChoiceSecondary: st });
+                      }
+                    } else if (feat.id?.includes('resilient')) {
+                      setSlotChoice({ featAbilityChoice: st, featSubChoices: [st] });
+                    } else {
+                      setSlotChoice({ featAbilityChoice: st, featAbilityChoiceSecondary: undefined });
+                    }
                   }}
                   onMouseDown={(e) => e.stopPropagation()}
                   onMouseUp={(e) => e.stopPropagation()}
@@ -221,8 +298,8 @@ export const FeatCard: React.FC<FeatCardProps> = ({
         </div>
       )}
 
-      {/* Tactical Sub-choice picker if selected and feat has subChoice */}
-      {isSelected && feat.subChoice && (
+      {/* Tactical Sub-choice picker if selected and feat has subChoice (omit redundant Resilient list) */}
+      {isSelected && feat.subChoice && !feat.id?.includes('resilient') && (
         <div
           data-prevent-card-action="true"
           className="mt-3 pt-2.5 border-t border-[#c5af95] bg-[#f5ede0] p-3 rounded-lg space-y-2 select-text"

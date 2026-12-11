@@ -96,8 +96,8 @@ export const DND_2024_SPECIES: Species2024[] = [
       {
         "name": "Revelación Celestial",
         "nameEn": "Celestial Revelation",
-        "desc": "A partir de nivel 3, puedes transformarte como Acción Adicional durante 1 minuto (Alas Celestiales para volar 30 pies, Radiancia Interior para quemar enemigos cercanos con daño radiante, o Sudario Necrótico para atemorizar a los enemigos). Recuperas este poder tras un Descanso Largo.",
-        "descEn": "At level 3, transform as a Bonus Action for 1 minute (Heavenly Wings, Inner Radiance, or Necrotic Shroud). Recovers on Long Rest."
+        "desc": "A partir de nivel 3, puedes transformarte como Acción Adicional durante 1 minuto (Alas Celestiales para obtener Velocidad de Vuelo igual a tu Velocidad; Radiancia Interior para emitir luz brillante y dañar a enemigos a 10 pies; o Sudario Necrótico para asustar a enemigos a 10 pies). Una vez por turno al dañar con un ataque o conjuro mientras dura la transformación, infliges daño extra (Radiante o Necrótico según forma) igual a tu Bono de Competencia. Recuperas este poder tras un Descanso Largo.",
+        "descEn": "At level 3, transform as a Bonus Action for 1 minute (Heavenly Wings: Fly Speed equal to your Speed; Inner Radiance: shed bright light and burn enemies within 10 ft; or Necrotic Shroud: frighten enemies within 10 ft). Once per turn when dealing damage with an attack or spell, deal extra damage equal to your Proficiency Bonus. Recovers on Long Rest."
       }
     ],
     "allowSizeChoice": true,
@@ -132,8 +132,8 @@ export const DND_2024_SPECIES: Species2024[] = [
       {
         "name": "Arma de Aliento",
         "nameEn": "Breath Weapon",
-        "desc": "Al usar la acción de Atacar, puedes reemplazar uno de tus ataques por una exhalación en cono de 15 pies o línea de 30 pies. Las criaturas deben superar una tirada de salvación de Destreza o Constitución (CD 8 + Mod. Constitución + Bono de Competencia) o sufrir 1d10 de daño (aumenta a 2d10 en nivel 5, 3d10 en nivel 11 y 4d10 en nivel 17). Usos por descanso largo: igual a tu Bono de Competencia.",
-        "descEn": "Replace an attack with an elemental exhalation (1d10 damage, scaling at levels 5, 11, 17). Uses equal to Proficiency Bonus per Long Rest."
+        "desc": "Al usar la acción de Atacar, puedes reemplazar uno de tus ataques por una exhalación en cono de 15 pies o línea de 30 pies. Cada criatura en el área realiza una tirada de salvación de Destreza (CD 8 + Mod. Constitución + Bono de Competencia), sufriendo 1d10 de daño (aumenta a 2d10 en nivel 5, 3d10 en nivel 11 y 4d10 en nivel 17) si falla, o la mitad de daño si tiene éxito. Usos por descanso largo: igual a tu Bono de Competencia.",
+        "descEn": "When you take the Attack action, replace one attack with an elemental exhalation (15-ft Cone or 30-ft Line). Creatures make a Dexterity saving throw (DC 8 + CON mod + PB), taking 1d10 damage (2d10 at 5th, 3d10 at 11th, 4d10 at 17th) on a failed save, or half as much on a success. Uses equal to Proficiency Bonus per Long Rest."
       },
       {
         "name": "Resistencia al Daño",
@@ -273,8 +273,8 @@ export const DND_2024_SPECIES: Species2024[] = [
       {
         "name": "Afinidad con la Piedra",
         "nameEn": "Stonecunning",
-        "desc": "Como Acción Adicional mientras estés sobre piedra, ganas Visión Temblorosa (Tremorsense) hasta 60 pies durante 10 minutos. Puedes usar este rasgo tantas veces como tu Bono de Competencia por Descanso Largo.",
-        "descEn": "As a Bonus Action on stone, gain Tremorsense up to 60 feet for 10 minutes. Uses equal to Proficiency Bonus per Long Rest."
+        "desc": "Como Acción Adicional mientras tocas piedra natural o trabajada, ganas Visión Temblorosa (Tremorsense) hasta 60 pies durante 10 minutos. Puedes usar este rasgo tantas veces como tu Bono de Competencia por Descanso Largo.",
+        "descEn": "As a Bonus Action while touching natural or worked stone, gain Tremorsense up to 60 feet for 10 minutes. Uses equal to Proficiency Bonus per Long Rest."
       }
     ],
     "hpPerLevelBonus": 1
@@ -295,8 +295,8 @@ export const DND_2024_SPECIES: Species2024[] = [
       {
         "name": "Linaje Élfico",
         "nameEn": "Elven Lineage",
-        "desc": "Elige tu linaje: Drow (Visión en la oscuridad 120 pies, truco Luces Danzantes, Fuego Feérico a nvl 3, Oscuridad a nvl 5), Alto Elfo (Eliges 1 truco de Mago y conjuros Paso Brumoso), o Elfo de los Bosques (Velocidad de 35 pies y conjuros Zancada Prodigiosa y Pasar sin Rastro).",
-        "descEn": "Choose Drow, High Elf, or Wood Elf, gaining distinct spells and mobility traits."
+        "desc": "Elige tu linaje: Drow (Visión en la Oscuridad 120 pies, truco Luces Danzantes a nvl 1, Fuego Feérico a nvl 3, Oscuridad a nvl 5), Alto Elfo (truco Prestidigitación a nvl 1 intercambiable por otro truco de Mago en Descanso Largo, Detectar Magia a nvl 3, Paso Brumoso a nvl 5) o Elfo de los Bosques (Velocidad de 35 pies, truco Saber Druídico a nvl 1, Zancada Prodigiosa a nvl 3, Pasar sin Rastro a nvl 5).",
+        "descEn": "Choose Drow (Darkvision 120 ft; Dancing Lights at 1st, Faerie Fire at 3rd, Darkness at 5th), High Elf (Prestidigitation at 1st swappable for another Wizard cantrip on Long Rest; Detect Magic at 3rd, Misty Step at 5th), or Wood Elf (Speed 35 ft; Druidcraft at 1st, Longstrider at 3rd, Pass without Trace at 5th)."
       },
       {
         "name": "Linaje Feérico",
@@ -307,8 +307,8 @@ export const DND_2024_SPECIES: Species2024[] = [
       {
         "name": "Sentidos Agudos",
         "nameEn": "Keen Senses",
-        "desc": "Tienes competencia en la habilidad Percepción.",
-        "descEn": "You have proficiency in the Perception skill."
+        "desc": "Obtienes competencia en una habilidad a tu elección entre Perspicacia, Percepción o Supervivencia.",
+        "descEn": "You have proficiency in your choice of Insight, Perception, or Survival."
       },
       {
         "name": "Trance",
@@ -439,8 +439,8 @@ export const DND_2024_SPECIES: Species2024[] = [
       {
         "name": "Linaje Gnómico",
         "nameEn": "Gnomish Lineage",
-        "desc": "Elige entre Gnomo de los Bosques (conoces el truco Ilusión Menor y puedes hablar con animales pequeños) o Gnomo de las Rocas (conoces los trucos Reparar y Prestidigitación, y puedes fabricar artilugios mecánicos).",
-        "descEn": "Choose Forest Gnome (Minor Illusion & Speak with Animals) or Rock Gnome (Mending, Prestidigitation & Clockwork Devices)."
+        "desc": "Elige entre Gnomo de los Bosques (truco Ilusión Menor y conjuro Hablar con los Animales siempre preparado con usos gratis iguales a tu Bono de Competencia por Descanso Largo) o Gnomo de las Rocas (trucos Remendar y Prestidigitación; además puedes invertir 10 minutos para crear hasta 3 mecanismos Diminutos con CA 5, 1 PG que replican efectos de Prestidigitación durante 8 horas y se activan como Acción Adicional al tocarlos).",
+        "descEn": "Choose Forest Gnome (Minor Illusion cantrip and Speak with Animals always prepared with PB free casts per Long Rest) or Rock Gnome (Mending and Prestidigitation cantrips; spend 10 minutes to craft up to 3 Tiny AC 5 / 1 HP clockwork devices lasting 8 hours that activate via Bonus Action touch)."
       }
     ],
     "spellcastingAbilityChoice": [
@@ -507,8 +507,8 @@ export const DND_2024_SPECIES: Species2024[] = [
       {
         "name": "Ascendencia Gigante",
         "nameEn": "Giant Ancestry",
-        "desc": "Ganas un poder según tu linaje de gigante (Nube: teletransporte de 30 pies; Fuego: 1d10 daño fuego adicional; Helada: 1d6 frío y reducción de velocidad; Colina: derribar enemigo grande o menor; Piedra: reacción para reducir daño entrante en 1d12 + CON; Tormenta: reacción 1d8 daño relámpago a quien te dañe). Usos iguales a tu Bono de Competencia por descanso largo.",
-        "descEn": "Supernatural power tied to giant heritage (Cloud, Fire, Frost, Hill, Stone, or Storm). Uses equal to Proficiency Bonus."
+        "desc": "Ganas un poder sobrenatural según tu linaje de gigante (Nube: Acción Adicional teletransporte 30 pies; Fuego: +1d10 daño fuego adicional al impactar; Escarcha: +1d6 frío y -10 pies velocidad; Colina: derribar objetivo Grande o menor; Piedra: Reacción reduce daño recibido en 1d12 + CON; Tormenta: Reacción 1d8 daño trueno al ser dañado por una criatura a 60 pies). Usos iguales a tu Bono de Competencia por Descanso Largo.",
+        "descEn": "Gain a supernatural boon from your giant heritage (Cloud: Bonus Action 30-ft teleport; Fire: +1d10 Fire on hit; Frost: +1d6 Cold and -10 ft speed; Hill: knock Large or smaller target Prone; Stone: Reaction reduce damage by 1d12 + CON; Storm: Reaction deal 1d8 Thunder back within 60 ft). Uses equal to Proficiency Bonus per Long Rest."
       },
       {
         "name": "Forma Colosal (Nivel 5)",
@@ -549,14 +549,14 @@ export const DND_2024_SPECIES: Species2024[] = [
       },
       {
         "id": "hill",
-        "name": "Tumba de las Colinas (Gigante de las Colinas)",
+        "name": "Tumbada de las Colinas (Gigante de las Colinas)",
         "nameEn": "Hill's Tumble (Hill Giant)",
         "summary": "Al impactar a una criatura Grande o menor, la dejas Derribada (Prone).",
         "summaryEn": "On hit against Large or smaller, knock target Prone."
       },
       {
         "id": "stone",
-        "name": "Enteza de la Piedra (Gigante de Piedra)",
+        "name": "Entereza de la Piedra (Gigante de Piedra)",
         "nameEn": "Stone's Endurance (Stone Giant)",
         "summary": "Reacción al recibir daño: reduces el daño en 1d12 + mod. de Constitución.",
         "summaryEn": "Reaction when damaged: reduce damage by 1d12 + CON mod."
@@ -661,8 +661,8 @@ export const DND_2024_SPECIES: Species2024[] = [
       {
         "name": "Subidón de Adrenalina",
         "nameEn": "Adrenaline Rush",
-        "desc": "Como Acción Adicional, puedes realizar la acción de Correr (Dash). Cuando lo haces, ganas Puntos de Golpe Temporales iguales a tu Bono de Competencia. Usos por descanso largo: igual a tu Bono de Competencia.",
-        "descEn": "Dash as a Bonus Action and gain temporary hit points equal to your Proficiency Bonus. Uses equal to PB per Long Rest."
+        "desc": "Como Acción Adicional, puedes realizar la acción de Correr (Dash). Cuando lo haces, ganas Puntos de Golpe Temporales iguales a tu Bono de Competencia. Usos iguales a tu Bono de Competencia; recuperas todos los usos gastados tras un Descanso Corto o Largo.",
+        "descEn": "Dash as a Bonus Action and gain Temporary Hit Points equal to your Proficiency Bonus. Uses equal to PB; regain all expended uses on a Short or Long Rest."
       },
       {
         "name": "Visión en la Oscuridad Superior",
@@ -692,10 +692,10 @@ export const DND_2024_SPECIES: Species2024[] = [
     "darkvision": 60,
     "traits": [
       {
-        "name": "Legado Infernal",
+        "name": "Legado Fiéndico",
         "nameEn": "Fiendish Legacy",
-        "desc": "Elige tu legado: Abisal (Resistencia a Veneno; trucos Rociada Venenosa, Rayo de Enfermedad, Mantener Persona), Ctónico (Resistencia a Necrótico; trucos Toque Helado, Falsa Vida, Rayo de Debilitamiento) o Infernal (Resistencia a Fuego; trucos Saeta de Fuego, Reprensión Infernal, Oscuridad).",
-        "descEn": "Choose Abyssal (Poison), Chthonic (Necrotic), or Infernal (Fire), gaining associated resistance and spells."
+        "desc": "Elige tu legado (aptitud mágica INT, SAB o CAR a tu elección): Abisal (Resistencia a Veneno; Rociada Venenosa a nvl 1, Rayo de Enfermedad a nvl 3, Retener Persona a nvl 5), Ctónico (Resistencia a Necrótico; Toque Helado a nvl 1, Falsa Vida a nvl 3, Rayo de Debilitamiento a nvl 5) o Infernal (Resistencia a Fuego; Saeta de Fuego a nvl 1, Reprensión Infernal a nvl 3, Oscuridad a nvl 5).",
+        "descEn": "Choose Abyssal (Poison), Chthonic (Necrotic), or Infernal (Fire) legacy (INT, WIS, or CHA spellcasting ability), gaining associated resistance and spells."
       },
       {
         "name": "Visión en la Oscuridad",
@@ -706,8 +706,8 @@ export const DND_2024_SPECIES: Species2024[] = [
       {
         "name": "Presencia Sobrenatural",
         "nameEn": "Otherworldly Presence",
-        "desc": "Conoces el truco Taumaturgia (Thaumaturgy). Tu aptitud mágica para este truco es Carisma.",
-        "descEn": "You know the Thaumaturgy cantrip (Charisma)."
+        "desc": "Conoces el truco Taumaturgia (Thaumaturgy). Usa la misma aptitud mágica (INT, SAB o CAR) que hayas elegido para tu Legado Fiéndico.",
+        "descEn": "You know the Thaumaturgy cantrip, using the same spellcasting ability (INT, WIS, or CHA) chosen for your Fiendish Legacy."
       }
     ],
     "allowSizeChoice": true,
@@ -730,7 +730,7 @@ export const DND_2024_SPECIES: Species2024[] = [
         "id": "abyssal",
         "name": "Abisal (Caos Demoníaco)",
         "nameEn": "Abyssal",
-        "summary": "Resistencia al Veneno + Rociada Venenosa (nv 1), Rayo de Enfermedad (nv 3), Inmovilizar Persona (nv 5).",
+        "summary": "Resistencia al Veneno + Rociada Venenosa (nv 1), Rayo de Enfermedad (nv 3), Retener Persona (nv 5).",
         "summaryEn": "Poison Resistance + Poison Spray (lv 1), Ray of Sickness (lv 3), Hold Person (lv 5).",
         "damageResistance": "Veneno",
         "spells": [
@@ -745,7 +745,7 @@ export const DND_2024_SPECIES: Species2024[] = [
             "minLevel": 3
           },
           {
-            "spellName": "Inmovilizar Persona",
+            "spellName": "Retener Persona",
             "spellNameEn": "Hold Person",
             "minLevel": 5
           }
@@ -755,7 +755,7 @@ export const DND_2024_SPECIES: Species2024[] = [
         "id": "chthonic",
         "name": "Ctónico (Hades / Sombras)",
         "nameEn": "Chthonic",
-        "summary": "Resistencia al daño Necrótico + Toque Helado (nv 1), Vida Falsa (nv 3), Rayo de Debilitamiento (nv 5).",
+        "summary": "Resistencia al daño Necrótico + Toque Helado (nv 1), Falsa Vida (nv 3), Rayo de Debilitamiento (nv 5).",
         "summaryEn": "Necrotic Resistance + Chill Touch (lv 1), False Life (lv 3), Ray of Enfeeblement (lv 5).",
         "damageResistance": "Necrótico",
         "spells": [
@@ -765,7 +765,7 @@ export const DND_2024_SPECIES: Species2024[] = [
             "minLevel": 1
           },
           {
-            "spellName": "Vida Falsa",
+            "spellName": "Falsa Vida",
             "spellNameEn": "False Life",
             "minLevel": 3
           },

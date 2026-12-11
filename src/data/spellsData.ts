@@ -14237,6 +14237,15 @@ export const OFFICIAL_SPELLS_COMPENDIUM: Spell[] = [
 export function isSpellcasterClass(className: string): boolean {
   if (!className) return false;
   const c = className.toLowerCase();
+  const isArcaneArcher = c.includes('arquero arcano') || c.includes('arcane archer');
+  const isThirdCaster =
+    c.includes('caballero arcano') ||
+    c.includes('caballero sobrenatural') ||
+    c.includes('eldritch knight') ||
+    c.includes('bribón arcano') ||
+    c.includes('bribon arcano') ||
+    c.includes('arcane trickster') ||
+    (!isArcaneArcher && (c.includes('arcano') || c.includes('arcane')));
   return (
     c.includes('mago') || c.includes('wizard') ||
     c.includes('hechicero') || c.includes('sorcerer') ||
@@ -14247,7 +14256,7 @@ export function isSpellcasterClass(className: string): boolean {
     c.includes('paladín') || c.includes('paladin') ||
     c.includes('explorador') || c.includes('ranger') ||
     c.includes('artífice') || c.includes('artifice') || c.includes('artificer') ||
-    c.includes('arcano') || c.includes('arcane')
+    isThirdCaster
   );
 }
 
@@ -14403,6 +14412,15 @@ export function getSpellcastingLimits(
     maxPreparedOrKnown = edition === '5.5e'
       ? PREPARED_2024_HALF_CASTER[lvlIdx]
       : Math.max(1, mod + Math.floor(level / 2));
+  } else {
+    // Subclases 1/3 lanzadoras: Caballero Sobrenatural / Caballero Arcano & Bribón Arcano
+    const isArcaneTrickster =
+      c.includes('bribón') || c.includes('bribon') || c.includes('trickster') || c.includes('pícaro') || c.includes('picaro') || c.includes('rogue');
+    const thirdKnownOrPrepTable = [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13];
+    abilityUsed = 'int';
+    casterType = edition === '5.5e' ? 'prepared' : 'known';
+    maxCantrips = level < 3 ? 0 : isArcaneTrickster ? (level >= 10 ? 4 : 3) : (level >= 10 ? 3 : 2);
+    maxPreparedOrKnown = thirdKnownOrPrepTable[lvlIdx];
   }
 
   const abilityMod = getMod(abilityScores?.[abilityUsed]);
@@ -14463,11 +14481,33 @@ export function filterSpellsForCharacter(
   else if (c.includes('paladín') || c.includes('paladin')) targetClass = 'Paladín';
   else if (c.includes('explorador') || c.includes('ranger')) targetClass = 'Explorador';
   else if (c.includes('artífice') || c.includes('artifice') || c.includes('artificer')) targetClass = 'Artífice';
+  else if (
+    c.includes('caballero sobrenatural') ||
+    c.includes('caballero arcano') ||
+    c.includes('eldritch') ||
+    c.includes('bribón arcano') ||
+    c.includes('bribon arcano') ||
+    c.includes('arcane trickster')
+  ) {
+    targetClass = 'Mago';
+  }
 
   const editionPool = getAllSpellsForEdition(OFFICIAL_SPELLS_COMPENDIUM, edition);
+  // En 5.5e PHB 2024, Secretos Mágicos (Nv 10+) permite al Bardo preparar conjuros de Bardo, Clérigo, Druida y Mago
+  const is2024BardMagicalSecrets =
+    edition === '5.5e' && targetClass === 'Bardo' && level >= 10;
   const allForClass = editionPool.filter((s) => {
     if (!targetClass) return true;
-    return (s.classes || []).some((cls) => cls.toLowerCase() === targetClass.toLowerCase());
+    const clsLowerList = (s.classes || []).map((cls) => cls.toLowerCase());
+    if (is2024BardMagicalSecrets && s.level >= 1) {
+      return (
+        clsLowerList.includes('bardo') ||
+        clsLowerList.includes('clérigo') ||
+        clsLowerList.includes('druida') ||
+        clsLowerList.includes('mago')
+      );
+    }
+    return clsLowerList.includes(targetClass.toLowerCase());
   });
 
   const availableToChoose = allForClass.filter((s) => s.level <= maxSpellLevel);

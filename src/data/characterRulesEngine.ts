@@ -5,6 +5,7 @@
 import { Character, AbilityScores, CharacterAttack, ClassResource, MulticlassEntry, CharacterSpellSlots } from '../types';
 import { findArmorByName, ArmorDef, calculateEquippedAc, findWeaponByName, generateAttackFromWeapon } from './weaponsAndArmorData';
 import { WIKIDOT_RACES, FULL_CASTER_SLOTS_TABLE, WARLOCK_PACT_SLOTS_TABLE } from './wikidotData';
+import { DND_2024_SPECIES } from './dnd2024/speciesData2024';
 
 // 1. Bono de Competencia Oficial 5e
 export function getProficiencyBonus(level: number): number {
@@ -40,6 +41,9 @@ export function calculateCharacterSpeed(params: {
   notes?: string;
   raceName?: string;
   strength?: number;
+  edition?: '5e' | '5.5e';
+  exhaustion?: number;
+  feats?: Array<{ id?: string; name?: string; nameEn?: string }>;
 }): SpeedCalculationResult {
   const {
     baseSpeed = '30 pies',
@@ -50,13 +54,26 @@ export function calculateCharacterSpeed(params: {
     notes = '',
     raceName = '',
     strength = 10,
+    edition = '5e',
+    exhaustion = 0,
+    feats = [],
   } = params;
 
   // 1. Obtener la velocidad racial base verdadera (no inflada por cálculos previos o guardados)
   let baseFeet = 30;
   const rLower = (raceName || '').toLowerCase().trim();
+  const notesLowerForRace = notes.toLowerCase();
 
-  // Buscar coincidencia en compendio de razas
+  const species2024Entry = edition === '5.5e'
+    ? DND_2024_SPECIES.find(
+        (s) =>
+          s.name.toLowerCase() === rLower ||
+          s.id.toLowerCase() === rLower ||
+          (s.nameEn && s.nameEn.toLowerCase() === rLower) ||
+          (rLower.length >= 4 && (rLower.includes(s.name.toLowerCase()) || (s.nameEn && rLower.includes(s.nameEn.toLowerCase()))))
+      )
+    : undefined;
+
   const raceEntry = WIKIDOT_RACES.find(
     (r) =>
       r.name.toLowerCase() === rLower ||
@@ -64,7 +81,30 @@ export function calculateCharacterSpeed(params: {
       (rLower.length >= 4 && (rLower.includes(r.name.toLowerCase()) || r.name.toLowerCase().includes(rLower)))
   );
 
-  if (raceEntry && raceEntry.speed) {
+  if (edition === '5.5e') {
+    if (
+      rLower.includes('elfo de los bosques') ||
+      rLower.includes('wood elf') ||
+      ((rLower.includes('elfo') || rLower.includes('elf')) && (notesLowerForRace.includes('bosques') || notesLowerForRace.includes('wood elf')))
+    ) {
+      baseFeet = 35;
+    } else if (species2024Entry) {
+      const m = species2024Entry.speed.match(/(\d+)\s*(pies|ft)/i);
+      baseFeet = m ? parseInt(m[1], 10) : 30;
+    } else if (rLower.includes('goliat') || rLower.includes('goliath') || rLower.includes('dhampir')) {
+      baseFeet = 35;
+    } else if (rLower.includes('enano') || rLower.includes('dwarf') || rLower.includes('mediano') || rLower.includes('halfling') || rLower.includes('gnomo') || rLower.includes('gnome')) {
+      baseFeet = 30;
+    } else if (rLower.includes('centauro') || rLower.includes('centaur')) {
+      baseFeet = 40;
+    } else {
+      const matchFeet = baseSpeed.match(/(\d+)\s*(pies|ft)/i);
+      if (matchFeet) {
+        const parsed = parseInt(matchFeet[1], 10);
+        baseFeet = parsed <= 35 ? parsed : 30;
+      }
+    }
+  } else if (raceEntry && raceEntry.speed) {
     const match = raceEntry.speed.match(/(\d+)\s*(pies|ft)/i);
     if (match) {
       baseFeet = parseInt(match[1], 10);
@@ -98,6 +138,11 @@ export function calculateCharacterSpeed(params: {
 
   const cLower = characterClass.toLowerCase();
   const notesLower = notes.toLowerCase();
+  const hasFeatNamed = (terms: string[]): boolean =>
+    (feats || []).some((f) => {
+      const hay = `${f.id || ''} ${f.name || ''} ${f.nameEn || ''}`.toLowerCase();
+      return terms.some((t) => hay.includes(t));
+    });
 
   // Detectar armaduras y escudos equipados
   let equippedHeavyArmor: ArmorDef | null = null;
@@ -172,25 +217,57 @@ export function calculateCharacterSpeed(params: {
     breakdown.push(`Movimiento Superior (Pícaro Explorador Silvano Nv ${level}): +10 pies`);
   }
 
-  // C. Dote: Móvil (Mobile Feat)
-  const hasMobileFeat =
-    notesLower.includes('móvil') ||
-    notesLower.includes('movil') ||
-    notesLower.includes('mobile');
-  if (hasMobileFeat) {
-    bonusFeet += 10;
-    breakdown.push('Dote Móvil (Mobile): +10 pies');
+  // B.3 Explorador 5.5e: Errante (Roving - Nivel 6+, sin armadura pesada)
+  const isRangerClass = cLower.includes('explorador') || cLower.includes('ranger');
+  if (edition === '5.5e' && isRangerClass && level >= 6) {
+    if (!equippedHeavyArmor) {
+      bonusFeet += 10;
+      breakdown.push('Errante / Roving (Explorador 5.5e Nv 6+): +10 pies (+velocidad de nado y escalada)');
+    } else {
+      breakdown.push('Errante / Roving (Explorador 5.5e): Desactivado por armadura pesada');
+    }
   }
 
-  // D. Penalización de Fuerza por Armadura Pesada (a menos que sea Enano)
+  // C. Dotes de Velocidad: Móvil / Veloz (Speedy) +10 pies y Bendición de Velocidad +30 pies
+  const hasMobileOrSpeedy =
+    hasFeatNamed(['feat-2024-speedy', 'veloz', 'speedy', 'móvil', 'movil', 'mobile']) ||
+    notesLower.includes('móvil') ||
+    notesLower.includes('movil') ||
+    notesLower.includes('mobile') ||
+    notesLower.includes('veloz') ||
+    notesLower.includes('speedy');
+  if (hasMobileOrSpeedy) {
+    bonusFeet += 10;
+    breakdown.push(edition === '5.5e' ? 'Dote Veloz (Speedy): +10 pies' : 'Dote Móvil (Mobile): +10 pies');
+  }
+
+  const hasBoonOfSpeed =
+    hasFeatNamed(['feat-2024-boon-of-speed', 'boon of speed', 'bendición de velocidad', 'bendicion de velocidad']) ||
+    notesLower.includes('boon of speed') ||
+    notesLower.includes('bendición de velocidad') ||
+    notesLower.includes('bendicion de velocidad');
+  if (hasBoonOfSpeed) {
+    bonusFeet += 30;
+    breakdown.push('Bendición de Velocidad (Boon of Speed): +30 pies');
+  }
+
+  // D. Penalización de Fuerza por Armadura Pesada (En 5e los Enanos la ignoran; en PHB 2024 aplica a todas las especies)
   const isDwarf = raceName.toLowerCase().includes('enano') || raceName.toLowerCase().includes('dwarf');
   const heavyArmor: ArmorDef | null = equippedHeavyArmor;
-  if (heavyArmor && heavyArmor.strengthReq > 0 && strength < heavyArmor.strengthReq && !isDwarf) {
+  if (heavyArmor && heavyArmor.strengthReq > 0 && strength < heavyArmor.strengthReq && (edition === '5.5e' || !isDwarf)) {
     bonusFeet -= 10;
     breakdown.push(`Fuerza insuficiente (${strength} < ${heavyArmor.strengthReq}): -10 pies`);
   }
 
-  const finalFeet = Math.max(5, baseFeet + bonusFeet);
+  // E. Penalización de Agotamiento PHB 2024 (-5 pies por nivel de Agotamiento)
+  const exLevel = Math.max(0, Math.min(6, exhaustion || 0));
+  if (edition === '5.5e' && exLevel > 0) {
+    const exPenalty = exLevel * 5;
+    bonusFeet -= exPenalty;
+    breakdown.push(`Agotamiento 5.5e (Nv ${exLevel}): -${exPenalty} pies`);
+  }
+
+  const finalFeet = edition === '5.5e' && exLevel > 0 ? Math.max(0, baseFeet + bonusFeet) : Math.max(5, baseFeet + bonusFeet);
 
   // Reensamblar string preservando otros modos de movimiento (vuelo, trepar, nado)
   let speedStr = `${finalFeet} pies`;
@@ -218,7 +295,12 @@ export interface ExtraAttackInfo {
   label: string;
 }
 
-export function getExtraAttackInfo(characterClass: string, level: number, subclass?: string): ExtraAttackInfo {
+export function getExtraAttackInfo(
+  characterClass: string,
+  level: number,
+  subclass?: string,
+  classDecisions?: Record<string, any>
+): ExtraAttackInfo {
   const cLower = characterClass.toLowerCase();
   const sLower = (subclass || '').toLowerCase();
 
@@ -245,6 +327,26 @@ export function getExtraAttackInfo(characterClass: string, level: number, subcla
     }
   }
 
+  // Artífice (Armero / Herrero de Batalla) a Nivel 5+
+  if ((cLower.includes('artífice') || cLower.includes('artifice') || cLower.includes('artificer')) && (sLower.includes('armero') || sLower.includes('armorer') || sLower.includes('herrero') || sLower.includes('battle smith'))) {
+    if (level >= 5) {
+      return { hasExtraAttack: true, attacksCount: 2, label: 'Ataque Adicional de Artífice (2 ataques por acción de atacar)' };
+    }
+  }
+
+  // Brujo (Pacto del Filo): Filo Sediento (Nv 5+: 2 ataques) y Filo Devorador (Nv 12+ en 5.5e: 3 ataques)
+  if (cLower.includes('brujo') || cLower.includes('warlock')) {
+    const invs = Array.isArray(classDecisions?.invocations)
+      ? classDecisions!.invocations.map(String).join(' ').toLowerCase()
+      : String(classDecisions?.invocations || '').toLowerCase();
+    if (level >= 12 && (invs.includes('devouring-blade') || invs.includes('devouring blade') || invs.includes('filo devorador'))) {
+      return { hasExtraAttack: true, attacksCount: 3, label: 'Filo Devorador (3 ataques con arma de pacto)' };
+    }
+    if (level >= 5 && (invs.includes('thirsting-blade') || invs.includes('thirsting blade') || invs.includes('filo sediento') || invs.includes('sed de hojas'))) {
+      return { hasExtraAttack: true, attacksCount: 2, label: 'Filo Sediento (2 ataques con arma de pacto)' };
+    }
+  }
+
   // Bardo de Colegio del Valor o Espadas a Nivel 6+
   if ((cLower.includes('bardo') || cLower.includes('bard')) && (sLower.includes('valor') || sLower.includes('espadas') || sLower.includes('swords'))) {
     if (level >= 6) {
@@ -253,7 +355,7 @@ export function getExtraAttackInfo(characterClass: string, level: number, subcla
   }
 
   // Mago Cantor de la Hoja (Bladesinger) a Nivel 6+
-  if (cLower.includes('mago') && (sLower.includes('cantor') || sLower.includes('hoja') || sLower.includes('bladesing'))) {
+  if ((cLower.includes('mago') || cLower.includes('wizard')) && (sLower.includes('cantor') || sLower.includes('hoja') || sLower.includes('bladesing'))) {
     if (level >= 6) {
       return { hasExtraAttack: true, attacksCount: 2, label: 'Ataque Adicional de Cantor de la Hoja (2 ataques por acción de atacar)' };
     }
@@ -320,8 +422,13 @@ export function getMonkUnarmoredMovementBonus(level: number): number {
 }
 
 // 9. Usos de Canalizar Divinidad del Clérigo (Channel Divinity)
-export function getClericChannelDivinityUses(level: number): number {
+export function getClericChannelDivinityUses(level: number, edition: '5e' | '5.5e' = '5e'): number {
   if (level < 2) return 0;
+  if (edition === '5.5e') {
+    if (level >= 18) return 4;
+    if (level >= 6) return 3;
+    return 2;
+  }
   if (level >= 18) return 3;
   if (level >= 6) return 2;
   return 1;
@@ -378,8 +485,13 @@ export function getClericLevel8Feature(subclassName?: string, level: number = 8)
 }
 
 // 12. Usos Máximos de Forma Salvaje del Druida (Wild Shape)
-export function getDruidWildShapeMaxUses(level: number): number {
+export function getDruidWildShapeMaxUses(level: number, edition: '5e' | '5.5e' = '5e'): number {
   if (level < 2) return 0;
+  if (edition === '5.5e') {
+    if (level >= 17) return 4;
+    if (level >= 6) return 3;
+    return 2;
+  }
   if (level >= 20) return 999; // Archidruida ilimitado a Nivel 20
   return 2;
 }
@@ -391,7 +503,7 @@ export function getDruidWildShapeDurationHours(level: number): number {
 }
 
 // 14. Límites Oficiales de Forma Salvaje (VD, Nado, Vuelo, Elementales)
-export function getDruidWildShapeLimits(level: number, isMoonCircle: boolean = false): {
+export function getDruidWildShapeLimits(level: number, isMoonCircle: boolean = false, edition: '5e' | '5.5e' = '5e'): {
   maxCr: string;
   maxCrNumber: number;
   canSwim: boolean;
@@ -399,11 +511,11 @@ export function getDruidWildShapeLimits(level: number, isMoonCircle: boolean = f
   canElemental: boolean;
 } {
   if (level < 2) return { maxCr: '0', maxCrNumber: 0, canSwim: false, canFly: false, canElemental: false };
-  const canSwim = level >= 4;
+  const canSwim = edition === '5.5e' ? level >= 2 : level >= 4;
   const canFly = level >= 8;
 
   if (isMoonCircle) {
-    const canElemental = level >= 10;
+    const canElemental = edition === '5.5e' ? false : level >= 10;
     if (level >= 6) {
       const moonCr = Math.floor(level / 3);
       return { maxCr: `VD ${moonCr}`, maxCrNumber: moonCr, canSwim, canFly, canElemental };
@@ -413,7 +525,7 @@ export function getDruidWildShapeLimits(level: number, isMoonCircle: boolean = f
 
   if (level >= 8) return { maxCr: 'VD 1', maxCrNumber: 1, canSwim: true, canFly: true, canElemental: false };
   if (level >= 4) return { maxCr: 'VD 1/2', maxCrNumber: 0.5, canSwim: true, canFly: false, canElemental: false };
-  return { maxCr: 'VD 1/4', maxCrNumber: 0.25, canSwim: false, canFly: false, canElemental: false };
+  return { maxCr: 'VD 1/4', maxCrNumber: 0.25, canSwim, canFly: false, canElemental: false };
 }
 
 // 15. Generación y Actualización Oficial de Recursos de Clase
@@ -445,6 +557,7 @@ export function generateClassResourcesForCharacter(
       current: findExistingCurrent('res-furia', maxRages),
       max: maxRages,
       resetOn: 'long',
+      recoverAmount: edition === '5.5e' ? 1 : undefined,
       description: `+${rageDmg} al daño cuerpo a cuerpo con FUE, ventaja en pruebas y salvaciones de Fuerza y resistencia a daño contundente, cortante y perforante.${edition === '5.5e' ? ' En 5.5e recuperas 1 uso en descanso corto y todos en descanso largo, y puedes mantener la Furia usando acción adicional.' : ''}${level >= 20 ? ' (Furia ilimitada a Nivel 20)' : ''}`,
     });
 
@@ -851,6 +964,7 @@ export function generateClassResourcesForCharacter(
       current: findExistingCurrent('res-segundo-aliento', findExistingCurrent('res-segundo-aire', maxSecondWind)),
       max: maxSecondWind,
       resetOn: edition === '5.5e' ? 'long' : 'short',
+      recoverAmount: edition === '5.5e' ? 1 : undefined,
       diceType: '1d10',
       description: edition === '5.5e'
         ? `Acción adicional (${maxSecondWind} usos; recuperas 1 en descanso corto y todos en descanso largo): sanas 1d10 + ${level} PG.`
@@ -879,7 +993,9 @@ export function generateClassResourcesForCharacter(
         current: findExistingCurrent('res-indomito', maxIndomitable),
         max: maxIndomitable,
         resetOn: 'long',
-        description: `Repite una tirada de salvación fallida (${maxIndomitable} uso${maxIndomitable > 1 ? 's' : ''}/descanso largo).`,
+        description: edition === '5.5e'
+          ? `Repite una tirada de salvación fallida sumando tu nivel de Guerrero (+${level}) al resultado (${maxIndomitable} uso${maxIndomitable > 1 ? 's' : ''}/descanso largo).`
+          : `Repite una tirada de salvación fallida (${maxIndomitable} uso${maxIndomitable > 1 ? 's' : ''}/descanso largo).`,
       });
     }
 
@@ -1029,8 +1145,8 @@ export function generateClassResourcesForCharacter(
       }
     }
 
-    // 9. Caballero Arcano (Eldritch Knight)
-    if (subLower.includes('arcano') || subLower.includes('eldritch knight') || subLower.includes('eldritch-knight')) {
+    // 9. Caballero Arcano / Caballero Sobrenatural (Eldritch Knight)
+    if (subLower.includes('arcano') || subLower.includes('sobrenatural') || subLower.includes('eldritch knight') || subLower.includes('eldritch-knight')) {
       if (level >= 3) {
         result.push({
           id: 'res-vinculo-arma',
@@ -1077,7 +1193,7 @@ export function generateClassResourcesForCharacter(
         : `Reserva curativa de ${maxLoH} PG (recarga en descanso largo). Con un toque sanas puntos de golpe o gastas 5 PG de la reserva para curar 1 enfermedad o neutralizar 1 veneno.`,
     });
 
-    // 2. Sentido Divino (Divine Sense - Nivel 1+, reemplazado por uso de Canalizar Divinidad en 5.5e Nv 3)
+    // 2. Sentido Divino (Divine Sense - Nivel 1+, reemplazado por uso de Canalizar Divinidad en 5.5e Nv 3) & Conjuros gratuitos 5.5e
     if (edition !== '5.5e') {
       const maxSense = Math.max(1, 1 + chaMod);
       result.push({
@@ -1088,6 +1204,27 @@ export function generateClassResourcesForCharacter(
         resetOn: 'long',
         description: `Acción (${maxSense}/descanso largo): detectas la presencia y ubicación exacta de celestiales, infernales y muertos vivientes a 60 pies que no tengan cobertura total.`,
       });
+    } else {
+      if (level >= 2) {
+        result.push({
+          id: 'res-castigo-paladin',
+          name: 'Castigo Divino Gratuito (Paladin\'s Smite)',
+          current: findExistingCurrent('res-castigo-paladin', 1),
+          max: 1,
+          resetOn: 'long',
+          description: 'Lanzas Castigo Divino (Acción Adicional al impactar) 1 vez por descanso largo sin gastar espacio de conjuro.',
+        });
+      }
+      if (level >= 5) {
+        result.push({
+          id: 'res-corcel-fiel',
+          name: 'Corcel Fiel Gratuito (Faithful Steed)',
+          current: findExistingCurrent('res-corcel-fiel', 1),
+          max: 1,
+          resetOn: 'long',
+          description: 'Tienes Encontrar Corcel (Find Steed) siempre preparado y puedes lanzarlo 1 vez por descanso largo sin gastar ranura.',
+        });
+      }
     }
 
     // 3. Canalizar Divinidad (Channel Divinity - Nivel 3+)
@@ -1099,8 +1236,9 @@ export function generateClassResourcesForCharacter(
         current: findExistingCurrent('res-canalizar-divinidad-paladin', maxPalCD),
         max: maxPalCD,
         resetOn: edition === '5.5e' ? 'long' : 'short',
+        recoverAmount: edition === '5.5e' ? 1 : undefined,
         description: edition === '5.5e'
-          ? `${maxPalCD} usos (recuperas 1 en descanso corto y todos en descanso largo) para activar Sentido Divino o los poderes sagrados de tu Juramento.`
+          ? `${maxPalCD} usos (recuperas 1 en descanso corto y todos en descanso largo) para activar Sentido Divino (Acción Adicional), Abjurar Enemigos (Nv 9+) o poderes de Juramento.`
           : '1 uso por descanso corto o largo para invocar el poder sagrado de tu Juramento.',
       });
     }
@@ -1119,6 +1257,17 @@ export function generateClassResourcesForCharacter(
       });
     }
 
+    if (edition === '5.5e' && level >= 9) {
+      result.push({
+        id: 'res-abjurar-enemigos',
+        name: 'Abjurar Enemigos (Abjure Foes)',
+        current: 1,
+        max: 1,
+        resetOn: 'short',
+        description: `Acción de Magia (gasta 1 Canalizar Divinidad): eliges hasta ${Math.max(1, chaMod)} criaturas a 60 pies; si fallan salvación de SAB quedan Asustadas 1 minuto (velocidad 0 y 1 acción/mov/bonus).`,
+      });
+    }
+
     // 5. Aura de Valor (Aura of Courage - Nivel 10+)
     if (level >= 10) {
       result.push({
@@ -1131,29 +1280,42 @@ export function generateClassResourcesForCharacter(
       });
     }
 
-    // 6. Castigo Divino Mejorado (Improved Divine Smite - Nivel 11+)
+    // 6. Castigo Divino Mejorado / Golpes Radiantes (Nivel 11+)
     if (level >= 11) {
       result.push({
         id: 'res-castigo-mejorado',
-        name: 'Castigo Divino Mejorado (+1d8 Radiante)',
+        name: edition === '5.5e' ? 'Golpes Radiantes (+1d8 Radiante)' : 'Castigo Divino Mejorado (+1d8 Radiante)',
         current: 1,
         max: 1,
         resetOn: 'short',
-        description: 'Tus ataques con armas cuerpo a cuerpo infligen permanentemente +1d8 de daño radiante pasivo automático en cada impacto.',
+        description: edition === '5.5e'
+          ? 'Tus ataques con armas cuerpo a cuerpo y Golpes Desarmados infligen +1d8 de daño radiante pasivo adicional en cada impacto.'
+          : 'Tus ataques con armas cuerpo a cuerpo infligen permanentemente +1d8 de daño radiante pasivo automático en cada impacto.',
       });
     }
 
-    // 7. Toque Limpiador (Cleansing Touch - Nivel 14+)
+    // 7. Toque Limpiador (5e) / Toque Restaurador (5.5e Nivel 14+)
     if (level >= 14) {
-      const maxCleansing = Math.max(1, chaMod);
-      result.push({
-        id: 'res-toque-limpiador',
-        name: 'Toque Limpiador (Cleansing Touch)',
-        current: findExistingCurrent('res-toque-limpiador', maxCleansing),
-        max: maxCleansing,
-        resetOn: 'long',
-        description: `Acción (${maxCleansing}/descanso largo): finaliza un conjuro activo sobre ti mismo o una criatura voluntaria a la que toques.`,
-      });
+      if (edition === '5.5e') {
+        result.push({
+          id: 'res-toque-limpiador',
+          name: 'Toque Restaurador (Restoring Touch)',
+          current: 1,
+          max: 1,
+          resetOn: 'short',
+          description: 'Al usar Imposición de Manos gastando 5 PG de la reserva puedes eliminar Cegado, Hechizado, Ensordecido, Asustado, Paralizado o Aturdido (en lugar de curar PG).',
+        });
+      } else {
+        const maxCleansing = Math.max(1, chaMod);
+        result.push({
+          id: 'res-toque-limpiador',
+          name: 'Toque Limpiador (Cleansing Touch)',
+          current: findExistingCurrent('res-toque-limpiador', maxCleansing),
+          max: maxCleansing,
+          resetOn: 'long',
+          description: `Acción (${maxCleansing}/descanso largo): finaliza un conjuro activo sobre ti mismo o una criatura voluntaria a la que toques.`,
+        });
+      }
     }
 
     // --- RECURSOS ESPECÍFICOS DE LAS 9 SUBCLASES DE PALADÍN ---
@@ -1163,11 +1325,13 @@ export function generateClassResourcesForCharacter(
       if (level >= 7) {
         result.push({
           id: 'res-aura-antiguos',
-          name: `Aura contra Conjuros (${auraRange})`,
+          name: edition === '5.5e' ? `Aura de Custodia (${auraRange})` : `Aura contra Conjuros (${auraRange})`,
           current: 1,
           max: 1,
           resetOn: 'short',
-          description: `Tú y las criaturas aliadas a ${auraRange} tenéis resistencia al daño infligido por conjuros.`,
+          description: edition === '5.5e'
+            ? `Tú y las criaturas aliadas dentro de tu Aura (${auraRange}) tenéis resistencia al daño Necrótico, Psíquico y Radiante.`
+            : `Tú y las criaturas aliadas a ${auraRange} tenéis resistencia al daño infligido por conjuros.`,
         });
       }
       if (level >= 15) {
@@ -1177,7 +1341,9 @@ export function generateClassResourcesForCharacter(
           current: findExistingCurrent('res-centinela-inmortal', 1),
           max: 1,
           resetOn: 'long',
-          description: 'Reacción (1/descanso largo): cuando tus PG se reduzcan a 0 y no mueras instantáneamente, quedas a 1 PG en su lugar.',
+          description: edition === '5.5e'
+            ? `Cuando tus PG caigan a 0 sin morir al instante, quedas a 1 PG y recuperas ${3 * level} PG (1/descanso largo).`
+            : 'Reacción (1/descanso largo): cuando tus PG se reduzcan a 0 y no mueras instantáneamente, quedas a 1 PG en su lugar.',
         });
       }
       if (level >= 20) {
@@ -1255,7 +1421,9 @@ export function generateClassResourcesForCharacter(
           current: findExistingCurrent('res-halo-sagrado', 1),
           max: 1,
           resetOn: 'long',
-          description: 'Acción (1/descanso largo, 1 min): emanas luz solar en 30 pies infligiendo 10 daño radiante a infernales/no muertos por turno y ventaja en salvaciones contra conjuros.',
+          description: edition === '5.5e'
+            ? `Acción adicional (1/descanso largo o ranura Nv 5, 10 min): emanas luz solar en tu Aura (${auraRange}) infligiendo ${Math.max(1, chaMod) + profBonus} daño Radiante al inicio del turno enemigo y ventaja en salvaciones contra Infernales/No Muertos.`
+            : 'Acción (1/descanso largo, 1 min): emanas luz solar en 30 pies infligiendo 10 daño radiante a infernales/no muertos por turno y ventaja en salvaciones contra conjuros.',
         });
       }
     }
@@ -1476,11 +1644,13 @@ export function generateClassResourcesForCharacter(
       max: maxInsp,
       diceType: inspDie,
       resetOn: level >= 5 ? 'short' : 'long', // Fuente de Inspiración a Nivel 5 se recarga en descanso corto
-      description: `Otorga 1${inspDie} a un aliado para sumar a una tirada de ataque, prueba de característica o salvación.`,
+      description: edition === '5.5e'
+        ? `Dura 1 hora: otorga 1${inspDie} a un aliado que falle una prueba D20 (puedes conservarlo tras éxito/recargar gastando ranura Nv 1+ en Nv 5+).`
+        : `Otorga 1${inspDie} a un aliado para sumar a una tirada de ataque, prueba de característica o salvación.`,
     });
 
-    // Canción de Descanso (Nivel 2+)
-    if (level >= 2) {
+    // Canción de Descanso (solo 5e — eliminada en PHB 2024)
+    if (edition !== '5.5e' && level >= 2) {
       const restDie = getSongOfRestDie(level);
       result.push({
         id: 'res-cancion-descanso',
@@ -1494,6 +1664,21 @@ export function generateClassResourcesForCharacter(
     }
 
     const subLower = (subclassName || '').toLowerCase();
+
+    // 0. Colegio de la Danza (5.5e)
+    if (subLower.includes('danza') || subLower.includes('dance')) {
+      if (level >= 3) {
+        result.push({
+          id: 'res-elegancia-danza',
+          name: 'Golpes Deslumbrantes (Colegio de la Danza)',
+          current: 1,
+          max: 1,
+          resetOn: 'short',
+          diceType: inspDie,
+          description: `Sin armadura ni escudo: CA = 10 + DES + CAR. Al gastar Inspiración Bárdica realizas 1 Golpe Desarmado con DES usando tu dado ${inspDie}.${level >= 6 ? ' Nv 6: Juego de Pies en Tándem (+dado a Iniciativa del grupo) y Movimiento Inspirador.' : ''}${level >= 14 ? ' Nv 14: Evasión Líder compartida a 5 pies.' : ''}`,
+        });
+      }
+    }
 
     // 1. Colegio del Glamour: Manto de Majestad (Nv 6) y Majestuosidad Inquebrantable (Nv 14)
     if (subLower.includes('glamour')) {
@@ -1514,7 +1699,9 @@ export function generateClassResourcesForCharacter(
           current: findExistingCurrent('res-majestad-inquebrantable', 1),
           max: 1,
           resetOn: 'short',
-          description: 'Acción adicional (1/descanso corto o largo): Durante 1 minuto, enemigos que intenten atacarte deben superar salvación de Carisma o perder/redirigir su ataque.',
+          description: edition === '5.5e'
+            ? 'Acción adicional (1/descanso corto o largo, 1 min): la primera vez por turno que te impacten, el atacante supera salvación de Carisma o su ataque falla en su lugar.'
+            : 'Acción adicional (1/descanso corto o largo): Durante 1 minuto, enemigos que intenten atacarte deben superar salvación de Carisma o perder/redirigir su ataque.',
         });
       }
     }
@@ -1614,6 +1801,18 @@ export function generateClassResourcesForCharacter(
 
     const chaMod = getAbilityModifier(stats.cha || 10);
 
+    // 0. Hechicería Innata (Innate Sorcery - Nivel 1+ en 5.5e)
+    if (edition === '5.5e') {
+      result.push({
+        id: 'res-hechiceria-innata',
+        name: 'Hechicería Innata (Innate Sorcery)',
+        current: findExistingCurrent('res-hechiceria-innata', 2),
+        max: 2,
+        resetOn: 'long',
+        description: 'Acción adicional (2/descanso largo, 1 min): +1 a la CD de tus conjuros de Hechicero y Ventaja en las tiradas de ataque de tus conjuros de Hechicero.',
+      });
+    }
+
     // 1. Puntos de Hechicería (Nivel 2+)
     if (level >= 2) {
       const currentPts = existingResources?.find((r) => r.id === 'res-sorcery-pts' || r.id === 'res-puntos-hechiceria')?.current ?? level;
@@ -1623,25 +1822,36 @@ export function generateClassResourcesForCharacter(
         current: currentPts,
         max: level,
         resetOn: 'long',
-        description: `Puntos arcanos (${level} máx) para moldear conjuros con Metamagia o crear/convertir ranuras de conjuro.${level >= 20 ? ' A nivel 20 recuperas 4 puntos en cada descanso corto (Restauración Hechicera).' : ''}`,
+        description: `Puntos arcanos (${level} máx) para moldear conjuros con Metamagia o crear/convertir ranuras de conjuro.${edition === '5.5e' && level >= 5 ? ` Tras descanso corto recuperas hasta ${Math.floor(level / 2)} puntos (1/día).` : level >= 20 ? ' A nivel 20 recuperas 4 puntos en cada descanso corto (Restauración Hechicera).' : ''}`,
       });
     }
 
-    // 2. Metamagia (Nivel 3+)
-    if (level >= 3) {
-      const metamagicCount = level >= 17 ? 4 : level >= 10 ? 3 : 2;
+    // 2. Metamagia (5.5e: Nivel 2+, 2/4/6 opciones; 5e: Nivel 3+, 2/3/4 opciones)
+    if (level >= (edition === '5.5e' ? 2 : 3)) {
+      const metamagicCount = edition === '5.5e'
+        ? (level >= 17 ? 6 : level >= 10 ? 4 : 2)
+        : (level >= 17 ? 4 : level >= 10 ? 3 : 2);
       result.push({
         id: 'res-metamagia-info',
         name: `Metamagia (${metamagicCount} opciones)`,
         current: 1,
         max: 1,
         resetOn: 'short',
-        description: `Permite alterar y potenciar conjuros gastando Puntos de Hechicería (${metamagicCount} opciones aprendidas: Rápido, Gemelo, Sutil, Potenciado, Cuidadoso, Extendido, Elevado, Transmutado, Buscador, Distante).`,
+        description: `Permite alterar y potenciar conjuros gastando Puntos de Hechicería (${metamagicCount} opciones aprendidas: Rápido, Duplicado/Gemelo, Sutil, Potenciado, Cuidadoso, Extendido, Intensificado, Transmutado, Buscador, Distante).`,
       });
     }
 
-    // 3. Restauración Hechicera (Nivel 20)
-    if (level >= 20) {
+    // 3. Restauración Hechicera (5.5e Nivel 5+: mitad nivel/día en descanso corto; 5e Nivel 20: 4 en descanso corto)
+    if (edition === '5.5e' && level >= 5) {
+      result.push({
+        id: 'res-restauracion-hechicera',
+        name: 'Restauración Hechicera (Sorcerous Restoration)',
+        current: findExistingCurrent('res-restauracion-hechicera', 1),
+        max: 1,
+        resetOn: 'long',
+        description: `Al terminar un descanso corto recuperas hasta ${Math.floor(level / 2)} Puntos de Hechicería gastados (1 uso por descanso largo).`,
+      });
+    } else if (level >= 20) {
       result.push({
         id: 'res-restauracion-hechicera',
         name: 'Restauración Hechicera (Sorcerous Restoration)',
@@ -1662,7 +1872,7 @@ export function generateClassResourcesForCharacter(
         current: findExistingCurrent('res-mareas-caos', 1),
         max: 1,
         resetOn: 'long',
-        description: 'Ganas ventaja en una tirada de ataque, prueba de característica o tirada de salvación (1 uso por descanso largo; se recarga cuando el DM activa una Ola de Magia Salvaje).',
+        description: 'Ganas ventaja en una tirada de ataque, prueba de característica o tirada de salvación (1 uso por descanso largo; se recarga con Oleada de Magia Salvaje).',
       });
       if (level >= 6) {
         result.push({
@@ -1671,12 +1881,14 @@ export function generateClassResourcesForCharacter(
           current: 1,
           max: 1,
           resetOn: 'short',
-          description: 'Reacción (2 puntos de hechicería): tiras 1d4 para sumar o restar al resultado de d20 de otra criatura visible a 30 pies.',
+          description: edition === '5.5e'
+            ? 'Reacción (1 punto de hechicería en 5.5e): tiras 1d4 para sumar o restar al resultado d20 de otra criatura visible a 30 pies.'
+            : 'Reacción (2 puntos de hechicería): tiras 1d4 para sumar o restar al resultado de d20 de otra criatura visible a 30 pies.',
         });
       }
     }
 
-    // 2. Linaje Dracónico (Draconic Bloodline)
+    // 2. Linaje Dracónico / Hechicería Dracónica
     if (subLower.includes('draconico') || subLower.includes('dracónico') || subLower.includes('draconic')) {
       if (level >= 6) {
         result.push({
@@ -1685,28 +1897,41 @@ export function generateClassResourcesForCharacter(
           current: 1,
           max: 1,
           resetOn: 'short',
-          description: `Sumas tu Carisma (+${chaMod}) al daño de conjuros del tipo de tu ancestro dracónico. Puedes gastar 1 punto de hechicería para ganar resistencia a ese elemento durante 1 hora.`,
+          description: `Sumas tu Carisma (+${chaMod}) al daño de conjuros del tipo de tu afinidad dracónica y tienes resistencia a ese elemento.`,
         });
       }
       if (level >= 14) {
         result.push({
           id: 'res-alas-dragon',
           name: 'Alas de Dragón (Dragon Wings)',
-          current: 1,
+          current: findExistingCurrent('res-alas-dragon', 1),
           max: 1,
-          resetOn: 'short',
-          description: 'Como acción adicional brotan alas dracónicas de tu espalda otorgándote una velocidad de vuelo igual a tu velocidad terrestre.',
+          resetOn: 'long',
+          description: edition === '5.5e'
+            ? 'Acción adicional (1 hora, 1/descanso largo o 3 PH): alas dracónicas con velocidad de vuelo de 60 pies.'
+            : 'Como acción adicional brotan alas dracónicas de tu espalda otorgándote una velocidad de vuelo igual a tu velocidad terrestre.',
         });
       }
       if (level >= 18) {
-        result.push({
-          id: 'res-presencia-draconica',
-          name: 'Presencia Dracónica (Draconic Presence)',
-          current: 1,
-          max: 1,
-          resetOn: 'short',
-          description: 'Como acción por 5 puntos de hechicería: emites un aura de 60 pies durante 1 minuto que deja a los enemigos Hechizados o Asustados (salvación de Sabiduría).',
-        });
+        if (edition === '5.5e') {
+          result.push({
+            id: 'res-presencia-draconica',
+            name: 'Compañero Dragón (Dragon Companion)',
+            current: findExistingCurrent('res-presencia-draconica', 1),
+            max: 1,
+            resetOn: 'long',
+            description: 'Lanzas Invocar Dragón (Summon Dragon) sin componentes ni concentración (1 minuto) 1 vez gratis por descanso largo.',
+          });
+        } else {
+          result.push({
+            id: 'res-presencia-draconica',
+            name: 'Presencia Dracónica (Draconic Presence)',
+            current: 1,
+            max: 1,
+            resetOn: 'short',
+            description: 'Como acción por 5 puntos de hechicería: emites un aura de 60 pies durante 1 minuto que deja a los enemigos Hechizados o Asustados (salvación de Sabiduría).',
+          });
+        }
       }
     }
 
@@ -1980,26 +2205,43 @@ export function generateClassResourcesForCharacter(
 
     // 1. Forma Salvaje (Nivel 2+)
     if (level >= 2) {
-      const maxWildShape = getDruidWildShapeMaxUses(level);
+      const maxWildShape = getDruidWildShapeMaxUses(level, edition);
       const durationHours = getDruidWildShapeDurationHours(level);
-      const limits = getDruidWildShapeLimits(level, isMoon);
+      const limits = getDruidWildShapeLimits(level, isMoon, edition);
       const swimStr = limits.canSwim ? 'nado permitido' : 'sin nado';
       const flyStr = limits.canFly ? 'vuelo permitido' : 'sin vuelo';
       const elemStr = limits.canElemental ? ' • Forma Elemental de VD 5 disponible (2 usos)' : '';
+      const moon2024Str = edition === '5.5e' && isMoon && level >= 3
+        ? ` (Luna 5.5e: CA mín ${13 + wisMod}, +${3 * level} PG temp)`
+        : '';
 
       result.push({
         id: 'res-forma-salvaje',
-        name: level >= 20 ? 'Forma Salvaje (Archidruida Ilimitada)' : 'Forma Salvaje (Wild Shape)',
+        name: edition !== '5.5e' && level >= 20 ? 'Forma Salvaje (Archidruida Ilimitada)' : 'Forma Salvaje (Wild Shape)',
         current: findExistingCurrent('res-forma-salvaje', maxWildShape),
         max: maxWildShape,
-        resetOn: 'short',
-        description: `Transfórmate durante ${durationHours}h en bestias de hasta ${limits.maxCr} (${swimStr}, ${flyStr})${elemStr}. Puedes gastar 1 uso para invocar un Compañero Salvaje (Tasha).`,
+        resetOn: edition === '5.5e' ? 'long' : 'short',
+        recoverAmount: edition === '5.5e' ? 1 : undefined,
+        description: `Transfórmate durante ${durationHours}h en bestias de hasta ${limits.maxCr} (${swimStr}, ${flyStr})${elemStr}${moon2024Str}.${edition === '5.5e' ? ' Recuperas 1 uso tras descanso corto y todos tras descanso largo.' : ' Puedes gastar 1 uso para invocar un Compañero Salvaje (Tasha).'}${edition === '5.5e' && level >= 20 ? ' Archidruida: recuperas 1 uso al tirar Iniciativa si estás en 0.' : ''}`,
       });
     }
 
-    // 2. Círculo de la Tierra: Recuperación Natural (Nivel 2+)
+    // 2. Círculo de la Tierra: Ayuda de la Tierra (Nv 3 5.5e) y Recuperación Natural (Nv 2 5e / Nv 6 5.5e)
     if (subLower.includes('tierra') || subLower.includes('land')) {
-      if (level >= 2) {
+      if (edition === '5.5e' && level >= 3) {
+        const landDice = level >= 14 ? '4d6' : level >= 10 ? '3d6' : '2d6';
+        result.push({
+          id: 'res-ayuda-tierra',
+          name: `Ayuda de la Tierra (${landDice})`,
+          current: 1,
+          max: 1,
+          resetOn: 'short',
+          diceType: landDice,
+          description: `Acción de Magia (gasta 1 Forma Salvaje): esfera de 10 pies a 60 pies inflige ${landDice} daño necrótico (salvación CON mitad) a enemigos elegidos y sana ${landDice} PG a un aliado.`,
+        });
+      }
+      const natRecMinLvl = edition === '5.5e' ? 6 : 2;
+      if (level >= natRecMinLvl) {
         const maxSlotsRecov = Math.ceil(level / 2);
         result.push({
           id: 'res-recuperacion-natural',
@@ -2007,7 +2249,26 @@ export function generateClassResourcesForCharacter(
           current: findExistingCurrent('res-recuperacion-natural', 1),
           max: 1,
           resetOn: 'long',
-          description: `(1/descanso largo durante descanso corto): Recupera ranuras de conjuro gastadas cuya suma total de niveles sea de hasta ${maxSlotsRecov} (ninguna de nivel 6+).`,
+          description: edition === '5.5e'
+            ? `1/descanso largo: lanzas 1 conjuro preparado de Círculo sin ranura y en descanso corto recuperas ranuras por valor combinado de hasta ${maxSlotsRecov} (máx Nv 5).`
+            : `(1/descanso largo durante descanso corto): Recupera ranuras de conjuro gastadas cuya suma total de niveles sea de hasta ${maxSlotsRecov} (ninguna de nivel 6+).`,
+        });
+      }
+    }
+
+    // 2B. Círculo del Mar (5.5e Nv 3+)
+    if (subLower.includes('mar') || subLower.includes('sea')) {
+      const seaMin = edition === '5.5e' ? 3 : 2;
+      if (level >= seaMin) {
+        const seaDice = Math.max(1, wisMod);
+        result.push({
+          id: 'res-ira-del-mar',
+          name: `Ira del Mar (${seaDice}d6 Frío)`,
+          current: 1,
+          max: 1,
+          resetOn: 'short',
+          diceType: `${seaDice}d6`,
+          description: `Acción Adicional (gasta 1 Forma Salvaje, 10 min): emanación de ${level >= 6 ? '10' : '5'} pies que inflige ${seaDice}d6 daño de Frío (CON mitad) y empuja hasta 15 pies.${level >= 6 ? ' Nv 6: velocidad de nado + resistencias frío/relámpago/trueno.' : ''}${level >= 14 ? ' Nv 14: velocidad de vuelo igual a tu velocidad y compartible.' : ''}`,
         });
       }
     }
@@ -2039,9 +2300,10 @@ export function generateClassResourcesForCharacter(
       }
     }
 
-    // 4. Círculo de las Estrellas: Mapa Estelar (Nv 2) y Presagio Cósmico (Nv 6)
+    // 4. Círculo de las Estrellas: Mapa Estelar (Nv 2 5e / Nv 3 5.5e) y Presagio Cósmico (Nv 6)
     if (subLower.includes('estrellas') || subLower.includes('stars')) {
-      if (level >= 2) {
+      const starsMin = edition === '5.5e' ? 3 : 2;
+      if (level >= starsMin) {
         result.push({
           id: 'res-mapa-estelar',
           name: 'Mapa Estelar - Rayo Guía (Star Map)',
@@ -2127,16 +2389,30 @@ export function generateClassResourcesForCharacter(
 
     // 1. Canalizar Divinidad (Nivel 2+)
     if (level >= 2) {
-      const maxDivinity = getClericChannelDivinityUses(level);
-      const destroyCr = getClericDestroyUndeadCr(level);
+      const maxDivinity = getClericChannelDivinityUses(level, edition);
+      const destroyCr = edition !== '5.5e' ? getClericDestroyUndeadCr(level) : null;
       const destroyDesc = destroyCr ? ` Destruir Muertos Vivientes: destruye automáticamente a criaturas no muertas de ${destroyCr}.` : '';
       result.push({
         id: 'res-canalizar-divinidad',
         name: 'Canalizar Divinidad',
         current: findExistingCurrent('res-canalizar-divinidad', maxDivinity),
         max: maxDivinity,
+        resetOn: edition === '5.5e' ? 'long' : 'short',
+        recoverAmount: edition === '5.5e' ? 1 : undefined,
+        description: edition === '5.5e'
+          ? `${maxDivinity} usos (recuperas 1 en descanso corto y todos en descanso largo): Chispazo Divino (1d8+${wisMod} curación o daño Necrótico/Radiante), Expulsar No Muertos (CD ${8 + profBonus + wisMod})${level >= 5 ? ` y Abrasar No Muertos (${Math.max(1, wisMod)}d8 Radiante)` : ''} más opciones de Dominio.`
+          : `Expulsar muertos vivientes (CD 8 + PB + Sab).${destroyDesc} Opciones de Dominio y Arnés de Poder Divino (Tasha: recuperar ranura gastada).`,
+      });
+    }
+
+    if (edition === '5.5e' && level >= 7) {
+      result.push({
+        id: 'res-golpes-benditos',
+        name: 'Golpes Benditos (Blessed Strikes)',
+        current: 1,
+        max: 1,
         resetOn: 'short',
-        description: `Expulsar muertos vivientes (CD 8 + PB + Sab).${destroyDesc} Opciones de Dominio y Arnés de Poder Divino (Tasha: recuperar ranura gastada).`,
+        description: 'Pasiva Nv 7 (Nv 14: Golpes Benditos Mejorados): sumas +1d8 Radiante/Necrótico con arma o +SAB a trucos (+PG temp al activar Golpes Potentes en Nv 14).',
       });
     }
 
@@ -2148,36 +2424,47 @@ export function generateClassResourcesForCharacter(
         current: findExistingCurrent('res-intervencion-divina', 1),
         max: 1,
         resetOn: 'long',
-        description: level >= 20
+        description: edition === '5.5e'
+          ? (level >= 20
+            ? 'Acción de Magia (1/descanso largo; 2d4 descansos largos si lanzas Deseo): lanzas cualquier conjuro de Clérigo de Nv 1-5 o Deseo sin gastar ranura ni componentes.'
+            : 'Acción de Magia (1/descanso largo): lanzas cualquier conjuro de Clérigo de nivel 5 o menor con tiempo de 1 acción sin gastar ranura ni componentes materiales.')
+          : level >= 20
           ? 'Acción (1/7 días): Tu deidad interviene automáticamente con el efecto de cualquier conjuro de clérigo o milagro divino sin necesidad de tirada de dados.'
           : `Acción (1/7 días si éxito, 1/descanso largo si falla): Tira 1d100. Si obtienes ${level} o menos, tu deidad interviene en tu auxilio con el efecto de cualquier conjuro divino.`,
       });
     }
 
-    // 3. Recursos de Dominio Divino
+    // 3. Recursos de Dominio Divino (Nivel 1 en 5e, Nivel 3 en 5.5e)
+    const clericDomainMinLvl = edition === '5.5e' ? 3 : 1;
+
     // Guerra: Sacerdote de Guerra (Ataque con arma como acción adicional)
-    if (subLower.includes('guerra') || subLower.includes('war')) {
+    if ((subLower.includes('guerra') || subLower.includes('war')) && level >= clericDomainMinLvl) {
       const maxWar = Math.max(1, wisMod);
       result.push({
         id: 'res-sacerdote-guerra',
         name: 'Sacerdote de Guerra (War Priest)',
         current: findExistingCurrent('res-sacerdote-guerra', maxWar),
         max: maxWar,
-        resetOn: 'long',
-        description: `Acción adicional (${maxWar}/descanso largo): Al usar la acción de Atacar, puedes realizar un ataque adicional con arma como acción adicional.`,
+        resetOn: edition === '5.5e' ? 'short' : 'long',
+        description: edition === '5.5e'
+          ? `Acción adicional (${maxWar}/descanso corto o largo): realizas un ataque con arma o desarmado (sin requerir acción de Atacar).`
+          : `Acción adicional (${maxWar}/descanso largo): Al usar la acción de Atacar, puedes realizar un ataque adicional con arma como acción adicional.`,
       });
     }
 
-    // Luz: Llamarada Protectora
-    if (subLower.includes('luz') || subLower.includes('light')) {
+    // Luz: Llamarada Protectora / Destello Protector
+    if ((subLower.includes('luz') || subLower.includes('light')) && level >= clericDomainMinLvl) {
       const maxFlare = Math.max(1, wisMod);
+      const isShortLight = edition === '5.5e' && level >= 6;
       result.push({
         id: 'res-llamarada-protectora',
         name: 'Llamarada Protectora (Warding Flare)',
         current: findExistingCurrent('res-llamarada-protectora', maxFlare),
         max: maxFlare,
-        resetOn: 'long',
-        description: `Reacción (${maxFlare}/descanso largo): Impones desventaja en la tirada de ataque a una criatura atacante a 30 pies que puedas ver.`,
+        resetOn: isShortLight ? 'short' : 'long',
+        description: isShortLight
+          ? `Reacción (${maxFlare}/descanso corto o largo): impones desventaja a un ataque a 30 pies y otorgas 2d6 + ${wisMod} PG temporales al objetivo.`
+          : `Reacción (${maxFlare}/descanso largo): Impones desventaja en la tirada de ataque a una criatura atacante a 30 pies que puedas ver.`,
       });
     }
 
@@ -2312,6 +2599,19 @@ export function generateClassResourcesForCharacter(
       description: `Una vez por turno infliges +${sneakDice} de daño adicional a criaturas con arma sutil o a distancia si tienes ventaja o un aliado a 5 pies.`,
     });
 
+    if (edition === '5.5e' && level >= 5) {
+      result.push({
+        id: 'res-golpe-astuto',
+        name: level >= 14 ? 'Golpe Astuto y Golpes Arteros (Devious Strikes)' : 'Golpe Astuto (Cunning Strike)',
+        current: 1,
+        max: 1,
+        resetOn: 'short',
+        description: level >= 14
+          ? 'Renuncias a dados d6 de Ataque Furtivo para aplicar Veneno (1d6), Derribo (1d6), Retirada (1d6), Atontar (2d6), Dejar Inconsciente (6d6) u Oscurecer (3d6).'
+          : 'Renuncias a 1d6 de Ataque Furtivo para aplicar efectos tácticos (Veneno, Tropiezo/Derribo o Retirada).',
+      });
+    }
+
     // 2. Golpe de Suerte (Stroke of Luck - Nivel 20)
     if (level >= 20) {
       result.push({
@@ -2349,10 +2649,10 @@ export function generateClassResourcesForCharacter(
       }
     }
 
-    // 3.2 Cuchillo del Alma (Soulknife)
-    if (subLower.includes('cuchillo') || subLower.includes('soulknife')) {
+    // 3.2 Cuchilla / Cuchillo del Alma (Soulknife)
+    if (subLower.includes('cuchillo') || subLower.includes('cuchilla') || subLower.includes('soulknife')) {
       if (level >= 3) {
-        const psiDie = level >= 13 ? 'd12' : level >= 9 ? 'd10' : level >= 5 ? 'd8' : 'd6';
+        const psiDie = level >= 17 ? 'd12' : level >= 11 ? 'd10' : level >= 5 ? 'd8' : 'd6';
         const psiCount = profBonus * 2;
         result.push({
           id: 'res-dados-psionicos',
@@ -2432,6 +2732,19 @@ export function generateClassResourcesForCharacter(
       description: `Tienes ${slotsCount} ranura(s) de pacto de nivel ${slotLevel}. Todas tus ranuras se recargan por completo en cada descanso corto o largo.`,
     });
 
+    // 1B. Astucia Mágica (Magical Cunning - 5.5e Nivel 2+)
+    if (edition === '5.5e' && level >= 2) {
+      const cunningSlots = Math.ceil(slotsCount / 2);
+      result.push({
+        id: 'res-astucia-magica',
+        name: 'Astucia Mágica (Magical Cunning)',
+        current: findExistingCurrent('res-astucia-magica', 1),
+        max: 1,
+        resetOn: 'long',
+        description: `Rito de 1 minuto (1/descanso largo): recuperas hasta ${cunningSlots} ranura(s) de Magia del Pacto gastadas sin necesidad de Descanso Corto.`,
+      });
+    }
+
     // 2. Arcano Místico (Mystic Arcanum)
     if (level >= 11) {
       result.push({
@@ -2487,16 +2800,20 @@ export function generateClassResourcesForCharacter(
     }
 
     // 4. Subclases de Brujo
-    // 4.1 El Infernal (The Fiend)
-    if (subLower.includes('infernal') || subLower.includes('fiend')) {
+    const warlockSubMin = edition === '5.5e' ? 3 : 1;
+
+    // 4.1 El Infernal / Patrón Fiéndico (The Fiend)
+    if ((subLower.includes('infernal') || subLower.includes('fiendico') || subLower.includes('fiéndico') || subLower.includes('fiend')) && level >= warlockSubMin) {
       if (level >= 6) {
         result.push({
           id: 'res-suerte-oscuro',
           name: "Suerte del Propio Oscuro (Dark One's Own Luck)",
-          current: findExistingCurrent('res-suerte-oscuro', 1),
-          max: 1,
-          resetOn: 'short',
-          description: 'Sumas 1d10 a una prueba de característica o tirada de salvación tuya (1 uso por descanso corto o largo).',
+          current: findExistingCurrent('res-suerte-oscuro', edition === '5.5e' ? Math.max(1, getAbilityModifier(stats.cha || 10)) : 1),
+          max: edition === '5.5e' ? Math.max(1, getAbilityModifier(stats.cha || 10)) : 1,
+          resetOn: edition === '5.5e' ? 'long' : 'short',
+          description: edition === '5.5e'
+            ? 'Sumas 1d10 a una prueba o tirada de salvación (usos = mod. Carisma por descanso largo).'
+            : 'Sumas 1d10 a una prueba de característica o tirada de salvación tuya (1 uso por descanso corto o largo).',
         });
       }
       if (level >= 14) {
@@ -2506,7 +2823,9 @@ export function generateClassResourcesForCharacter(
           current: findExistingCurrent('res-lanzar-infierno', 1),
           max: 1,
           resetOn: 'long',
-          description: 'Al golpear a una criatura, la transportas por los planos inferiores causándole 10d10 de daño psíquico (1 uso por descanso largo).',
+          description: edition === '5.5e'
+            ? 'Al impactar a una criatura (salvación CAR o desaparece 1 asalto y sufre 8d10 de daño psíquico; 1/descanso largo o gastando ranura de Pacto).'
+            : 'Al golpear a una criatura, la transportas por los planos inferiores causándole 10d10 de daño psíquico (1 uso por descanso largo).',
         });
       }
     }
@@ -2519,7 +2838,7 @@ export function generateClassResourcesForCharacter(
         current: findExistingCurrent('res-maldicion-hexblade', 1),
         max: 1,
         resetOn: 'short',
-        description: `Acción adicional: maldices a un objetivo a 30 pies por 1 minuto. Crítico con 19-20, daño adicional +${profBonus} y te curas ${level + chaMod} PG al morir (1 uso por descanso corto o largo).`,
+        description: `Acción adicional: maldices a un objetivo a 30 pies por 1 minuto. Crítico con 19-20, daño adicional +${profBonus} y te curas ${level + getAbilityModifier(stats.cha || 10)} PG al morir (1 uso por descanso corto o largo).`,
       });
       if (level >= 6) {
         result.push({
@@ -2533,48 +2852,72 @@ export function generateClassResourcesForCharacter(
       }
     }
 
-    // 4.3 El Archifata (The Archfey)
-    if (subLower.includes('archifata') || subLower.includes('fey')) {
-      result.push({
-        id: 'res-presencia-feerica',
-        name: 'Presencia Feérica (Fey Presence)',
-        current: findExistingCurrent('res-presencia-feerica', 1),
-        max: 1,
-        resetOn: 'short',
-        description: 'Acción: cubo de 10 pies, salvación Sabiduría o quedan encantados/asustados hasta el final de tu siguiente turno (1 uso por descanso corto o largo).',
-      });
-      if (level >= 6) {
+    // 4.3 El Archifata / Patrón Archifey (The Archfey)
+    if ((subLower.includes('archifata') || subLower.includes('archife') || subLower.includes('archifey') || subLower.includes('fey')) && level >= warlockSubMin) {
+      if (edition === '5.5e') {
+        const chaUses = Math.max(1, getAbilityModifier(stats.cha || 10));
         result.push({
-          id: 'res-escape-brumoso',
-          name: 'Escape Brumoso (Misty Escape)',
-          current: findExistingCurrent('res-escape-brumoso', 1),
+          id: 'res-pasos-fey',
+          name: 'Pasos de los Fey (Misty Step Gratis)',
+          current: findExistingCurrent('res-pasos-fey', chaUses),
+          max: chaUses,
+          resetOn: 'long',
+          description: `Lanzas Paso Brumoso sin ranura (${chaUses}/descanso largo) con Paso Refrescante (+1d10 PG temp) o Paso Provocador${level >= 6 ? ', Escape Brumoso (Reacción), Paso Desaparecido (Invisible) y Paso Temible (2d10 Psíquico)' : ''}.`,
+        });
+        if (level >= 10) {
+          result.push({
+            id: 'res-defensas-seductoras',
+            name: 'Defensas Seductoras (Beguiling Defenses)',
+            current: findExistingCurrent('res-defensas-seductoras', 1),
+            max: 1,
+            resetOn: 'long',
+            description: 'Inmune a Hechizado. Reacción al ser golpeado (1/descanso largo o ranura): divides el daño a la mitad y fuerzas salvación SAB o infliges ese mismo daño Psíquico al atacante.',
+          });
+        }
+      } else {
+        result.push({
+          id: 'res-presencia-feerica',
+          name: 'Presencia Feérica (Fey Presence)',
+          current: findExistingCurrent('res-presencia-feerica', 1),
           max: 1,
           resetOn: 'short',
-          description: 'Reacción al recibir daño: te teletransportas hasta 60 pies y te vuelves invisible hasta tu próximo turno (1 uso por descanso corto o largo).',
+          description: 'Acción: cubo de 10 pies, salvación Sabiduría o quedan encantados/asustados hasta el final de tu siguiente turno (1 uso por descanso corto o largo).',
         });
-      }
-      if (level >= 14) {
-        result.push({
-          id: 'res-delirio-sombrio',
-          name: 'Delirio Sombrío (Dark Delirium)',
-          current: findExistingCurrent('res-delirio-sombrio', 1),
-          max: 1,
-          resetOn: 'short',
-          description: 'Acción: sumes a una criatura a 60 pies en un reino de pesadilla por 1 minuto (1 uso por descanso corto o largo).',
-        });
+        if (level >= 6) {
+          result.push({
+            id: 'res-escape-brumoso',
+            name: 'Escape Brumoso (Misty Escape)',
+            current: findExistingCurrent('res-escape-brumoso', 1),
+            max: 1,
+            resetOn: 'short',
+            description: 'Reacción al recibir daño: te teletransportas hasta 60 pies y te vuelves invisible hasta tu próximo turno (1 uso por descanso corto o largo).',
+          });
+        }
+        if (level >= 14) {
+          result.push({
+            id: 'res-delirio-sombrio',
+            name: 'Delirio Sombrío (Dark Delirium)',
+            current: findExistingCurrent('res-delirio-sombrio', 1),
+            max: 1,
+            resetOn: 'short',
+            description: 'Acción: sumes a una criatura a 60 pies en un reino de pesadilla por 1 minuto (1 uso por descanso corto o largo).',
+          });
+        }
       }
     }
 
-    // 4.4 El Gran Antiguo (The Great Old One)
-    if (subLower.includes('gran antiguo') || subLower.includes('gran-antiguo') || subLower.includes('great old one')) {
+    // 4.4 El Gran Antiguo / Patrón Gran Primigenio (The Great Old One)
+    if ((subLower.includes('gran antiguo') || subLower.includes('gran-antiguo') || subLower.includes('gran primigenio') || subLower.includes('great old one')) && level >= warlockSubMin) {
       if (level >= 6) {
         result.push({
           id: 'res-escudo-entropico',
-          name: 'Escudo Entrópico (Entropic Ward)',
+          name: edition === '5.5e' ? 'Combate Clarividente (Clairvoyant Combatant)' : 'Escudo Entrópico (Entropic Ward)',
           current: findExistingCurrent('res-escudo-entropico', 1),
           max: 1,
           resetOn: 'short',
-          description: 'Reacción: impones desventaja en un ataque contra ti. Si falla, tu próximo ataque contra el objetivo tiene ventaja (1 uso por descanso corto o largo).',
+          description: edition === '5.5e'
+            ? 'Al vincular con Mente Despierta fuerzas salvación SAB: ventaja para ti y desventaja al atacarte (1/descanso corto o largo, o gastando ranura).'
+            : 'Reacción: impones desventaja en un ataque contra ti. Si falla, tu próximo ataque contra el objetivo tiene ventaja (1 uso por descanso corto o largo).',
         });
       }
     }
@@ -2725,11 +3068,12 @@ export function generateClassResourcesForCharacter(
       });
     }
 
-    // --- RECURSOS POR TRADICIÓN ARCANA (SUBCLASES) ---
+    // --- RECURSOS POR TRADICIÓN ARCANA (SUBCLASES: Nv 2 en 5e, Nv 3 en 5.5e) ---
+    const wizSubMinLvl = edition === '5.5e' ? 3 : 2;
 
     // 4.1 Abjuración (Arcane Ward)
     const isAbjuration = subLower.includes('abjurac') || subLower.includes('abjur');
-    if (isAbjuration && level >= 2) {
+    if (isAbjuration && level >= wizSubMinLvl) {
       const wardHp = (2 * level) + Math.max(0, intMod);
       result.push({
         id: 'res-guarda-arcana',
@@ -2743,7 +3087,7 @@ export function generateClassResourcesForCharacter(
 
     // 4.2 Canto de la Hoja / Bladesinging (Bladesong)
     const isBladesinging = subLower.includes('canto') || subLower.includes('hoja') || subLower.includes('bladesing');
-    if (isBladesinging && level >= 2) {
+    if (isBladesinging && level >= wizSubMinLvl) {
       const bladesongUses = profBonus; // Tasha's rule: PB uses per long rest
       result.push({
         id: 'res-canto-hoja',
@@ -2757,7 +3101,7 @@ export function generateClassResourcesForCharacter(
 
     // 4.3 Adivinación (Portent / Presagio + El Tercer Ojo)
     const isDivination = subLower.includes('adivin') || subLower.includes('divin');
-    if (isDivination && level >= 2) {
+    if (isDivination && level >= wizSubMinLvl) {
       const portentDice = level >= 14 ? 3 : 2;
       result.push({
         id: 'res-presagio',
@@ -2774,7 +3118,9 @@ export function generateClassResourcesForCharacter(
           current: findExistingCurrent('res-tercer-ojo', 1),
           max: 1,
           resetOn: 'short',
-          description: 'Acción: Visión en la Oscuridad (60 pies), Visión Etérea (60 pies), Leer Cualquier Idioma, o Ver Invisibilidad (10 pies) hasta descansar.',
+          description: edition === '5.5e'
+            ? 'Acción adicional (1/descanso corto o largo): Visión en la Oscuridad (120 pies), Comprensión Mayor o Ver Invisibilidad hasta tu siguiente descanso.'
+            : 'Acción: Visión en la Oscuridad (60 pies), Visión Etérea (60 pies), Leer Cualquier Idioma, o Ver Invisibilidad (10 pies) hasta descansar.',
         });
       }
     }
@@ -2963,20 +3309,23 @@ export function generateClassResourcesForCharacter(
     const profBonus = Math.floor((level - 1) / 4) + 2;
     const subLower = (subclassName || '').toLowerCase();
 
-    // 1. Infusiones Activas (Nivel 2+)
+    // 1. Infusiones / Planos Activos (Nivel 2+)
     if (level >= 2) {
       const baseInfusions = level >= 18 ? 6 : level >= 14 ? 5 : level >= 10 ? 4 : level >= 6 ? 3 : 2;
       const isArmorerMod = (subLower.includes('armero') || subLower.includes('armorer')) && level >= 9;
-      const maxInfusions = isArmorerMod ? baseInfusions + 2 : baseInfusions;
+      const extraArmorerItems = edition === '5.5e' ? 1 : 2;
+      const maxInfusions = isArmorerMod ? baseInfusions + extraArmorerItems : baseInfusions;
       result.push({
         id: 'res-infusiones',
-        name: isArmorerMod ? 'Infusiones Activas (Armero +2)' : 'Infusiones Activas',
+        name: edition === '5.5e'
+          ? (isArmorerMod ? 'Objetos Mágicos Replicados (Armero +1)' : 'Objetos Mágicos Replicados (Planos 2024)')
+          : (isArmorerMod ? 'Infusiones Activas (Armero +2)' : 'Infusiones Activas'),
         current: findExistingCurrent('res-infusiones', maxInfusions),
         max: maxInfusions,
         resetOn: 'long',
         description: isArmorerMod
-          ? `Mantienes hasta ${maxInfusions} objetos infundidos activos (${baseInfusions} estándar + 2 exclusivos en piezas de tu Armadura Arcana).`
-          : `Cantidad de objetos mágicos infundidos que puedes mantener activos simultáneamente (${maxInfusions}).`,
+          ? `Mantienes hasta ${maxInfusions} objetos mágicos creados (${baseInfusions} estándar + ${extraArmorerItems} exclusivos de Armadura).`
+          : `Cantidad de objetos mágicos creados con tus Planos/Infusiones activos simultáneamente (${maxInfusions}).`,
       });
     }
 
@@ -3002,7 +3351,9 @@ export function generateClassResourcesForCharacter(
         current: findExistingCurrent('res-almacen-conjuros', maxStorage),
         max: maxStorage,
         resetOn: 'long',
-        description: `Activar el conjuro de 1.er o 2.º nivel imbuido en un arma o foco (${maxStorage} usos totales = 2 × mod INT).`,
+        description: edition === '5.5e'
+          ? `Activar el conjuro de nivel 1, 2 o 3 imbuido en un arma o foco (${maxStorage} usos totales = 2 × mod INT).`
+          : `Activar el conjuro de 1.er o 2.º nivel imbuido en un arma o foco (${maxStorage} usos totales = 2 × mod INT).`,
       });
     }
 
@@ -3012,11 +3363,13 @@ export function generateClassResourcesForCharacter(
       if (level >= 3) {
         result.push({
           id: 'res-campo-defensivo',
-          name: 'Campo Defensivo (Modelo Guardián)',
+          name: edition === '5.5e' ? 'Armadura Arcana (Campo Defensivo / Estatura)' : 'Campo Defensivo (Modelo Guardián)',
           current: findExistingCurrent('res-campo-defensivo', profBonus),
           max: profBonus,
           resetOn: 'long',
-          description: `Acción adicional: obtienes ${level} PG temporales en tu turno mientras portes el Modelo Guardián (usos = bono de competencia).`,
+          description: edition === '5.5e'
+            ? `Guardián: ${level} PG temp como Acción Adicional (${profBonus}/descanso largo). Infiltrador: 1d6+1d6 Relámpago. Acorazado: Bola Demolidora 1d10 Fuerza (2d6 a Nv 15) + crecer a Grande.`
+            : `Acción adicional: obtienes ${level} PG temporales en tu turno mientras portes el Modelo Guardián (usos = bono de competencia).`,
         });
       }
     }
@@ -3094,55 +3447,84 @@ export function generateClassResourcesForCharacter(
     const profBonus = Math.floor((level - 1) / 4) + 2;
     const subLower = (subclassName || '').toLowerCase();
 
-    // 1. Rasgos Base / Tasha de Clase
-    // Fervor del Cazador (Favored Foe - Tasha)
-    const favoredFoeDie = level >= 14 ? '1d8' : level >= 6 ? '1d6' : '1d4';
-    result.push({
-      id: 'res-fervor-cazador',
-      name: `Fervor del Cazador (${favoredFoeDie})`,
-      current: findExistingCurrent('res-fervor-cazador', profBonus),
-      max: profBonus,
-      resetOn: 'long',
-      diceType: favoredFoeDie,
-      description: `Al impactar a una criatura (${profBonus}/descanso largo, concentración hasta 1 min): infliges +${favoredFoeDie} de daño la primera vez que la impactes en cada turno.`,
-    });
-
-    // Incansable (Tireless - Deft Explorer Nivel 10+)
-    if (level >= 10) {
+    // 1. Rasgos Base de Clase
+    if (edition === '5.5e') {
+      const favoredUses = level >= 17 ? 6 : level >= 13 ? 5 : level >= 9 ? 4 : level >= 5 ? 3 : 2;
       result.push({
-        id: 'res-incansable',
-        name: 'Incansable (PG Temporales)',
-        current: findExistingCurrent('res-incansable', profBonus),
+        id: 'res-enemigo-predilecto',
+        name: 'Enemigo Predilecto (Marca del Cazador Gratis)',
+        current: findExistingCurrent('res-enemigo-predilecto', favoredUses),
+        max: favoredUses,
+        resetOn: 'long',
+        description: `Tienes Marca del Cazador siempre preparada y puedes lanzarla ${favoredUses} veces por descanso largo sin gastar espacio de conjuro.`,
+      });
+    } else {
+      // Fervor del Cazador (Favored Foe - Tasha)
+      const favoredFoeDie = level >= 14 ? '1d8' : level >= 6 ? '1d6' : '1d4';
+      result.push({
+        id: 'res-fervor-cazador',
+        name: `Fervor del Cazador (${favoredFoeDie})`,
+        current: findExistingCurrent('res-fervor-cazador', profBonus),
         max: profBonus,
         resetOn: 'long',
-        description: `Acción adicional (${profBonus}/descanso largo): obtienes 1d8 + ${wisMod} puntos de golpe temporales. Además, descansar reduce el agotamiento en 1 nivel extra.`,
+        diceType: favoredFoeDie,
+        description: `Al impactar a una criatura (${profBonus}/descanso largo, concentración hasta 1 min): infliges +${favoredFoeDie} de daño la primera vez que la impactes en cada turno.`,
       });
     }
 
-    // Velo de la Naturaleza (Nature's Veil Nivel 10+)
+    // Incansable (Tireless - Deft Explorer Nivel 10+)
     if (level >= 10) {
+      const tirelessUses = edition === '5.5e' ? Math.max(1, wisMod) : profBonus;
+      result.push({
+        id: 'res-incansable',
+        name: 'Incansable (PG Temporales)',
+        current: findExistingCurrent('res-incansable', tirelessUses),
+        max: tirelessUses,
+        resetOn: 'long',
+        description: `Acción (${tirelessUses}/descanso largo): obtienes 1d8 + ${wisMod} puntos de golpe temporales. Además, descansar corto reduce el agotamiento en 1 nivel.`,
+      });
+    }
+
+    // Velo de la Naturaleza (5e Nv 10 PB usos; 5.5e Nv 14 SAB usos)
+    const veilMinLvl = edition === '5.5e' ? 14 : 10;
+    if (level >= veilMinLvl) {
+      const veilUses = edition === '5.5e' ? Math.max(1, wisMod) : profBonus;
       result.push({
         id: 'res-camuflaje-naturaleza',
         name: 'Velo de la Naturaleza (Invisibilidad)',
-        current: findExistingCurrent('res-camuflaje-naturaleza', profBonus),
-        max: profBonus,
+        current: findExistingCurrent('res-camuflaje-naturaleza', veilUses),
+        max: veilUses,
         resetOn: 'long',
-        description: `Acción adicional (${profBonus}/descanso largo): te vuelves mágicamente invisible hasta el inicio de tu siguiente turno.`,
+        description: `Acción adicional (${veilUses}/descanso largo): te vuelves mágicamente invisible hasta el final de tu siguiente turno.`,
       });
     }
 
     // 2. Recursos de las 8 Subclases de Explorador
-    // 1) Acechador Sombrío (Gloom Stalker)
-    if (subLower.includes('acechador') || subLower.includes('sombrio') || subLower.includes('sombrío') || subLower.includes('gloom')) {
+    // 1) Acechador Sombrío / de la Penumbra (Gloom Stalker)
+    if (subLower.includes('acechador') || subLower.includes('sombrio') || subLower.includes('sombrío') || subLower.includes('penumbra') || subLower.includes('gloom')) {
       if (level >= 3) {
-        result.push({
-          id: 'res-emboscador-temible',
-          name: 'Emboscador Temible (Turno 1)',
-          current: 1,
-          max: 1,
-          resetOn: 'short',
-          description: `Al inicio de cada combate: +${wisMod} a iniciativa, +10 pies de velocidad en turno 1 y +1 ataque con arma adicional al Atacar que causa +1d8 de daño si impacta.`,
-        });
+        if (edition === '5.5e') {
+          const dreadUses = Math.max(1, wisMod);
+          const dreadDie = level >= 11 ? '2d8' : '2d6';
+          result.push({
+            id: 'res-emboscador-temible',
+            name: `Golpe Pavoroso y Emboscador (+${dreadDie})`,
+            current: findExistingCurrent('res-emboscador-temible', dreadUses),
+            max: dreadUses,
+            resetOn: 'long',
+            diceType: dreadDie,
+            description: `Ganas +${wisMod} a Iniciativa y +10 pies en tu primer turno. Al impactar (${dreadUses}/descanso largo, 1/turno) infliges +${dreadDie} Psíquico.${level >= 11 ? ' Nv 11 Furia: ataque adicional o miedo en 10 pies.' : ''}`,
+          });
+        } else {
+          result.push({
+            id: 'res-emboscador-temible',
+            name: 'Emboscador Temible (Turno 1)',
+            current: 1,
+            max: 1,
+            resetOn: 'short',
+            description: `Al inicio de cada combate: +${wisMod} a iniciativa, +10 pies de velocidad en turno 1 y +1 ataque con arma adicional al Atacar que causa +1d8 de daño si impacta.`,
+          });
+        }
       }
     }
 
@@ -3419,6 +3801,8 @@ export function recalculateAllCharacterDerivedStats(
     : [];
   const profBonus = getProficiencyBonus(level);
 
+  const edition: '5e' | '5.5e' = character.edition === '5.5e' ? '5.5e' : '5e';
+
   // A. Velocidad Dinámica
   const speedResult = calculateCharacterSpeed({
     baseSpeed: character.speed,
@@ -3429,6 +3813,9 @@ export function recalculateAllCharacterDerivedStats(
     notes: character.notes,
     raceName: character.race,
     strength: stats.str,
+    edition,
+    exhaustion: character.exhaustion,
+    feats: character.feats,
   });
 
   // Helper para verificar dotes en character.feats, creatorState.asiChoices o notas
@@ -3436,10 +3823,10 @@ export function recalculateAllCharacterDerivedStats(
   const hasCharacterFeat = (featId: string) => {
     return (
       (character.feats || []).some(
-        (f) => f.id?.toLowerCase() === featId.toLowerCase() || f.name?.toLowerCase() === featId.toLowerCase()
+        (f) => f.id?.toLowerCase() === featId.toLowerCase() || f.name?.toLowerCase() === featId.toLowerCase() || (f.nameEn && f.nameEn.toLowerCase() === featId.toLowerCase())
       ) ||
       Object.values(asiChoicesObj).some((c: any) => c?.type === 'feat' && (c?.featId === featId || c?.id === featId)) ||
-      (character.notes?.toLowerCase().includes(featId) ?? false)
+      (character.notes?.toLowerCase().includes(featId.toLowerCase()) ?? false)
     );
   };
 
@@ -3462,8 +3849,9 @@ export function recalculateAllCharacterDerivedStats(
 
   const hasDualWielderFeat =
     hasCharacterFeat('combatiente-dos-armas') ||
-    character.notes?.toLowerCase().includes('combatiente con dos armas') ||
-    false;
+    hasCharacterFeat('feat-2024-dual-wielder') ||
+    hasCharacterFeat('dual wielder') ||
+    (character.notes?.toLowerCase().includes('combatiente con dos armas') ?? false);
 
   // B. Armadura Dinámica
   const ac = calculateEquippedAc({
@@ -3474,17 +3862,20 @@ export function recalculateAllCharacterDerivedStats(
     raceId: character.race,
     fightingStyle,
     hasDualWielderFeat,
+    edition,
+    level,
   });
 
-  // C. Iniciativa (Dex mod + Jack of All Trades si es Bardo Nv 2+ + Gloom Stalker Sabiduría Nv 3+ + Swashbuckler Carisma Nv 3+ + Watchers + Alerta)
+  // C. Iniciativa (Dex mod + Jack of All Trades solo 5e + Gloom Stalker Sabiduría + Swashbuckler Carisma + Watchers + Alerta)
   const dexMod = getAbilityModifier(stats.dex || 10);
   const charClassLower = charClass.toLowerCase();
   const subClassLower = (character.subclass || '').toLowerCase();
   const isBard = charClassLower.includes('bardo') || charClassLower.includes('bard');
   const jackBonus = isBard && level >= 2 ? Math.floor(profBonus / 2) : 0;
+  const initiativeJackBonus = edition === '5.5e' ? 0 : jackBonus;
   const isGloomStalker =
     (charClassLower.includes('explorador') || charClassLower.includes('ranger')) &&
-    (subClassLower.includes('acechador') || subClassLower.includes('sombrio') || subClassLower.includes('sombrío') || subClassLower.includes('gloom'));
+    (subClassLower.includes('acechador') || subClassLower.includes('sombrio') || subClassLower.includes('sombrío') || subClassLower.includes('penumbra') || subClassLower.includes('gloom'));
   const gloomWisBonus = isGloomStalker && level >= 3 ? Math.max(0, getAbilityModifier(stats.wis || 10)) : 0;
   const isWatchersPaladin =
     (charClassLower.includes('paladín') || charClassLower.includes('paladin')) &&
@@ -3506,20 +3897,29 @@ export function recalculateAllCharacterDerivedStats(
     (subClassLower.includes('cron') || subClassLower.includes('chron')) &&
     level >= 2;
   const chronurgyIntBonus = isChronurgyWizard ? Math.max(0, getAbilityModifier(stats.int || 10)) : 0;
-  const hasAlert = hasCharacterFeat('alerta') || character.notes?.toLowerCase().includes('alerta') || false;
-  const alertBonus = hasAlert ? (character.edition === '5.5e' ? profBonus : 5) : 0;
-  const initiativeBonus = dexMod + jackBonus + gloomWisBonus + watchersInitiativeBonus + swashbucklerChaBonus + warWizardIntBonus + chronurgyIntBonus + alertBonus;
+  const hasAlert =
+    hasCharacterFeat('alerta') ||
+    hasCharacterFeat('alert') ||
+    hasCharacterFeat('feat-2024-alert') ||
+    (character.notes?.toLowerCase().includes('alerta') ?? false);
+  const alertBonus = hasAlert ? (edition === '5.5e' ? profBonus : 5) : 0;
+  const initiativeBonus = dexMod + initiativeJackBonus + gloomWisBonus + watchersInitiativeBonus + swashbucklerChaBonus + warWizardIntBonus + chronurgyIntBonus + alertBonus;
 
-  // D. Percepción Pasiva (10 + Wis mod + profBonus si competente / Jack of All Trades si no competente + Observador)
+  // D. Percepción Pasiva (10 + Wis mod + profBonus si competente / Jack of All Trades si no competente + Observador en 5e)
   const wisMod = getAbilityModifier(stats.wis || 10);
-  const skills = character.skills || [];
-  const hasPerception = skills.some((s: any) => {
+  const skills = (character.skills || []) as any[];
+  const perceptionEntry = skills.find((s: any) => {
     const sName = typeof s === 'string' ? s : (s?.name || '');
-    const isProf = typeof s === 'string' ? true : (s?.proficient !== false);
     const lower = sName.toLowerCase();
-    return isProf && (lower === 'percepción' || lower === 'percepcion');
+    return lower === 'percepción' || lower === 'percepcion' || lower === 'perception';
   });
+  const hasPerception = perceptionEntry
+    ? (typeof perceptionEntry === 'string' ? true : perceptionEntry?.proficient !== false)
+    : false;
+  const hasSkillObjExpertise = typeof perceptionEntry === 'object' && perceptionEntry !== null && Boolean((perceptionEntry as any).expertise);
   const hasExpertise =
+    hasSkillObjExpertise ||
+    (character.expertiseSkills || []).some((s: string) => s.toLowerCase().includes('percep')) ||
     character.notes?.toLowerCase().includes('pericia en percepción') ||
     character.notes?.toLowerCase().includes('pericia en percepcion') ||
     character.notes?.toLowerCase().includes('pericia: percepción') ||
@@ -3530,23 +3930,31 @@ export function recalculateAllCharacterDerivedStats(
     (character.classDecisions?.['bardExpertise_9'] || []).some((s: string) => s.toLowerCase().includes('percep')) ||
     (character.classDecisions?.['bardExpertise_10'] || []).some((s: string) => s.toLowerCase().includes('percep')) ||
     (character.classDecisions?.['rangerDeftExplorerSkill'] || []).some((s: string) => s.toLowerCase().includes('percep')) ||
+    (character.classDecisions?.['rangerDeftExpertise_2'] || []).some((s: string) => s.toLowerCase().includes('percep')) ||
+    (character.classDecisions?.['rangerDeftExpertise_9'] || []).some((s: string) => s.toLowerCase().includes('percep')) ||
     (character.classDecisions?.['rangerExpertise_9'] || []).some((s: string) => s.toLowerCase().includes('percep')) ||
     (character.classDecisions?.['rogueExpertise_1'] || []).some((s: string) => s.toLowerCase().includes('percep')) ||
-    (character.classDecisions?.['rogueExpertise_6'] || []).some((s: string) => s.toLowerCase().includes('percep'));
-  const hasObservant = hasCharacterFeat('observador') || character.notes?.toLowerCase().includes('observador') || false;
+    (character.classDecisions?.['rogueExpertise_6'] || []).some((s: string) => s.toLowerCase().includes('percep')) ||
+    (character.feats || []).some((f) => {
+      const subExp = String((f as any).subChoices?.expertiseSkill || (f as any).subChoices?.skill || '').toLowerCase();
+      return subExp.includes('percep');
+    });
+  const hasObservant =
+    hasCharacterFeat('observador') ||
+    hasCharacterFeat('feat-2024-observant') ||
+    hasCharacterFeat('observant') ||
+    (character.notes?.toLowerCase().includes('observador') ?? false);
   const perceptionBonus = hasPerception
     ? (hasExpertise ? 2 * profBonus : profBonus)
     : jackBonus;
-  const passivePerception = 10 + wisMod + perceptionBonus + (hasObservant ? 5 : 0);
-
-  const edition: '5e' | '5.5e' = character.edition === '5.5e' ? '5.5e' : '5e';
+  const passivePerception = 10 + wisMod + perceptionBonus + (edition === '5e' && hasObservant ? 5 : 0);
 
   // E. Ataques Actualizados
   const attacks = updateCharacterAttacks(character.attacks, stats, profBonus, charClass, level, edition);
 
   // F. Recursos de Clase (Soporte Monoclase y Multiclase)
   let classResources: ClassResource[] = [];
-  let extraAttack = getExtraAttackInfo(charClass, level, character.subclass);
+  let extraAttack = getExtraAttackInfo(charClass, level, character.subclass, character.classDecisions);
 
   if (character.multiclass && character.multiclass.length > 1) {
     const combinedRes: ClassResource[] = [];
@@ -3564,7 +3972,7 @@ export function recalculateAllCharacterDerivedStats(
           combinedRes.push(r);
         }
       }
-      const mcExtra = getExtraAttackInfo(mc.className, mc.level, mc.subclass);
+      const mcExtra = getExtraAttackInfo(mc.className, mc.level, mc.subclass, character.classDecisions);
       if (mcExtra.hasExtraAttack) {
         if (mcExtra.attacksCount > (extraAttack.attacksCount || 1)) {
           extraAttack = mcExtra;
@@ -3595,8 +4003,8 @@ export function getRogueSneakAttackDice(level: number): { count: number; diceStr
 }
 
 export function getSoulknifePsionicDie(level: number): string {
-  if (level >= 13) return 'd12';
-  if (level >= 9) return 'd10';
+  if (level >= 17) return 'd12';
+  if (level >= 11) return 'd10';
   if (level >= 5) return 'd8';
   return 'd6';
 }
@@ -3648,12 +4056,12 @@ export function calculateMulticlassSpellSlots(
     // Third Casters (floor(level / 3))
     else if (
       (name.includes('guerrero') || name.includes('fighter')) &&
-      (sub.includes('caballero arcano') || sub.includes('eldritch'))
+      (sub.includes('caballero arcano') || sub.includes('caballero sobrenatural') || sub.includes('eldritch'))
     ) {
       casterLevels += Math.floor(lvl / 3);
     } else if (
       (name.includes('pícaro') || name.includes('picaro') || name.includes('rogue')) &&
-      (sub.includes('embaucador') || sub.includes('arcane trickster'))
+      (sub.includes('embaucador') || sub.includes('bribon arcano') || sub.includes('bribón arcano') || sub.includes('arcane trickster'))
     ) {
       casterLevels += Math.floor(lvl / 3);
     }

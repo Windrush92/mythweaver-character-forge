@@ -444,10 +444,19 @@ export async function exportCharacterToOfficialPdf(
   const charSkills = (character.skills || []).map((sk) => sk.toLowerCase().trim());
   let perceptionBonus = wisMod;
 
+  const expList = [
+    ...(character.expertiseSkills || []),
+    ...((character.classDecisions?.expertise as string[]) || []),
+    ...((character.classDecisions?.rangerDeftExplorerSkill as string[]) || []),
+    ...((character.classDecisions?.rangerExpertise_9 as string[]) || []),
+  ].map((e) => e.toLowerCase().trim());
+
   for (const sk of SKILLS_CONFIG) {
     const isProf = sk.aliases.some((alias) => charSkills.includes(alias.toLowerCase()));
-    // Check if expertise is noted in skills or notes
-    const hasExpertise = (character.notes || '').toLowerCase().includes(`pericia (doble competencia x2) en:\n${sk.aliases[0]}`);
+    const hasExpertise =
+      expList.some((e) => sk.aliases.some((al) => al.toLowerCase() === e)) ||
+      (character.notes || '').toLowerCase().includes(`pericia (doble competencia x2) en:\n${sk.aliases[0]}`) ||
+      (character.notes || '').toLowerCase().includes(`pericia: ${sk.aliases[0].toLowerCase()}`);
     const skillBonus = mods[sk.stat] + (hasExpertise ? 2 * profBonus : isProf ? profBonus : 0);
 
     setField(sk.fieldCheck, isProf);
@@ -563,6 +572,13 @@ export async function exportCharacterToOfficialPdf(
     }
   }
 
+  if (character.weaponMasteries && character.weaponMasteries.length > 0) {
+    featuresText += `Maestrías con Armas (${character.edition || '5.5e'}): ${character.weaponMasteries.join(', ')}\n\n`;
+  }
+  if (character.exhaustion && character.exhaustion > 0) {
+    featuresText += `Agotamiento Actual: Nivel ${character.exhaustion}\n\n`;
+  }
+
   // Set Page 1 Features and Traits
   if (featuresText.trim()) {
     setField('Features and Traits', featuresText.trim());
@@ -572,10 +588,11 @@ export async function exportCharacterToOfficialPdf(
   }
 
   // Set Page 1 Proficiencies and Languages
+  const langsText = (character.languages && character.languages.length > 0) ? `\nIdiomas: ${character.languages.join(', ')}` : '';
   if (profLangText.trim()) {
-    setField('ProficienciesLang', profLangText.trim());
+    setField('ProficienciesLang', `${profLangText.trim()}${langsText}`);
   } else {
-    setField('ProficienciesLang', `Competencias de salvación: ${savesArr.join(', ') || 'Estándar'}\nHabilidades: ${(character.skills || []).join(', ')}`);
+    setField('ProficienciesLang', `Competencias de salvación: ${savesArr.join(', ') || 'Estándar'}\nHabilidades: ${(character.skills || []).join(', ')}${langsText}`);
   }
 
   // Set Equipment

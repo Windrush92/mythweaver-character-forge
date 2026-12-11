@@ -1,5 +1,6 @@
 import { CharacterAttack } from '../types';
 import { DND_2024_FEATS, Feat2024 } from './dnd2024/featsData2024';
+import { OFFICIAL_SPELLS_COMPENDIUM } from './spellsData';
 
 export interface SkillDefinition {
   name: string;
@@ -605,6 +606,7 @@ export interface OfficialFeat {
     stats?: ('str' | 'dex' | 'con' | 'int' | 'wis' | 'cha')[];
     amount: number;
     flexible?: boolean;
+    maxCap?: number;
   };
   benefits: string[];
   subChoice?: FeatSubChoiceConfig;
@@ -1941,11 +1943,62 @@ const buildSubChoiceFor2024Feat = (f: Feat2024): FeatSubChoiceConfig | undefined
       options: ALL_5E_SKILLS.map((s) => ({ id: s.name, name: s.name, desc: s.description })),
     };
   }
+  if (f.subChoiceType === 'fey-touched') {
+    const feyLvl1 = OFFICIAL_SPELLS_COMPENDIUM.filter(
+      (s) =>
+        s.level === 1 &&
+        (s.school.toLowerCase().includes('adivin') || s.school.toLowerCase().includes('encant'))
+    ).map((s) => ({
+      id: s.name,
+      name: `${s.name} (${s.school})`,
+      desc: s.description,
+    }));
+    return {
+      title: 'Conjuro de Nivel 1 de Tocado por las Hadas',
+      description: 'Además de Paso Brumoso (Misty Step), aprendes 1 conjuro de Nivel 1 de Adivinación o Encantamiento.',
+      maxSelections: 1,
+      options: feyLvl1,
+    };
+  }
+  if (f.subChoiceType === 'shadow-touched') {
+    const shadowLvl1 = OFFICIAL_SPELLS_COMPENDIUM.filter(
+      (s) =>
+        s.level === 1 &&
+        (s.school.toLowerCase().includes('ilus') || s.school.toLowerCase().includes('nigrom'))
+    ).map((s) => ({
+      id: s.name,
+      name: `${s.name} (${s.school})`,
+      desc: s.description,
+    }));
+    return {
+      title: 'Conjuro de Nivel 1 de Tocado por las Sombras',
+      description: 'Además de Invisibilidad, aprendes 1 conjuro de Nivel 1 de Ilusión o Nigromancia.',
+      maxSelections: 1,
+      options: shadowLvl1,
+    };
+  }
+  if (f.subChoiceType === 'ritual-caster') {
+    const ritualLvl1 = OFFICIAL_SPELLS_COMPENDIUM.filter(
+      (s) => s.level === 1 && s.ritual
+    ).map((s) => ({
+      id: s.name,
+      name: `${s.name} (${s.school})`,
+      desc: s.description,
+    }));
+    return {
+      title: 'Rituales de Lanzador de Rituales (Nivel 1)',
+      description: 'Elige conjuros de Nivel 1 con etiqueta Ritual (cantidad igual a tu Bono de Competencia).',
+      maxSelections: 6,
+      options: ritualLvl1,
+    };
+  }
   return undefined;
 };
 
 const classify2024FeatCategory = (f: Feat2024): OfficialFeat['category'] => {
+  if (f.category.includes('Origen')) return 'Origen (Nivel 1)';
   if (f.category.includes('Estilo')) return 'Combate';
+  if (f.category.includes('Bendici') || f.category.includes('Épica')) return 'Bendición Épica';
   const low = `${f.name} ${f.nameEn}`.toLowerCase();
   if (
     low.includes('magi') ||
@@ -1961,7 +2014,6 @@ const classify2024FeatCategory = (f: Feat2024): OfficialFeat['category'] => {
   ) {
     return 'Magia';
   }
-  if (f.category.includes('Origen')) return 'Utilidad';
   return 'General';
 };
 
@@ -1990,6 +2042,7 @@ export const feat2024ToOfficialFeat = (f: Feat2024): OfficialFeat => ({
         stats: f.abilityBonus.stats,
         amount: f.abilityBonus.amount,
         flexible: f.abilityBonus.stats.length > 1,
+        maxCap: f.abilityBonus.maxCap,
       }
     : undefined,
   benefits: f.benefits.map((b) => (b.desc ? `${b.name}: ${b.desc}` : b.name)),

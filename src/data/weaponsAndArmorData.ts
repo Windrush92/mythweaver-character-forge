@@ -45,7 +45,7 @@ export const ALL_5E_WEAPONS: WeaponDef[] = [
     properties: ['Versátil (1d8)'],
     range: 'Cuerpo a cuerpo (5 pies)',
     weight: '4 lb',
-    cost: '2 pc',
+    cost: '2 pp',
     description: 'Vara de madera endurecida pulida, ideal para monjes, magos y aventureros prácticos.',
   },
   {
@@ -360,9 +360,9 @@ export const ALL_5E_WEAPONS: WeaponDef[] = [
     name: 'Lanza de Caballería (Lance)',
     nameEn: 'Lance',
     category: 'martial-melee',
-    damageDice: '1d12',
+    damageDice: '1d10',
     damageType: 'Perforante',
-    properties: ['Alcance (10 pies)', 'Especial (Desventaja a 5 pies; a dos manos salvo a caballo)'],
+    properties: ['Pesada', 'Alcance (10 pies)', 'A dos manos (salvo a caballo)'],
     range: 'Cuerpo a cuerpo (Alcance 10 pies)',
     weight: '6 lb',
     cost: '10 po',
@@ -403,7 +403,7 @@ export const ALL_5E_WEAPONS: WeaponDef[] = [
     damageType: 'Contundente',
     properties: ['Versátil (1d10)'],
     range: 'Cuerpo a cuerpo (5 pies)',
-    weight: '2 lb',
+    weight: '5 lb',
     cost: '15 po',
     description: 'Martillo marcial con cabeza de impacto y púa perforante posterior, eficaz contra cualquier armadura.',
   },
@@ -440,7 +440,7 @@ export const ALL_5E_WEAPONS: WeaponDef[] = [
     category: 'martial-melee',
     damageDice: '1d8',
     damageType: 'Perforante',
-    properties: [],
+    properties: ['Versátil (1d10)'],
     range: 'Cuerpo a cuerpo (5 pies)',
     weight: '2 lb',
     cost: '5 po',
@@ -451,9 +451,9 @@ export const ALL_5E_WEAPONS: WeaponDef[] = [
     name: 'Tridente (Trident)',
     nameEn: 'Trident',
     category: 'martial-melee',
-    damageDice: '1d6',
+    damageDice: '1d8',
     damageType: 'Perforante',
-    properties: ['Arrojadiza (20/60 pies)', 'Versátil (1d8)'],
+    properties: ['Arrojadiza (20/60 pies)', 'Versátil (1d10)'],
     range: 'Cuerpo a cuerpo o 20/60 pies',
     weight: '4 lb',
     cost: '5 po',
@@ -910,7 +910,8 @@ export const ALL_5E_ARMORS: ArmorDef[] = [
 // Helper: Find Weapon by name or partial string
 export function findWeaponByName(query: string): WeaponDef | undefined {
   if (!query) return undefined;
-  const q = query.toLowerCase().trim();
+  const rawQ = query.toLowerCase().trim();
+  const q = rawQ === 'mangual' ? 'mayal' : rawQ.replace(/\bmangual\b/g, 'mayal');
   return (
     ALL_5E_WEAPONS.find(
       (w) =>
@@ -1096,18 +1097,34 @@ export function calculateEquippedAc(params: {
   raceId?: string;
   fightingStyle?: string;
   hasDualWielderFeat?: boolean;
+  edition?: '5e' | '5.5e';
+  level?: number;
 }): number {
-  const { equippedItems, stats, characterClass = '', subclass = '', raceId = '', fightingStyle = '', hasDualWielderFeat = false } = params;
+  const {
+    equippedItems,
+    stats,
+    characterClass = '',
+    subclass = '',
+    raceId = '',
+    fightingStyle = '',
+    hasDualWielderFeat = false,
+    edition = '5e',
+    level = 1,
+  } = params;
   const dexMod = Math.floor((stats.dex - 10) / 2);
   const conMod = Math.floor((stats.con - 10) / 2);
   const wisMod = Math.floor((stats.wis - 10) / 2);
+  const chaMod = Math.floor((stats.cha - 10) / 2);
 
-  const dualWielderBonus = hasDualWielderFeat ? 1 : 0;
-  const defenseBonus = fightingStyle.toLowerCase() === 'defensa' ? 1 : 0;
+  // Dual Wielder +1 AC solo existe en 5e (eliminado en 5.5e PHB 2024)
+  const dualWielderBonus = edition !== '5.5e' && hasDualWielderFeat ? 1 : 0;
+  // Estilo Defensa (+1 CA) exige llevar armadura puesta
+  const fsLow = fightingStyle.toLowerCase();
+  const hasDefenseStyle = fsLow.includes('defensa') || fsLow.includes('defense');
 
   // Natural armor races
-  if (raceId.toLowerCase() === 'tortle') return 17 + dualWielderBonus + defenseBonus;
-  if (raceId.toLowerCase() === 'loxodon') return 12 + conMod + dualWielderBonus + defenseBonus;
+  if (raceId.toLowerCase() === 'tortle') return 17 + dualWielderBonus;
+  if (raceId.toLowerCase() === 'loxodon') return 12 + conMod + dualWielderBonus;
 
   // Look for equipped armor and shield
   let equippedArmor: ArmorDef | null = null;
@@ -1157,47 +1174,61 @@ export function calculateEquippedAc(params: {
   });
 
   const shieldAc = hasShield ? (equippedShieldAc > 0 ? equippedShieldAc : 2) : 0;
+  const armorDefenseBonus = equippedArmor && hasDefenseStyle ? 1 : 0;
 
   // If armor is equipped:
   if (equippedArmor) {
     const armor = equippedArmor as ArmorDef;
     if (armor.category === 'heavy') {
-      return armor.baseAc + shieldAc + dualWielderBonus + defenseBonus + bonusAcFromMagic;
+      return armor.baseAc + shieldAc + dualWielderBonus + armorDefenseBonus + bonusAcFromMagic;
     }
     if (armor.category === 'medium') {
-      return armor.baseAc + Math.min(2, Math.max(0, dexMod)) + shieldAc + dualWielderBonus + defenseBonus + bonusAcFromMagic;
+      return armor.baseAc + Math.min(2, Math.max(0, dexMod)) + shieldAc + dualWielderBonus + armorDefenseBonus + bonusAcFromMagic;
     }
     if (armor.category === 'light') {
-      return armor.baseAc + Math.max(0, dexMod) + shieldAc + dualWielderBonus + defenseBonus + bonusAcFromMagic;
+      return armor.baseAc + Math.max(0, dexMod) + shieldAc + dualWielderBonus + armorDefenseBonus + bonusAcFromMagic;
     }
   }
 
   // Unarmored Defense by class
   const cName = characterClass.toLowerCase();
-  if (cName.includes('barb') || cName.includes('bárbaro')) {
-    return 10 + dexMod + conMod + shieldAc + dualWielderBonus + defenseBonus + bonusAcFromMagic;
+  const subName = (subclass || '').toLowerCase();
+  if (cName.includes('barb') || cName.includes('bárbaro') || cName.includes('barbaro')) {
+    return 10 + dexMod + conMod + shieldAc + dualWielderBonus + bonusAcFromMagic;
   }
   if (cName.includes('monk') || cName.includes('monje')) {
-    // Monks only get unarmored defense if NOT wearing shield (PHB p.78)
+    // Monks only get unarmored defense if NOT wearing shield
     if (hasShield) {
-      return 10 + dexMod + shieldAc + dualWielderBonus + defenseBonus + bonusAcFromMagic;
+      return 10 + dexMod + shieldAc + dualWielderBonus + bonusAcFromMagic;
     }
     return 10 + dexMod + wisMod + dualWielderBonus + bonusAcFromMagic;
   }
   if (cName.includes('pugilist') || cName.includes('boxer')) {
-    return 13 + conMod + shieldAc + dualWielderBonus + defenseBonus + bonusAcFromMagic;
+    return 13 + conMod + shieldAc + dualWielderBonus + bonusAcFromMagic;
   }
 
-  // Linaje Dracónico (Draconic Bloodline - Resiliencia Dracónica: CA 13 + Des sin armadura)
+  // Bardo Colegio de la Danza (PHB 2024 Nv 3+: 10 + DES + CAR sin armadura ni escudo)
+  const isBard = cName.includes('bardo') || cName.includes('bard');
+  const isDanceBard = subName.includes('danza') || subName.includes('dance');
+  if (isBard && isDanceBard && edition === '5.5e' && level >= 3 && !hasShield) {
+    return Math.max(10 + dexMod, 10 + dexMod + chaMod) + bonusAcFromMagic;
+  }
+
+  // Hechicero Dracónico: 5.5e (Nv 3+) = 10 + DES + CAR; 5e (Nv 1+) = 13 + DES
   const isSorcerer = cName.includes('hechicero') || cName.includes('sorcerer');
-  const subName = (subclass || '').toLowerCase();
   const isDraconic = subName.includes('drac') || subName.includes('dragón') || subName.includes('dragon');
   if (isSorcerer && isDraconic) {
-    return 13 + dexMod + shieldAc + dualWielderBonus + defenseBonus + bonusAcFromMagic;
+    if (edition === '5.5e') {
+      if (level >= 3) {
+        return Math.max(10 + dexMod, 10 + dexMod + chaMod) + shieldAc + bonusAcFromMagic;
+      }
+    } else {
+      return 13 + dexMod + shieldAc + dualWielderBonus + bonusAcFromMagic;
+    }
   }
 
   // Standard unarmored
-  return 10 + dexMod + shieldAc + dualWielderBonus + defenseBonus + bonusAcFromMagic;
+  return 10 + dexMod + shieldAc + dualWielderBonus + bonusAcFromMagic;
 }
 
 // Helper: Determine if an item is an equipable piece of gear (weapon, armor, shield, wearable magic item)

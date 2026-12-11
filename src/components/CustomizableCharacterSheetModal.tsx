@@ -35,6 +35,7 @@ import {
   DND_2024_AS_OFFICIAL_FEATS,
 } from '../data/characterCreatorData';
 import { DND_2024_BACKGROUNDS } from '../data/dnd2024/backgroundsData2024';
+import { DND_2024_SPECIES } from '../data/dnd2024/speciesData2024';
 import {
   getWarlockInvocationCount2024,
   getEldritchInvocationsForEdition,
@@ -86,6 +87,11 @@ import {
   getMonkMartialArtsDie,
   getBarbarianMaxRages,
   getBarbarianRageDamageBonus,
+  getClericChannelDivinityUses,
+  getDruidWildShapeMaxUses,
+  getDruidWildShapeLimits,
+  getSoulknifePsionicDie,
+  calculateMulticlassSpellSlots,
   recalculateAllCharacterDerivedStats,
 } from '../data/characterRulesEngine';
 import {
@@ -573,7 +579,11 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
     if (charData.spellSlots && Object.keys(charData.spellSlots).length > 0) {
       return charData.spellSlots;
     }
+    if (charData.multiclass && charData.multiclass.length > 1) {
+      return calculateMulticlassSpellSlots(charData.multiclass, charData.edition || '5e').slots;
+    }
     const className = charData.class.toLowerCase();
+    const subName = (charData.subclass || '').toLowerCase();
     let calculated: Partial<CharacterSpellSlots> = {};
     if (
       className.includes('mago') ||
@@ -589,7 +599,9 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
     } else if (
       className.includes('palad') ||
       className.includes('explorador') ||
-      className.includes('ranger')
+      className.includes('ranger') ||
+      className.includes('artifice') ||
+      className.includes('artífice')
     ) {
       const halfTable = getHalfCasterSlotsTable(charData.edition || '5e');
       const row = halfTable[charData.level] || {};
@@ -601,11 +613,24 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       calculated = {
         [`lvl${pact.slotLevel}`]: { max: pact.count, used: 0 },
       };
+    } else if (
+      (charData.level || 1) >= 3 &&
+      (subName.includes('sobrenatural') || subName.includes('arcano') || subName.includes('eldritch') || subName.includes('trickster'))
+    ) {
+      const thirdLv = Math.ceil((charData.level || 3) / 3);
+      const row = FULL_CASTER_SLOTS_TABLE[thirdLv] || {};
+      calculated = Object.fromEntries(
+        Object.entries(row).map(([k, max]) => [k, { max, used: 0 }])
+      );
     }
     return calculated;
-  }, [charData.spellSlots, charData.class, charData.level]);
+  }, [charData.spellSlots, charData.multiclass, charData.class, charData.subclass, charData.level, charData.edition]);
 
   const [spellSlots, setSpellSlots] = useState<Partial<CharacterSpellSlots>>(initialSpellSlots);
+
+  useEffect(() => {
+    setSpellSlots(initialSpellSlots);
+  }, [initialSpellSlots]);
 
   const toggleSpellSlotUse = (levelKey: keyof CharacterSpellSlots, slotIndex: number) => {
     setSpellSlots((prev) => {
@@ -672,12 +697,35 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       setDeathSaves({ successes: 0, failures: 0 });
     }
 
-    // Class resources handling (long restores all, short restores short-reset items)
+    // Class resources handling (long restores all, short respects recoverAmount e.g. +1 in 5.5e)
     const updatedRes = effectiveClassResources.map((r) => {
-      if (result.restType === 'long' || r.resetOn === 'short') {
+      if (result.restType === 'long') {
         return { ...r, current: r.max };
       }
+      if (r.resetOn === 'short') {
+        const rec = typeof r.recoverAmount === 'number' && r.recoverAmount > 0 ? r.recoverAmount : r.max;
+        return { ...r, current: Math.min(r.max, (r.current ?? 0) + rec) };
+      }
       return r;
+    });
+
+    const nextExhaustion =
+      result.restType === 'long'
+        ? Math.max(0, (charData.exhaustion || 0) - 1)
+        : (charData.exhaustion || 0);
+
+    const speedAfterRest = calculateCharacterSpeed({
+      baseSpeed: charData.speed,
+      characterClass: charData.class,
+      subclass: charData.subclass,
+      level: charData.level,
+      equippedItems,
+      notes: charData.notes,
+      raceName: charData.race,
+      strength: charData.stats.str,
+      edition: charData.edition || '5e',
+      exhaustion: nextExhaustion,
+      feats: charData.feats,
     });
 
     const updatedChar: Character = {
@@ -685,6 +733,8 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       currentHp: result.newHp,
       tempHp: result.restType === 'long' ? 0 : charData.tempHp,
       usedHitDice: result.newUsedHitDice,
+      exhaustion: nextExhaustion,
+      speed: speedAfterRest.speedStr,
       spellSlots: nextSpellSlots,
       classResources: updatedRes,
     };
@@ -840,12 +890,43 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
     }, 550);
   };
 
+  const [innateSorceryActive, setInnateSorceryActive] = useState(false);
+
   const rollD20 = (
     title: string,
     bonus: number,
     mode: 'normal' | 'advantage' | 'disadvantage' = 'normal',
     extraFormula?: string
-  ) => rollDie(title, bonus, 'd20', mode, extraFormula);
+  ) => {
+    const exh = charData.edition === '5.5e' ? (charData.exhaustion || 0) : 0;
+    const exhPenalty = exh > 0 ? -2 * exh : 0;
+    const finalTitle = exh > 0 ? `${title} [Agotamiento Nv.${exh}: ${exhPenalty}]` : title;
+    return rollDie(finalTitle, bonus + exhPenalty, 'd20', mode, extraFormula);
+  };
+
+  const handleSetExhaustion = (nextLevel: number) => {
+    const clamped = Math.max(0, Math.min(6, nextLevel));
+    const speedRes = calculateCharacterSpeed({
+      baseSpeed: charData.speed,
+      characterClass: charData.class,
+      subclass: charData.subclass,
+      level: charData.level,
+      equippedItems,
+      notes: charData.notes,
+      raceName: charData.race,
+      strength: charData.stats.str,
+      edition: charData.edition || '5e',
+      exhaustion: clamped,
+      feats: charData.feats,
+    });
+    const updatedChar: Character = {
+      ...charData,
+      exhaustion: clamped,
+      speed: speedRes.speedStr,
+    };
+    setCharData(updatedChar);
+    onUpdateCharacter(updatedChar);
+  };
 
   // Rules Inspector Modal & Category
   const [rulesInspectorOpen, setRulesInspectorOpen] = useState(false);
@@ -1163,12 +1244,13 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       ...(charData.classDecisions || {}),
       invocations: draftInvocations,
     };
-    const hasTome = draftInvocations.includes('Pacto del Tomo');
-    const hasChain = draftInvocations.includes('Pacto de la Cadena');
-    const hasAgonizing = draftInvocations.includes('Explosión Agonizante');
-    const hasSpear = draftInvocations.includes('Lanza Sobrenatural');
-    const hasRepelling = draftInvocations.includes('Explosión Repulsiva');
-    const hasLessons = draftInvocations.includes('Lecciones de los Primeros');
+    const invHas = (needle: string) => draftInvocations.some((x) => x.toLowerCase().includes(needle));
+    const hasTome = invHas('pacto del tomo');
+    const hasChain = invHas('pacto de la cadena');
+    const hasAgonizing = invHas('agoniz');
+    const hasSpear = invHas('lanza sobrenatural') || invHas('eldritch spear');
+    const hasRepelling = invHas('repulsiv') || invHas('repelling');
+    const hasLessons = invHas('lecciones de los primeros') || invHas('lessons');
 
     if (hasTome) {
       updatedDecisions['pactTomeCantrips'] = draftTomeCantrips;
@@ -1416,11 +1498,17 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       equippedItems,
       stats: charData.stats,
       characterClass: charData.class,
+      subclass: charData.subclass,
       raceId: charData.race,
-      fightingStyle: charData.notes?.match(/Estilo de Combate:\s*([^\n]+)/i)?.[1] || '',
-      hasDualWielderFeat: charData.notes?.toLowerCase().includes('combatiente con dos armas') || false,
+      fightingStyle: charData.fightingStyle || charData.notes?.match(/Estilo de Combate:\s*([^\n]+)/i)?.[1] || '',
+      hasDualWielderFeat:
+        (charData.feats || []).some((f) => f.id === 'combatiente-dos-armas' || f.id === 'feat-2024-dual-wielder') ||
+        charData.notes?.toLowerCase().includes('combatiente con dos armas') ||
+        false,
+      edition: sheetEdition,
+      level: charData.level,
     });
-  }, [equippedItems, charData.stats, charData.class, charData.race, charData.notes]);
+  }, [equippedItems, charData.stats, charData.class, charData.subclass, charData.race, charData.fightingStyle, charData.feats, charData.notes, sheetEdition, charData.level]);
 
   const equippedArmor = useMemo(() => {
     for (const it of equippedItems) {
@@ -1442,28 +1530,32 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
     return calculateCharacterSpeed({
       baseSpeed: charData.speed,
       characterClass: charData.class,
+      subclass: charData.subclass,
       level: charData.level,
       equippedItems,
       notes: charData.notes,
       raceName: charData.race,
       strength: charData.stats.str,
+      edition: sheetEdition,
+      exhaustion: charData.exhaustion,
+      feats: charData.feats,
     });
-  }, [charData.speed, charData.class, charData.level, equippedItems, charData.notes, charData.race, charData.stats.str]);
+  }, [charData.speed, charData.class, charData.subclass, charData.level, equippedItems, charData.notes, charData.race, charData.stats.str, sheetEdition, charData.exhaustion, charData.feats]);
 
   // Extra Attack Detection
   const extraAttackInfo = useMemo(() => {
     if (charData.multiclass && charData.multiclass.length > 1) {
       let best = { hasExtraAttack: false, attacksCount: 1, label: '' };
       for (const mc of charData.multiclass) {
-        const info = getExtraAttackInfo(mc.className, mc.level, mc.subclass);
+        const info = getExtraAttackInfo(mc.className, mc.level, mc.subclass, charData.classDecisions);
         if (info.hasExtraAttack && info.attacksCount > (best.attacksCount || 1)) {
           best = info;
         }
       }
       return best;
     }
-    return getExtraAttackInfo(charData.class, charData.level, charData.subclass);
-  }, [charData.multiclass, charData.class, charData.level, charData.subclass]);
+    return getExtraAttackInfo(charData.class, charData.level, charData.subclass, charData.classDecisions);
+  }, [charData.multiclass, charData.class, charData.level, charData.subclass, charData.classDecisions]);
 
   // Class Resources (Furia, Ki, Concentración, Segundo Aliento, etc.)
   const effectiveClassResources = useMemo(() => {
@@ -1662,19 +1754,29 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       equippedItems: nextEquipped,
       stats: charData.stats,
       characterClass: charData.class,
+      subclass: charData.subclass,
       raceId: charData.race,
-      fightingStyle: charData.notes?.match(/Estilo de Combate:\s*([^\n]+)/i)?.[1] || '',
-      hasDualWielderFeat: charData.notes?.toLowerCase().includes('combatiente con dos armas') || false,
+      fightingStyle: charData.fightingStyle || charData.notes?.match(/Estilo de Combate:\s*([^\n]+)/i)?.[1] || '',
+      hasDualWielderFeat:
+        (charData.feats || []).some((f) => f.id === 'combatiente-dos-armas' || f.id === 'feat-2024-dual-wielder') ||
+        charData.notes?.toLowerCase().includes('combatiente con dos armas') ||
+        false,
+      edition: sheetEdition,
+      level: charData.level,
     });
 
     const nextSpeed = calculateCharacterSpeed({
       baseSpeed: charData.speed,
       characterClass: charData.class,
+      subclass: charData.subclass,
       level: charData.level,
       equippedItems: nextEquipped,
       notes: charData.notes,
       raceName: charData.race,
       strength: charData.stats.str,
+      edition: sheetEdition,
+      exhaustion: charData.exhaustion,
+      feats: charData.feats,
     });
 
     const updatedChar: Character = {
@@ -1731,18 +1833,28 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
         equippedItems: nextEquipped,
         stats: charData.stats,
         characterClass: charData.class,
+        subclass: charData.subclass,
         raceId: charData.race,
-        fightingStyle: charData.notes?.match(/Estilo de Combate:\s*([^\n]+)/i)?.[1] || '',
-        hasDualWielderFeat: charData.notes?.toLowerCase().includes('combatiente con dos armas') || false,
+        fightingStyle: charData.fightingStyle || charData.notes?.match(/Estilo de Combate:\s*([^\n]+)/i)?.[1] || '',
+        hasDualWielderFeat:
+          (charData.feats || []).some((f) => f.id === 'combatiente-dos-armas' || f.id === 'feat-2024-dual-wielder') ||
+          charData.notes?.toLowerCase().includes('combatiente con dos armas') ||
+          false,
+        edition: sheetEdition,
+        level: charData.level,
       });
       nextSpeed = calculateCharacterSpeed({
         baseSpeed: charData.speed,
         characterClass: charData.class,
+        subclass: charData.subclass,
         level: charData.level,
         equippedItems: nextEquipped,
         notes: charData.notes,
         raceName: charData.race,
         strength: charData.stats.str,
+        edition: sheetEdition,
+        exhaustion: charData.exhaustion,
+        feats: charData.feats,
       }).speedStr;
     }
 
@@ -1795,19 +1907,29 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       equippedItems: updatedEquipped,
       stats: charData.stats,
       characterClass: charData.class,
+      subclass: charData.subclass,
       raceId: charData.race,
-      fightingStyle: charData.notes?.match(/Estilo de Combate:\s*([^\n]+)/i)?.[1] || '',
-      hasDualWielderFeat: charData.notes?.toLowerCase().includes('combatiente con dos armas') || false,
+      fightingStyle: charData.fightingStyle || charData.notes?.match(/Estilo de Combate:\s*([^\n]+)/i)?.[1] || '',
+      hasDualWielderFeat:
+        (charData.feats || []).some((f) => f.id === 'combatiente-dos-armas' || f.id === 'feat-2024-dual-wielder') ||
+        charData.notes?.toLowerCase().includes('combatiente con dos armas') ||
+        false,
+      edition: sheetEdition,
+      level: charData.level,
     });
 
     const nextSpeed = calculateCharacterSpeed({
       baseSpeed: charData.speed,
       characterClass: charData.class,
+      subclass: charData.subclass,
       level: charData.level,
       equippedItems: updatedEquipped,
       notes: charData.notes,
       raceName: charData.race,
       strength: charData.stats.str,
+      edition: sheetEdition,
+      exhaustion: charData.exhaustion,
+      feats: charData.feats,
     });
 
     const updatedChar: Character = {
@@ -1863,6 +1985,32 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
   }, [charData.class, sheetEdition]);
 
   const raceObj = useMemo(() => {
+    if (sheetEdition === '5.5e') {
+      const sp2024 = DND_2024_SPECIES.find(
+        (s) =>
+          s.name.toLowerCase() === charData.race.toLowerCase() ||
+          s.nameEn.toLowerCase() === charData.race.toLowerCase() ||
+          s.id === charData.race.toLowerCase()
+      );
+      if (sp2024) {
+        const linId = String((charData.creatorState as any)?.speciesLineage2024 || '').toLowerCase();
+        const lin = sp2024.lineages?.find(
+          (l) => l.id.toLowerCase() === linId || l.name.toLowerCase() === (charData.subrace || '').toLowerCase()
+        );
+        return {
+          id: sp2024.id,
+          name: sp2024.name,
+          nameEn: sp2024.nameEn,
+          speed: lin?.speedOverride || sp2024.speed,
+          darkvision: lin?.darkvisionOverride ?? sp2024.darkvision ?? 0,
+          languages: ['Común'],
+          traits: [
+            ...(sp2024.traits || []).map((t) => ({ name: t.name, desc: t.desc, nameEn: t.nameEn, descEn: t.descEn })),
+            ...(lin ? [{ name: `Linaje: ${lin.name}`, desc: lin.summary, nameEn: `Lineage: ${lin.nameEn}`, descEn: lin.summaryEn }] : []),
+          ],
+        } as unknown as (typeof WIKIDOT_RACES)[number];
+      }
+    }
     return (
       WIKIDOT_RACES.find(
         (r) =>
@@ -1870,15 +2018,33 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
           r.id === charData.race.toLowerCase()
       ) || WIKIDOT_RACES[0]
     );
-  }, [charData.race]);
+  }, [charData.race, charData.subrace, charData.creatorState, sheetEdition]);
 
   const backgroundObj = useMemo(() => {
+    const bgLow = (charData.background || '').toLowerCase().trim();
+    if (sheetEdition === '5.5e') {
+      const bg24 = DND_2024_BACKGROUNDS.find(
+        (b) =>
+          b.id.toLowerCase() === bgLow ||
+          b.name.toLowerCase() === bgLow ||
+          b.nameEn.toLowerCase() === bgLow
+      );
+      if (bg24) {
+        return {
+          ...bg24,
+          featureName: bg24.featureName || `Dote de Origen: ${bg24.feat}`,
+          featureNameEn: bg24.featureNameEn || `Origin Feat: ${bg24.featEn}`,
+          featureDescription: bg24.featureDescription || bg24.description,
+          featureDescriptionEn: bg24.featureDescriptionEn || bg24.descriptionEn,
+        } as unknown as (typeof WIKIDOT_BACKGROUNDS)[number];
+      }
+    }
     return WIKIDOT_BACKGROUNDS.find(
       (b) =>
-        b.name.toLowerCase().includes(charData.background?.toLowerCase() || '') ||
-        b.id === charData.background?.toLowerCase()
+        b.name.toLowerCase().includes(bgLow) ||
+        b.id === bgLow
     );
-  }, [charData.background]);
+  }, [charData.background, sheetEdition]);
 
   // Class features unlocked at current level
   const unlockedClassFeatures = useMemo(() => {
@@ -1941,9 +2107,11 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
     });
 
     const cs = (charData.creatorState || {}) as Record<string, any>;
-    if (cs.humanVersatileFeatId) {
-      const def = findFeatDef(cs.humanVersatileFeatId);
+    const versatileFeatKey = cs.humanVersatileFeat2024 || cs.humanVersatileFeatId;
+    if (versatileFeatKey) {
+      const def = findFeatDef(versatileFeatKey);
       if (def) {
+        const hvSub = cs.originFeatChoices?.['human-versatile'];
         addFeatEntry({
           id: def.id,
           name: def.name,
@@ -1952,6 +2120,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
           category: def.category,
           description: def.description,
           benefits: def.benefits,
+          subChoices: hvSub,
           isOrigin: true,
         });
       }
@@ -2034,12 +2203,13 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
   }, [charData.spellcastingAbility, classObj, charData.stats]);
 
   const calculatedSpellDc = useMemo(() => {
-    return charData.spellSaveDc || 8 + profBonus + getMod(charData.stats[spellAbility]);
-  }, [charData.spellSaveDc, profBonus, charData.stats, spellAbility]);
+    const innateBonus = sheetEdition === '5.5e' && innateSorceryActive ? 1 : 0;
+    return 8 + profBonus + getMod(charData.stats[spellAbility]) + innateBonus;
+  }, [profBonus, charData.stats, spellAbility, sheetEdition, innateSorceryActive]);
 
   const calculatedSpellAttack = useMemo(() => {
-    return charData.spellAttackBonus || profBonus + getMod(charData.stats[spellAbility]);
-  }, [charData.spellAttackBonus, profBonus, charData.stats, spellAbility]);
+    return profBonus + getMod(charData.stats[spellAbility]);
+  }, [profBonus, charData.stats, spellAbility]);
 
   // Filtered spells (edition-aware normalization for 5e / 5.5e)
   const filteredSpellsList = useMemo(() => {
@@ -2687,6 +2857,56 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
               </div>
             </div>
 
+            {/* Exhaustion Tracker (Agotamiento 0-6) */}
+            <div className="bg-[#f5ede0]/90 rounded-xl p-2.5 px-3 border border-[#b89b6a] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="font-fantasy font-bold text-[#4a361c] uppercase">
+                  {isSpanish ? 'Agotamiento' : 'Exhaustion'}
+                </span>
+                {sheetEdition === '5.5e' && (charData.exhaustion || 0) > 0 && (
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300">
+                    -{2 * (charData.exhaustion || 0)} D20 • -{5 * (charData.exhaustion || 0)} {isSpanish ? 'pies Vel.' : 'ft Speed'}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleSetExhaustion((charData.exhaustion || 0) - 1)}
+                  disabled={(charData.exhaustion || 0) <= 0}
+                  className="w-6 h-6 rounded border border-[#b89b6a] bg-white hover:bg-[#ebdcc4] font-bold text-[#4a361c] disabled:opacity-40 cursor-pointer"
+                >
+                  −
+                </button>
+                {[0, 1, 2, 3, 4, 5, 6].map((lvl) => (
+                  <button
+                    key={`exh-${lvl}`}
+                    type="button"
+                    onClick={() => handleSetExhaustion(lvl)}
+                    className={`w-5 h-6 rounded text-[10px] font-mono font-bold border transition cursor-pointer ${
+                      (charData.exhaustion || 0) === lvl
+                        ? lvl === 0
+                          ? 'bg-[#2c6e49] text-white border-[#1b4332]'
+                          : 'bg-[#9b2226] text-white border-[#780000]'
+                        : (charData.exhaustion || 0) > lvl && lvl > 0
+                        ? 'bg-rose-200 text-rose-900 border-rose-300'
+                        : 'bg-white/80 text-[#6b5844] border-[#cfbeaa] hover:bg-[#ebdcc4]'
+                    }`}
+                  >
+                    {lvl}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => handleSetExhaustion((charData.exhaustion || 0) + 1)}
+                  disabled={(charData.exhaustion || 0) >= 6}
+                  className="w-6 h-6 rounded border border-[#b89b6a] bg-white hover:bg-[#ebdcc4] font-bold text-[#4a361c] disabled:opacity-40 cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
             {/* Interactive Class Resources (Recursos de Clase: Furia, Presagio, Recuperación Arcana, Ki, etc.) */}
             {effectiveClassResources.length > 0 && (
               <div className="bg-[#f5ede0]/90 rounded-xl p-3.5 border border-[#b89b6a] space-y-3">
@@ -3066,8 +3286,12 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                 );
                 const hasExpertise =
                   isProficient &&
-                  charData.notes &&
-                  (charData.notes.includes(`Pericia: ${sk.name}`) || charData.notes.includes(`Expertise: ${displayName}`));
+                  ((charData.expertiseSkills || []).some((e) => e.toLowerCase() === sk.name.toLowerCase()) ||
+                    (Array.isArray(charData.classDecisions?.expertise) && charData.classDecisions.expertise.some((e: string) => e.toLowerCase() === sk.name.toLowerCase())) ||
+                    (Array.isArray(charData.classDecisions?.rangerDeftExplorerSkill) && charData.classDecisions.rangerDeftExplorerSkill.some((e: string) => e.toLowerCase() === sk.name.toLowerCase())) ||
+                    (Array.isArray(charData.classDecisions?.rangerExpertise_9) && charData.classDecisions.rangerExpertise_9.some((e: string) => e.toLowerCase() === sk.name.toLowerCase())) ||
+                    (charData.notes &&
+                      (charData.notes.includes(`Pericia: ${sk.name}`) || charData.notes.includes(`Expertise: ${displayName}`))));
                 const totalBonus =
                   statMod + (hasExpertise ? 2 * profBonus : isProficient ? profBonus : 0);
 
@@ -3270,6 +3494,20 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                     ? `${extraAttackInfo.attacksCount} ataques por acción de atacar`
                     : `${extraAttackInfo.attacksCount} attacks per Attack action`}
                 </span>
+              </div>
+            )}
+
+            {/* Weapon Masteries Chips (5.5e) */}
+            {sheetEdition === '5.5e' && charData.weaponMasteries && charData.weaponMasteries.length > 0 && (
+              <div className="bg-[#f5ede0]/90 px-3 py-2 rounded-xl border border-[#b89b6a] flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="font-fantasy font-bold text-[11px] text-[#4a361c] uppercase mr-1">
+                  ⚔️ {isSpanish ? 'Maestrías Activas:' : 'Weapon Masteries:'}
+                </span>
+                {charData.weaponMasteries.map((wm, idx) => (
+                  <span key={`wm-atk-${idx}`} className="text-[10.5px] font-bold bg-[#ebdcc4] text-[#4a361c] px-2 py-0.5 rounded-md border border-[#d6c4aa]">
+                    {wm}
+                  </span>
+                ))}
               </div>
             )}
 
@@ -3514,17 +3752,39 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                                 <span className="font-mono text-[10px] text-[#2d5d7c] bg-[#dbe8f2] px-1.5 py-0.5 rounded">Infiltrador</span>
                               </div>
                               <p className="text-[10px] text-[#5e4e3e] mt-1 leading-snug">
-                                1d6 + {intMod} Relámpago (+1d6 extra 1 vez/turno). Ventaja permanente en Sigilo y +5 pies vel.
+                                {sheetEdition === '5.5e' ? `2d6 + ${intMod}` : `1d6 + ${intMod} (+1d6 extra 1/turno)`} Relámpago. Ventaja permanente en Sigilo y +5 pies vel.
                               </p>
                             </div>
                             <button
                               type="button"
-                              onClick={() => rollD20('Lanza-Relámpagos (Infiltrador)', artAttBonus, 'normal', `1d6 + ${intMod}`)}
+                              onClick={() => rollD20('Lanza-Relámpagos (Infiltrador)', artAttBonus, 'normal', `${sheetEdition === '5.5e' ? '2d6' : '1d6'} + ${intMod}`)}
                               className="w-full py-1.5 bg-[#ebdcc4] hover:bg-[#dfcfb4] text-[#4a361c] border border-[#cbb99f] rounded text-xs font-fantasy font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                             >
                               <Dices className="w-3.5 h-3.5" /> Disparar (+{artAttBonus})
                             </button>
                           </div>
+
+                          {/* Modelo Acorazado (Dreadnaught 5.5e) */}
+                          {sheetEdition === '5.5e' && (
+                            <div className="sm:col-span-2 p-2.5 bg-[#fcf9f2] rounded-lg border border-[#8c322b]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                              <div>
+                                <div className="font-fantasy font-bold text-[#7c201a] flex items-center gap-2">
+                                  <span>Mayal Atronador (Alcance 10 pies)</span>
+                                  <span className="font-mono text-[10px] text-[#7c201a] bg-rose-100 px-1.5 py-0.5 rounded">Acorazado (5.5e)</span>
+                                </div>
+                                <p className="text-[10px] text-[#5e4e3e] mt-0.5 leading-snug">
+                                  1d10 + {intMod} de Fuerza • Al impactar, puedes empujar o atraer al objetivo hasta 10 pies. Bonus: Creces a tamaño Grande.
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => rollD20('Mayal Atronador (Acorazado)', artAttBonus, 'normal', `1d10 + ${intMod}`)}
+                                className="px-3 py-1.5 bg-[#ebdcc4] hover:bg-[#dfcfb4] text-[#4a361c] border border-[#cbb99f] rounded text-xs font-fantasy font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs shrink-0"
+                              >
+                                <Dices className="w-3.5 h-3.5" /> Golpear (+{artAttBonus})
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
                     )}
@@ -4257,13 +4517,16 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                 const subLower = (charData.subclass || '').toLowerCase();
 
                 // Channel Divinity info
-                const divinityUses = clericLevel >= 18 ? 3 : clericLevel >= 6 ? 2 : clericLevel >= 2 ? 1 : 0;
+                const divinityUses = getClericChannelDivinityUses(clericLevel, sheetEdition);
+                const divineSparkDice = clericLevel >= 18 ? '4d8' : clericLevel >= 13 ? '3d8' : clericLevel >= 7 ? '2d8' : '1d8';
                 let destroyCr = '';
-                if (clericLevel >= 17) destroyCr = 'VD 4 o menor';
-                else if (clericLevel >= 14) destroyCr = 'VD 3 o menor';
-                else if (clericLevel >= 11) destroyCr = 'VD 2 o menor';
-                else if (clericLevel >= 8) destroyCr = 'VD 1 o menor';
-                else if (clericLevel >= 5) destroyCr = 'VD 1/2 o menor';
+                if (sheetEdition === '5e') {
+                  if (clericLevel >= 17) destroyCr = 'VD 4 o menor';
+                  else if (clericLevel >= 14) destroyCr = 'VD 3 o menor';
+                  else if (clericLevel >= 11) destroyCr = 'VD 2 o menor';
+                  else if (clericLevel >= 8) destroyCr = 'VD 1 o menor';
+                  else if (clericLevel >= 5) destroyCr = 'VD 1/2 o menor';
+                }
 
                 // Level 8 feature
                 const isPotent = subLower.includes('luz') || subLower.includes('light') ||
@@ -4292,16 +4555,38 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                       <div className="p-3 bg-[#fcf9f2] rounded-xl border border-[#d8c8af] space-y-2">
                         <div className="flex items-center justify-between">
                           <div className="font-fantasy font-bold text-xs text-[#8c672b]">
-                            Canalizar Divinidad ({divinityUses} {divinityUses === 1 ? 'uso' : 'usos'}/descanso corto)
+                            Canalizar Divinidad ({divinityUses} {divinityUses === 1 ? 'uso' : 'usos'} • {sheetEdition === '5.5e' ? '+1/Desc. Corto, Todos Largo' : 'Descanso Corto'})
                           </div>
-                          {destroyCr && (
+                          {destroyCr ? (
                             <span className="px-2 py-0.5 bg-[#ebdcc4] text-[#4a361c] rounded text-[10px] font-bold">
                               Destruir Muertos Vivientes: {destroyCr}
                             </span>
-                          )}
+                          ) : sheetEdition === '5.5e' && clericLevel >= 5 ? (
+                            <span className="px-2 py-0.5 bg-[#ebdcc4] text-[#4a361c] rounded text-[10px] font-bold">
+                              Abrasar Muertos Vivientes ({Math.max(1, wisMod)}d8 Radiante)
+                            </span>
+                          ) : null}
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                          {/* Chispa Divina (5.5e) */}
+                          {sheetEdition === '5.5e' && (
+                            <div className="sm:col-span-2 p-2 bg-[#f8f5ee] rounded border border-[#dfcfb4] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                              <div>
+                                <div className="font-bold text-[#5c4424] text-[11px]">Chispa Divina (Divine Spark • 5.5e)</div>
+                                <p className="text-[10px] text-[#6b5845]">
+                                  Acción a 30 pies: cura <strong>{divineSparkDice} + {wisMod} PG</strong> a una criatura O inflige {divineSparkDice} + {wisMod} daño necrótico/radiante (Con CD {spellSaveDc}, mitad si supera).
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => rollDie('Chispa Divina (Divine Spark)', wisMod, 'd8', 'normal', `${divineSparkDice} + ${wisMod}`)}
+                                className="px-3 py-1 bg-[#ebdcc4] hover:bg-[#dfcfb4] text-[#4a361c] border border-[#cbb99f] rounded text-[11px] font-fantasy font-bold transition cursor-pointer shrink-0"
+                              >
+                                ✨ Tirar {divineSparkDice} + {wisMod}
+                              </button>
+                            </div>
+                          )}
                           {/* Expulsar Muertos Vivientes */}
                           <div className="p-2 bg-[#f8f5ee] rounded border border-[#dfcfb4] flex flex-col justify-between gap-1.5">
                             <div>
@@ -4461,27 +4746,16 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                 const isMoon = subLower.includes('luna') || subLower.includes('moon');
 
                 // Wild shape info
-                const wildShapeUses = druidLevel >= 20 ? 'Ilimitado' : druidLevel >= 2 ? '2 usos' : '0';
+                const wsMax = getDruidWildShapeMaxUses(druidLevel, sheetEdition);
+                const wildShapeUses = wsMax === 999 ? 'Ilimitado' : wsMax > 0 ? `${wsMax} usos` : '0';
                 const durationHours = Math.floor(druidLevel / 2);
 
                 // CR and movement limitations
-                let maxCrStr = 'VD 1/4';
-                let canSwim = druidLevel >= 4;
-                let canFly = druidLevel >= 8;
-                let canElemental = false;
-
-                if (isMoon) {
-                  canElemental = druidLevel >= 10;
-                  if (druidLevel >= 6) {
-                    maxCrStr = `VD ${Math.floor(druidLevel / 3)}`;
-                  } else {
-                    maxCrStr = 'VD 1';
-                  }
-                } else {
-                  if (druidLevel >= 8) maxCrStr = 'VD 1';
-                  else if (druidLevel >= 4) maxCrStr = 'VD 1/2';
-                  else maxCrStr = 'VD 1/4';
-                }
+                const wsLimits = getDruidWildShapeLimits(druidLevel, isMoon, sheetEdition);
+                const maxCrStr = `VD ${wsLimits.maxCr}`;
+                const canSwim = wsLimits.canSwim;
+                const canFly = wsLimits.canFly;
+                const canElemental = wsLimits.canElemental;
 
                 return (
                   <div className="p-3.5 bg-[#f5ede0] rounded-2xl border border-[#d8c8af] space-y-3">
@@ -4914,7 +5188,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                 const isSamurai = subLower.includes('samurai') || subLower.includes('samurái');
                 const isArcaneArcher = subLower.includes('arquero') || subLower.includes('arcane archer');
                 const isCavalier = subLower.includes('cavalier') || subLower.includes('jinete');
-                const isEldritchKnight = subLower.includes('caballero-arcano') || subLower.includes('eldritch knight');
+                const isEldritchKnight = subLower.includes('caballero-arcano') || subLower.includes('caballero arcano') || subLower.includes('caballero sobrenatural') || subLower.includes('eldritch knight');
                 const isPurpleDragon = subLower.includes('purpura') || subLower.includes('púrpura') || subLower.includes('banneret') || subLower.includes('purple dragon');
 
                 // Battle Master Maneuver DC & Die
@@ -4943,7 +5217,9 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                           Segundo Aliento (Second Wind • 1d10 + {fighterLevel})
                         </div>
                         <span className="px-2 py-0.5 bg-[#ebdcc4] text-[#4a361c] rounded text-[10px] font-bold">
-                          1 uso / descanso corto
+                          {sheetEdition === '5.5e'
+                            ? `${fighterLevel >= 10 ? 4 : fighterLevel >= 4 ? 3 : 2} usos (+1 Desc. Corto)`
+                            : '1 uso / descanso corto'}
                         </span>
                       </div>
                       <p className="text-[10px] text-[#5e4e3e]">
@@ -5855,7 +6131,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                 const isCuchillo = subLower.includes('cuchillo') || subLower.includes('soulknife');
                 const isScout = subLower.includes('scout') || subLower.includes('explorador');
 
-                const psiDieType = rogueLevel >= 13 ? 'd12' : rogueLevel >= 9 ? 'd10' : rogueLevel >= 5 ? 'd8' : 'd6';
+                const psiDieType = getSoulknifePsionicDie(rogueLevel);
 
                 return (
                   <div className="p-4 bg-gradient-to-r from-[#1c1917]/5 via-[#292524]/10 to-[#1c1917]/5 rounded-2xl border-2 border-[#78716c] space-y-4 shadow-sm">
@@ -6184,7 +6460,21 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {sheetEdition === '5.5e' && (
+                          <button
+                            type="button"
+                            onClick={() => setInnateSorceryActive((prev) => !prev)}
+                            className={`px-3 py-1 rounded-xl text-xs font-fantasy font-bold border transition cursor-pointer shadow-sm ${
+                              innateSorceryActive
+                                ? 'bg-[#9333ea] text-white border-[#6b21a8] animate-pulse'
+                                : 'bg-[#faf5ff] text-[#6b21a8] border-[#d8b4fe] hover:bg-[#f3e8ff]'
+                            }`}
+                            title="Hechicería Innata (5.5e • Acción adicional, 1 min, 2/descanso largo): +1 CD a tus conjuros de Hechicero y Ventaja en ataques con conjuros."
+                          >
+                            {innateSorceryActive ? '✨ Hechicería Innata ACTIVA (+1 CD)' : '🔥 Activar Hechicería Innata (+1 CD)'}
+                          </button>
+                        )}
                         {sorcererLevel >= 2 && (
                           <div className="px-3 py-1 bg-[#f3e8ff] text-[#6b21a8] border border-[#d8b4fe] rounded-xl text-xs font-fantasy font-bold shadow-sm">
                             ✨ {sorcererLevel} Puntos de Hechicería
@@ -6220,11 +6510,11 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                         <div className="flex items-center justify-between">
                           <span className="font-fantasy font-bold text-xs text-[#581c87] flex items-center gap-1">
                             <Zap className="w-3.5 h-3.5 text-[#7e22ce]" />
-                            Metamagia ({sorcererLevel >= 17 ? '4' : sorcererLevel >= 10 ? '3' : sorcererLevel >= 3 ? '2' : '0'} opciones)
+                            Metamagia ({sheetEdition === '5.5e' ? (sorcererLevel >= 17 ? '6' : sorcererLevel >= 10 ? '4' : sorcererLevel >= 2 ? '2' : '0') : (sorcererLevel >= 17 ? '4' : sorcererLevel >= 10 ? '3' : sorcererLevel >= 3 ? '2' : '0')} opciones)
                           </span>
-                          <span className="text-[10px] px-1.5 py-0.5 bg-[#ede9fe] text-[#6b21a8] rounded font-bold">Nv 3+</span>
+                          <span className="text-[10px] px-1.5 py-0.5 bg-[#ede9fe] text-[#6b21a8] rounded font-bold">{sheetEdition === '5.5e' ? 'Nv 2+' : 'Nv 3+'}</span>
                         </div>
-                        {sorcererLevel >= 3 ? (
+                        {sorcererLevel >= (sheetEdition === '5.5e' ? 2 : 3) ? (
                           <div className="flex flex-wrap gap-1 pt-0.5">
                             {chosenMetamagics.length > 0 ? (
                               chosenMetamagics.map((m, idx) => (
@@ -7415,14 +7705,14 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
               <>
                 {((charData.class.toLowerCase().includes('mago') ||
                   charData.class.toLowerCase().includes('wizard')) &&
-                  (charData.level || 1) >= 3) &&
+                  (charData.level || 1) >= (sheetEdition === '5.5e' ? 1 : 3)) &&
                   renderHeaderSmallButton({
                     onClick: () => setIsCantripFormulasOpen(true),
-                    label: isSpanish ? 'Fórmulas' : 'Formulas',
+                    label: isSpanish ? (sheetEdition === '5.5e' ? 'Truco Experto' : 'Fórmulas') : 'Cantrip Swap',
                     icon: <Sparkles className="w-3 h-3 text-[#f0c869]" />,
                     title: isSpanish
-                      ? 'Fórmulas de Trucos (Tasha): Reemplazar un truco tras descanso largo'
-                      : 'Cantrip Formulas (Tasha): Replace one cantrip after a long rest',
+                      ? 'Fórmulas de Trucos / Truco Experto: Reemplazar un truco tras descanso largo'
+                      : 'Cantrip Formulas / Cantrip Adept: Replace one cantrip after a long rest',
                   })}
                 {renderHeaderSmallButton({
                   onClick: () => setIsSpellPickerOpen(true),
@@ -8019,6 +8309,16 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                         ? 'Furia Elemental (Druida Nv 7)'
                         : key === 'fighterWeaponMasteries' || key === 'weaponMasteries'
                         ? 'Maestrías con Armas (Weapon Mastery)'
+                        : key === 'battleMasterStudentSkill_3'
+                        ? 'Estudiante de la Guerra — Habilidad'
+                        : key === 'feyWandererSkill_3'
+                        ? 'Errante Feérico — Habilidad'
+                        : key === 'rangerDeftLanguages_2'
+                        ? 'Explorador Hábil — Idiomas (5.5e)'
+                        : key === 'artificerPlans2024'
+                        ? 'Planos de Artífice (Repl. Objetos Mágicos)'
+                        : key === 'wizardSavantSpells_3' || key.startsWith('wizardSavantSpell_')
+                        ? 'Sabio de Escuela — Conjuros de Grimorio'
                         : key === 'rangerDeftExplorerSkill'
                         ? 'Explorador Hábil — Pericia (Explorador Nv 2)'
                         : key === 'rangerExpertise_9'
@@ -8218,35 +8518,36 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                       </p>
                     ) : (
                       <div className="space-y-1.5">
-                        {chosenInvs.map((invName) => {
-                          const def = invDefs.find((d) => d.name.toLowerCase() === invName.toLowerCase());
+                        {chosenInvs.map((invName, idxInv) => {
+                          const invLow = invName.toLowerCase();
+                          const def = invDefs.find((d) => d.name.toLowerCase() === invLow);
                           const subDetails: string[] = [];
-                          if (invName === 'Pacto del Tomo') {
+                          if (invLow.includes('pacto del tomo')) {
                             const tc = charData.classDecisions?.['pactTomeCantrips'];
                             const tr = charData.classDecisions?.['pactTomeRituals'];
                             if (Array.isArray(tc) && tc.length) subDetails.push(`Trucos: ${tc.join(', ')}`);
                             if (Array.isArray(tr) && tr.length) subDetails.push(`Rituales Nv 1: ${tr.join(', ')}`);
-                          } else if (invName === 'Pacto de la Cadena') {
+                          } else if (invLow.includes('pacto de la cadena')) {
                             const fam = charData.classDecisions?.['pactChainFamiliar'];
                             if (Array.isArray(fam) && fam.length) subDetails.push(`Familiar: ${fam.join(', ')}`);
                             else if (typeof fam === 'string' && fam) subDetails.push(`Familiar: ${fam}`);
-                          } else if (invName === 'Explosión Agonizante') {
+                          } else if (invLow.includes('agoniz')) {
                             const c = charData.classDecisions?.['warlockAgonizingCantrip'];
                             if (Array.isArray(c) && c.length) subDetails.push(`Truco vinculado: ${c.join(', ')}`);
-                          } else if (invName === 'Lanza Sobrenatural') {
+                          } else if (invLow.includes('lanza sobrenatural') || invLow.includes('eldritch spear')) {
                             const c = charData.classDecisions?.['warlockSpearCantrip'];
                             if (Array.isArray(c) && c.length) subDetails.push(`Truco vinculado: ${c.join(', ')}`);
-                          } else if (invName === 'Explosión Repulsiva') {
+                          } else if (invLow.includes('repulsiv') || invLow.includes('repelling')) {
                             const c = charData.classDecisions?.['warlockRepellingCantrip'];
                             if (Array.isArray(c) && c.length) subDetails.push(`Truco vinculado: ${c.join(', ')}`);
-                          } else if (invName === 'Lecciones de los Primeros') {
+                          } else if (invLow.includes('lecciones')) {
                             const lf = charData.classDecisions?.['warlockLessonsFeat'];
                             if (Array.isArray(lf) && lf.length) subDetails.push(`Dote elegida: ${lf.join(', ')}`);
                           }
 
                           return (
                             <div
-                              key={invName}
+                              key={`${invName}-${idxInv}`}
                               className="p-2.5 bg-white/90 rounded-lg border border-[#dec9f0] space-y-1"
                             >
                               <div className="flex items-center justify-between gap-2">
@@ -8329,6 +8630,43 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                   </div>
                 ))}
               </div>
+
+              {/* Weapon Masteries Section (5.5e) */}
+              {sheetEdition === '5.5e' && charData.weaponMasteries && charData.weaponMasteries.length > 0 && (
+                <div className="p-3 bg-[#f5ede0] rounded-xl border border-[#b88c32] space-y-1.5 shadow-2xs">
+                  <div className="font-fantasy font-bold text-xs text-[#4a361c] uppercase">
+                    ⚔️ {isSpanish ? 'Maestrías con Armas (Weapon Masteries 5.5e)' : 'Weapon Masteries (5.5e)'}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {charData.weaponMasteries.map((wm, idx) => (
+                      <span key={`wm-feat-${idx}`} className="text-[11px] font-bold bg-[#ebdcc4] text-[#4a361c] px-2.5 py-0.5 rounded-md border border-[#d6c4aa]">
+                        {wm}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Species / Race Traits (Raza o Especie) */}
+              {raceObj && raceObj.traits && raceObj.traits.length > 0 && (
+                <div className="space-y-2">
+                  <span className="text-[11px] font-fantasy font-bold text-[#8c672b] uppercase tracking-wide block">
+                    {isSpanish
+                      ? `🌿 Rasgos de ${sheetEdition === '5.5e' ? 'Especie' : 'Raza'} (${raceObj.name}${charData.subrace ? ` — ${charData.subrace}` : ''})`
+                      : `🌿 Species Traits (${(raceObj as any).nameEn || raceObj.name})`}
+                  </span>
+                  {raceObj.traits.map((tr: any, tIdx: number) => (
+                    <div key={`sp-trait-${tIdx}`} className="p-3 bg-[#f5ede0] rounded-xl border border-[#d8c8af] space-y-1 shadow-2xs">
+                      <div className="font-fantasy font-bold text-xs text-[#2c221a]">
+                        {isSpanish ? tr.name : (tr.nameEn || translateDndTitle(tr.name))}
+                      </div>
+                      <p className="text-[11px] text-[#5e4e3e] leading-relaxed">
+                        {isSpanish ? tr.desc : (tr.descEn || translateDndText(tr.desc))}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {/* Background Feature */}
               {backgroundObj && (
@@ -8940,9 +9278,10 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                   {isSpanish ? 'Idiomas:' : 'Languages:'}
                 </strong>{' '}
                 <span className="text-[#4a361c]">
-                  {isSpanish
-                    ? (raceObj.languages || ['Común']).join(', ')
-                    : translateLanguageList(raceObj.languages || ['Común'])}
+                  {(() => {
+                    const langs = (charData.languages && charData.languages.length > 0) ? charData.languages : (raceObj.languages || ['Común']);
+                    return isSpanish ? langs.join(', ') : translateLanguageList(langs);
+                  })()}
                 </span>
               </div>
             </div>
@@ -10522,7 +10861,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                 </div>
 
                 {/* Sub-choices for active draft invocations */}
-                {draftInvocations.includes('Pacto del Tomo') && (
+                {draftInvocations.some((x) => x.toLowerCase().includes('pacto del tomo')) && (
                   <div className="p-3.5 bg-[#f5effa] rounded-xl border border-[#d2b8ea] space-y-3 text-xs">
                     <span className="font-fantasy font-bold text-[#3b1c54] block uppercase">
                       Libro de las Sombras (Pacto del Tomo): 3 Trucos + 2 Rituales de Nivel 1
@@ -10580,7 +10919,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                   </div>
                 )}
 
-                {draftInvocations.includes('Pacto de la Cadena') && (
+                {draftInvocations.some((x) => x.toLowerCase().includes('pacto de la cadena')) && (
                   <div className="p-3 bg-[#f5effa] rounded-xl border border-[#d2b8ea] space-y-1.5 text-xs">
                     <label className="font-fantasy font-bold text-[#3b1c54] block uppercase">
                       Familiar Especial (Pacto de la Cadena):
@@ -10599,7 +10938,8 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                 )}
 
                 {(['Explosión Agonizante', 'Lanza Sobrenatural', 'Explosión Repulsiva'] as const).map((invKey) => {
-                  if (!draftInvocations.includes(invKey)) return null;
+                  const keyLow = invKey.toLowerCase();
+                  if (!draftInvocations.some((x) => x.toLowerCase().includes(keyLow) || x.toLowerCase().includes(keyLow.split(' ')[1] || keyLow))) return null;
                   const val =
                     invKey === 'Explosión Agonizante'
                       ? draftAgonizingCantrip
@@ -10631,7 +10971,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                   );
                 })}
 
-                {draftInvocations.includes('Lecciones de los Primeros') && (
+                {draftInvocations.some((x) => x.toLowerCase().includes('lecciones')) && (
                   <div className="p-3.5 bg-[#f5effa] rounded-xl border border-[#d2b8ea] space-y-2.5 text-xs">
                     <label className="font-fantasy font-bold text-[#3b1c54] block uppercase">
                       Dote de Origen por Lecciones de los Primeros:

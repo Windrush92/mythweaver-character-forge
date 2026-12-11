@@ -93,6 +93,7 @@ export interface ClassResource {
   max: number;
   diceType?: string;
   resetOn: 'short' | 'long';
+  recoverAmount?: number;
   description?: string;
 }
 
@@ -202,6 +203,9 @@ export interface Character {
   tools?: string[];
   languages?: string[];
   usedHitDice?: number;
+  exhaustion?: number;
+  fightingStyle?: string;
+  expertiseSkills?: string[];
   isDraft?: boolean;
   draftStep?: string;
   draftProgress?: number;
@@ -222,7 +226,9 @@ export interface CharacterFeatEntry {
   summary?: string;
   description?: string;
   benefits?: string[];
+  abilityBonus?: 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
   abilityChoice?: 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
+  abilityChoiceSecondary?: 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
   subChoices?:
     | {
         featId?: string;

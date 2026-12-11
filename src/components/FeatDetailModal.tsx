@@ -34,7 +34,7 @@ export const FeatDetailModal: React.FC<FeatDetailModalProps> = ({
   }, [feat, onClose]);
 
   const wikiFeat = useMemo(() => {
-    if (isSpanish || !feat) return null;
+    if (isSpanish || !feat || feat.id?.startsWith('feat-2024-') || (feat as any).edition === '5.5e') return null;
     const nameToMatch = (feat.nameEn || feat.name || '').toLowerCase();
     const idToMatch = (feat.id || '').toLowerCase();
     return ALL_WIKIDOT_FEATS.find(
@@ -58,10 +58,10 @@ export const FeatDetailModal: React.FC<FeatDetailModalProps> = ({
 
   const catLabel = isSpanish ? feat.category : (FEAT_CATEGORY_EN[feat.category] || feat.category);
   const featTitle = isSpanish ? feat.name : (feat.nameEn || wikiFeat?.nameEn || translateDndTitle(feat.name));
-  const featDescription = isSpanish ? feat.description : (wikiFeat?.description || translateDndText(feat.description));
+  const featDescription = isSpanish ? feat.description : ((feat as any).descriptionEn || wikiFeat?.description || translateDndText(feat.description));
   const featBenefits = isSpanish ? feat.benefits : (wikiFeat?.benefits && wikiFeat.benefits.length > 0 ? wikiFeat.benefits : feat.benefits.map(translateDndText));
   const featPrereq = feat.prerequisite
-    ? (isSpanish ? feat.prerequisite : (wikiFeat?.prerequisite || translateDndText(feat.prerequisite)))
+    ? (isSpanish ? feat.prerequisite : ((feat as any).prerequisiteEn || wikiFeat?.prerequisite || translateDndText(feat.prerequisite)))
     : undefined;
 
   return (
@@ -138,7 +138,9 @@ export const FeatDetailModal: React.FC<FeatDetailModalProps> = ({
             </div>
 
             <span className="text-[11px] font-mono text-[#8c7457] italic">
-              {isSpanish ? 'Compendio Oficial 5e' : 'Official 5e Compendium'}
+              {feat.id?.startsWith('feat-2024-') || (feat as any).edition === '5.5e'
+                ? (isSpanish ? 'Compendio Oficial 5.5e (2024)' : 'Official 5.5e (2024) Compendium')
+                : (isSpanish ? 'Compendio Oficial 5e' : 'Official 5e Compendium')}
             </span>
           </div>
 

@@ -5,6 +5,7 @@ import {
   WIKIDOT_CLASSES,
   getWikidotClassesForEdition,
   getClassByIdOrNameForEdition,
+  getClassSubclassLevel,
   WIKIDOT_BACKGROUNDS,
   FULL_CASTER_SLOTS_TABLE,
   HALF_CASTER_SLOTS_TABLE,
@@ -12,6 +13,8 @@ import {
   WARLOCK_PACT_SLOTS_TABLE,
   getMaxSpellLevelForClass,
 } from '../data/wikidotData';
+import { DND_2024_SPECIES } from '../data/dnd2024/speciesData2024';
+import { DND_2024_BACKGROUNDS } from '../data/dnd2024/backgroundsData2024';
 import {
   filterSpellsForCharacter,
   isSpellcasterClass,
@@ -95,31 +98,59 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
   const [showHigherSpells, setShowHigherSpells] = useState(false);
   const [selectedDetailSpell, setSelectedDetailSpell] = useState<Spell | null>(null);
 
-  // Current selected Wikidot entries
+  // Current selected Wikidot / 2024 entries
   const charEdition: '5e' | '5.5e' = formData.edition === '5.5e' ? '5.5e' : '5e';
   const classesCatalog = getWikidotClassesForEdition(charEdition);
 
-  const currentRace = WIKIDOT_RACES.find(
+  const availableRacesList = charEdition === '5.5e'
+    ? DND_2024_SPECIES.map((s) => ({
+        id: s.id,
+        name: s.name,
+        speed: s.speed,
+        subraces: (s.lineages || []).map((l) => ({ id: l.id, name: l.name })),
+        traits: (s.traits || []).map((t) => ({ name: t.name, desc: t.desc })),
+        innateSpells: (s.baseSpells || []).map((bs) => ({ spellName: bs.spellName })),
+      }))
+    : WIKIDOT_RACES;
+
+  const availableBackgroundsList = charEdition === '5.5e'
+    ? DND_2024_BACKGROUNDS.map((b) => ({
+        id: b.id,
+        name: b.name,
+        skillProficiencies: b.skills || [],
+        featureName: b.featureName || b.feat,
+        featureDescription: b.featureDescription || b.description,
+      }))
+    : WIKIDOT_BACKGROUNDS;
+
+  const currentRace = availableRacesList.find(
     (r) => r.name.toLowerCase() === formData.race.toLowerCase() || r.id === formData.race.toLowerCase()
-  ) || WIKIDOT_RACES[0];
+  ) || availableRacesList[0];
 
   const currentClass =
     getClassByIdOrNameForEdition(formData.class, charEdition) || classesCatalog[3] || classesCatalog[0];
 
-  const currentBackground = WIKIDOT_BACKGROUNDS.find(
+  const subclassUnlockLevel = getClassSubclassLevel(currentClass, charEdition);
+
+  const currentBackground = availableBackgroundsList.find(
     (b) => b.name.toLowerCase().includes(formData.background?.toLowerCase() || '') || b.id === formData.background?.toLowerCase()
   );
 
-  const isCaster = isSpellcasterClass(formData.class);
+  const isThirdCasterSub =
+    (formData.level || 1) >= 3 &&
+    ['sobrenatural', 'arcano', 'eldritch', 'trickster'].some((k) => (formData.subclass || '').toLowerCase().includes(k));
+  const isCaster = isSpellcasterClass(formData.class) || isThirdCasterSub;
+  const effectiveSpellClassName = isSpellcasterClass(formData.class) ? formData.class : (isThirdCasterSub ? formData.subclass! : formData.class);
 
   // Auto-calculate spell slots when class or level changes
-  const updateSpellSlotsForClassAndLevel = (className: string, lvl: number) => {
+  const updateSpellSlotsForClassAndLevel = (className: string, lvl: number, subclassName: string = formData.subclass || '') => {
     const norm = className.toLowerCase();
+    const subLow = subclassName.toLowerCase();
     let newSlots = {};
     if (norm.includes('mago') || norm.includes('hechicero') || norm.includes('cler') || norm.includes('dru') || norm.includes('bard')) {
       const row = FULL_CASTER_SLOTS_TABLE[lvl] || {};
       newSlots = Object.fromEntries(Object.entries(row).map(([k, max]) => [k, { max, used: 0 }]));
-    } else if (norm.includes('palad') || norm.includes('explorador') || norm.includes('ranger')) {
+    } else if (norm.includes('palad') || norm.includes('explorador') || norm.includes('ranger') || norm.includes('artifice') || norm.includes('artífice')) {
       const row = getHalfCasterSlotsTable(charEdition)[lvl] || {};
       newSlots = Object.fromEntries(Object.entries(row).map(([k, max]) => [k, { max, used: 0 }]));
     } else if (norm.includes('brujo') || norm.includes('warlock')) {
@@ -127,6 +158,9 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
       newSlots = {
         [`lvl${pact.slotLevel}`]: { max: pact.count, used: 0 },
       };
+    } else if (lvl >= 3 && (subLow.includes('sobrenatural') || subLow.includes('arcano') || subLow.includes('eldritch') || subLow.includes('trickster'))) {
+      const row = FULL_CASTER_SLOTS_TABLE[Math.ceil(lvl / 3)] || {};
+      newSlots = Object.fromEntries(Object.entries(row).map(([k, max]) => [k, { max, used: 0 }]));
     }
     return newSlots;
   };
@@ -147,7 +181,7 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
 
   // When race changes
   const handleRaceChange = (raceId: string) => {
-    const selected = WIKIDOT_RACES.find((r) => r.id === raceId || r.name === raceId);
+    const selected = availableRacesList.find((r) => r.id === raceId || r.name === raceId);
     if (!selected) return;
 
     let updatedSpeed = selected.speed;
@@ -180,8 +214,9 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
     const selected = getClassByIdOrNameForEdition(classId, charEdition);
     if (!selected) return;
 
-    const initialSubclass = selected.subclasses[0]?.name || '';
-    const slots = updateSpellSlotsForClassAndLevel(selected.name, formData.level);
+    const unlockLvl = getClassSubclassLevel(selected, charEdition);
+    const initialSubclass = formData.level >= unlockLvl ? (selected.subclasses[0]?.name || '') : '';
+    const slots = updateSpellSlotsForClassAndLevel(selected.name, formData.level, initialSubclass);
 
     // Calculate Hit Points estimate base (max at level 1 + con mod)
     const conMod = Math.floor((formData.stats.con - 10) / 2);
@@ -201,7 +236,7 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
 
   // When background changes
   const handleBackgroundChange = (bgId: string) => {
-    const selected = WIKIDOT_BACKGROUNDS.find((b) => b.id === bgId || b.name === bgId);
+    const selected = availableBackgroundsList.find((b) => b.id === bgId || b.name === bgId);
     if (!selected) return;
 
     setFormData((prev) => ({
@@ -213,13 +248,13 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
 
   // Filtered Spells based on race, class, and level
   const filteredSpells = React.useMemo(() => {
-    return filterSpellsForCharacter(formData.class, formData.level, formData.race, charEdition);
-  }, [formData.class, formData.level, formData.race, charEdition]);
+    return filterSpellsForCharacter(effectiveSpellClassName, formData.level, formData.race, charEdition);
+  }, [effectiveSpellClassName, formData.level, formData.race, charEdition]);
 
   // Spellcasting official limits (cantrips + prepared/known spells)
   const spellLimits = React.useMemo(() => {
-    return getSpellcastingLimits(formData.class, formData.level, formData.stats, formData.race, charEdition);
-  }, [formData.class, formData.level, formData.stats, formData.race, charEdition]);
+    return getSpellcastingLimits(effectiveSpellClassName, formData.level, formData.stats, formData.race, charEdition);
+  }, [effectiveSpellClassName, formData.level, formData.stats, formData.race, charEdition]);
 
   const selectedCantripsCount = (formData.spells || []).filter((s) => s.level === 0).length;
   const selectedSpellsCount = (formData.spells || []).filter((s) => s.level > 0).length;
@@ -456,22 +491,40 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
                 </div>
               </div>
 
-              {/* Wikidot Selectors: Raza, Clase & Trasfondo */}
+              {/* Edition & Compendium Selectors: Raza, Clase & Trasfondo */}
               <div className="p-4 bg-[#f5ede0] rounded-xl border border-[#d6c4aa] space-y-4">
-                <h3 className="text-xs font-bold font-fantasy text-[#8c672b] uppercase tracking-wider flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" /> Selección de Wikidot 5e
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-bold font-fantasy text-[#8c672b] uppercase tracking-wider flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" /> Compendio Oficial ({charEdition === '5.5e' ? '5.5e PHB 2024' : '5e 2014'})
+                  </h3>
+                  <div className="flex items-center gap-1 bg-[#ede1ce] p-0.5 rounded-lg border border-[#d6c4aa]">
+                    {(['5e', '5.5e'] as const).map((ed) => (
+                      <button
+                        key={ed}
+                        type="button"
+                        onClick={() => updateField('edition', ed)}
+                        className={`px-2.5 py-0.5 rounded text-[11px] font-fantasy font-bold transition cursor-pointer ${
+                          charEdition === ed
+                            ? 'bg-[#8c672b] text-white shadow-2xs'
+                            : 'text-[#5c4a35] hover:bg-white/60'
+                        }`}
+                      >
+                        {ed === '5.5e' ? '✨ 5.5e (2024)' : '⚔️ 5e (2014)'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {/* Race Selector */}
+                  {/* Race / Species Selector */}
                   <div>
-                    <label className="block text-[11px] font-bold text-[#4a361c] mb-1">Raza (Wikidot)</label>
+                    <label className="block text-[11px] font-bold text-[#4a361c] mb-1">{charEdition === '5.5e' ? 'Especie (2024)' : 'Raza (Wikidot)'}</label>
                     <select
                       value={formData.race}
                       onChange={(e) => handleRaceChange(e.target.value)}
                       className="w-full bg-[#fcf9f2] border border-[#d6c4aa] rounded-md px-2.5 py-1.5 text-xs font-bold text-[#2c241b] focus:outline-none focus:border-[#8c672b]"
                     >
-                      {WIKIDOT_RACES.map((r) => (
+                      {availableRacesList.map((r) => (
                         <option key={r.id} value={r.name}>
                           {r.name}
                         </option>
@@ -480,7 +533,7 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
 
                     {currentRace.subraces && currentRace.subraces.length > 0 && (
                       <div className="mt-2">
-                        <label className="block text-[10px] text-[#705c43] mb-0.5">Subraza</label>
+                        <label className="block text-[10px] text-[#705c43] mb-0.5">{charEdition === '5.5e' ? 'Linaje / Ancestría' : 'Subraza'}</label>
                         <select
                           value={formData.subrace || currentRace.subraces[0].name}
                           onChange={(e) => updateField('subrace', e.target.value)}
@@ -498,7 +551,7 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
 
                   {/* Class Selector */}
                   <div>
-                    <label className="block text-[11px] font-bold text-[#4a361c] mb-1">Clase (Wikidot)</label>
+                    <label className="block text-[11px] font-bold text-[#4a361c] mb-1">Clase ({charEdition})</label>
                     <select
                       value={formData.class}
                       onChange={(e) => handleClassChange(e.target.value)}
@@ -511,14 +564,20 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
                       ))}
                     </select>
 
-                    {currentClass.subclasses && currentClass.subclasses.length > 0 && (
+                    {currentClass.subclasses && currentClass.subclasses.length > 0 && formData.level >= subclassUnlockLevel && (
                       <div className="mt-2">
                         <label className="block text-[10px] text-[#705c43] mb-0.5">{currentClass.subclassesName}</label>
                         <select
-                          value={formData.subclass || currentClass.subclasses[0].name}
-                          onChange={(e) => updateField('subclass', e.target.value)}
+                          value={formData.subclass || ''}
+                          onChange={(e) => {
+                            const nextSub = e.target.value;
+                            updateField('subclass', nextSub);
+                            const slots = updateSpellSlotsForClassAndLevel(formData.class, formData.level, nextSub);
+                            updateField('spellSlots', slots);
+                          }}
                           className="w-full bg-[#fcf9f2] border border-[#d6c4aa] rounded-md px-2 py-1 text-[11px] text-[#2c241b]"
                         >
+                          <option value="">-- Sin subclase --</option>
                           {currentClass.subclasses.map((sc) => (
                             <option key={sc.id} value={sc.name}>
                               {sc.name}
@@ -531,13 +590,13 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
 
                   {/* Background Selector */}
                   <div>
-                    <label className="block text-[11px] font-bold text-[#4a361c] mb-1">Trasfondo (Wikidot)</label>
+                    <label className="block text-[11px] font-bold text-[#4a361c] mb-1">Trasfondo ({charEdition})</label>
                     <select
-                      value={formData.background || WIKIDOT_BACKGROUNDS[0].name}
+                      value={formData.background || availableBackgroundsList[0].name}
                       onChange={(e) => handleBackgroundChange(e.target.value)}
                       className="w-full bg-[#fcf9f2] border border-[#d6c4aa] rounded-md px-2.5 py-1.5 text-xs font-bold text-[#2c241b] focus:outline-none focus:border-[#8c672b]"
                     >
-                      {WIKIDOT_BACKGROUNDS.map((b) => (
+                      {availableBackgroundsList.map((b) => (
                         <option key={b.id} value={b.name}>
                           {b.name}
                         </option>

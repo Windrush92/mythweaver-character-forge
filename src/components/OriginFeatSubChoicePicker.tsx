@@ -3,7 +3,7 @@ import { Sparkles, Check, Search, Wrench, Music, BookOpen } from 'lucide-react';
 import { OFFICIAL_SPELLS_COMPENDIUM } from '../data/spellsData';
 import { getAllSpellsForEdition } from '../data/spells2024Overrides';
 import { ALL_5E_SKILLS } from '../data/characterCreatorData';
-import { ARTISAN_TOOLS_2024, MUSICAL_INSTRUMENTS_2024 } from '../data/dnd2024/backgroundsData2024';
+import { ARTISAN_TOOLS_2024, MUSICAL_INSTRUMENTS_2024, GAMING_SETS_2024 } from '../data/dnd2024/backgroundsData2024';
 import { Spell } from '../types';
 
 export type OriginFeatSpellList = 'cleric' | 'druid' | 'wizard';
@@ -28,7 +28,10 @@ export function isOriginFeatWithSubChoice(featId: string): boolean {
     normId.includes('artesano') ||
     normId.includes('musician') ||
     normId.includes('musico') ||
-    normId.includes('músico')
+    normId.includes('músico') ||
+    normId.includes('fey-touched') ||
+    normId.includes('shadow-touched') ||
+    normId.includes('ritual-caster')
   );
 }
 
@@ -59,14 +62,28 @@ const SPELL_LIST_LABELS: Record<'cleric' | 'druid' | 'wizard', { es: string; mat
   wizard: { es: 'Mago', match: ['wizard', 'mago'] },
 };
 
+const CRAFTER_FAST_TOOLS_2024 = [
+  'Herramientas de albañil',
+  'Herramientas de alfarero',
+  'Herramientas de carpintero',
+  'Herramientas de curtidor',
+  'Herramientas de herrero',
+  'Herramientas de manitas',
+  'Herramientas de tallista de madera',
+  'Herramientas de tejedor',
+];
+
 const SKILLED_EXTRA_TOOLS = [
   'Herramientas de Ladrón',
   'Útiles de Herborista',
   'Kit de Disfraz',
   'Kit de Falsificación',
   'Kit de Envenenador',
-  'Navegador',
-  ...ARTISAN_TOOLS_2024.slice(0, 8),
+  'Herramientas de Navegante',
+  'Kit de Sanador',
+  ...ARTISAN_TOOLS_2024,
+  ...MUSICAL_INSTRUMENTS_2024,
+  ...GAMING_SETS_2024,
 ];
 
 export const OriginFeatSubChoicePicker: React.FC<OriginFeatSubChoicePickerProps> = ({
@@ -85,6 +102,9 @@ export const OriginFeatSubChoicePicker: React.FC<OriginFeatSubChoicePickerProps>
   const isSkilled = normId === 'feat-2024-skilled' || normId === 'habil' || normId.endsWith('skilled');
   const isCrafter = normId.includes('crafter') || normId.includes('artesano');
   const isMusician = normId.includes('musician') || normId.includes('musico') || normId.includes('músico');
+  const isFeyTouched = normId.includes('fey-touched') || normId.includes('tocado-fey');
+  const isShadowTouched = normId.includes('shadow-touched') || normId.includes('tocado-sombras');
+  const isRitualCaster = normId.includes('ritual-caster') || normId.includes('lanzador-rituales');
 
   const activeList: OriginFeatSpellList = normalizeOriginFeatSpellList(lockedSpellList || value.spellList || 'wizard');
   const activeAbility: 'int' | 'wis' | 'cha' =
@@ -96,13 +116,31 @@ export const OriginFeatSubChoicePicker: React.FC<OriginFeatSubChoicePickerProps>
   );
 
   const listSpells = useMemo(() => {
+    const q = spellQuery.trim().toLowerCase();
+    const matchesQuery = (sp: Spell) =>
+      !q || sp.name.toLowerCase().includes(q) || (sp.nameEn || '').toLowerCase().includes(q) || sp.school.toLowerCase().includes(q);
+
+    if (isFeyTouched || isShadowTouched) {
+      const targetSchools = isFeyTouched
+        ? ['adivinación', 'adivinacion', 'divination', 'encantamiento', 'enchantment']
+        : ['ilusión', 'ilusion', 'illusion', 'nigromancia', 'necromancy'];
+      const level1 = editionSpells
+        .filter((s) => s.level === 1 && targetSchools.some((sc) => s.school.toLowerCase().includes(sc)) && matchesQuery(s))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      return { cantrips: [], level1 };
+    }
+
+    if (isRitualCaster) {
+      const level1 = editionSpells
+        .filter((s) => s.level === 1 && s.ritual === true && matchesQuery(s))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      return { cantrips: [], level1 };
+    }
+
     if (!isMagicInitiate) return { cantrips: [], level1: [] };
     const tokens = SPELL_LIST_LABELS[activeList].match;
     const matchesClass = (sp: Spell) =>
       (sp.classes || []).some((c) => tokens.some((tk) => c.toLowerCase().includes(tk)));
-    const q = spellQuery.trim().toLowerCase();
-    const matchesQuery = (sp: Spell) =>
-      !q || sp.name.toLowerCase().includes(q) || (sp.nameEn || '').toLowerCase().includes(q) || sp.school.toLowerCase().includes(q);
 
     const cantrips = editionSpells
       .filter((s) => s.level === 0 && matchesClass(s) && matchesQuery(s))
@@ -111,9 +149,9 @@ export const OriginFeatSubChoicePicker: React.FC<OriginFeatSubChoicePickerProps>
       .filter((s) => s.level === 1 && matchesClass(s) && matchesQuery(s))
       .sort((a, b) => a.name.localeCompare(b.name));
     return { cantrips, level1 };
-  }, [isMagicInitiate, activeList, editionSpells, spellQuery]);
+  }, [isMagicInitiate, isFeyTouched, isShadowTouched, isRitualCaster, activeList, editionSpells, spellQuery]);
 
-  if (!isMagicInitiate && !isSkilled && !isCrafter && !isMusician) {
+  if (!isMagicInitiate && !isSkilled && !isCrafter && !isMusician && !isFeyTouched && !isShadowTouched && !isRitualCaster) {
     return null;
   }
 
@@ -387,17 +425,119 @@ export const OriginFeatSubChoicePicker: React.FC<OriginFeatSubChoicePickerProps>
     );
   }
 
-  // 3. ARTESANO / MÚSICO (Crafter / Musician: 3 herramientas o instrumentos)
+  // 3. TOUCHED / RITUAL CASTER (Fey-Touched, Shadow-Touched, Ritual Caster 2024)
+  if (isFeyTouched || isShadowTouched || isRitualCaster) {
+    const selectedSpells = value.skillsOrTools || (value.level1Spell ? [value.level1Spell] : []);
+    const maxCount = isRitualCaster ? 2 : 1;
+    const toggleSpell = (spellName: string) => {
+      const exists = selectedSpells.includes(spellName);
+      const next = exists
+        ? selectedSpells.filter((x) => x !== spellName)
+        : maxCount === 1
+        ? [spellName]
+        : selectedSpells.length < maxCount
+        ? [...selectedSpells, spellName]
+        : [...selectedSpells.slice(1), spellName];
+      onChange({
+        ...value,
+        featId,
+        spellAbility: activeAbility,
+        level1Spell: maxCount === 1 ? next[0] || '' : value.level1Spell,
+        skillsOrTools: next,
+      });
+    };
+
+    return (
+      <div className="mt-2.5 p-3.5 rounded-xl border-2 border-[#6a3ca3]/40 bg-[#f7f2fc] space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d9c7ed] pb-2">
+          <div className="flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-[#6a3ca3]" />
+            <span className="font-fantasy font-bold text-[#41216b] uppercase">
+              {featName || (isFeyTouched ? 'Tocado por los Feéricos' : isShadowTouched ? 'Tocado por las Sombras' : 'Lanzador de Rituales')}
+            </span>
+          </div>
+          <span className="px-2 py-0.5 rounded font-bold font-mono text-[10px] border bg-emerald-100 text-emerald-800 border-emerald-300">
+            Conjuros: {selectedSpells.length}/{maxCount}
+          </span>
+        </div>
+
+        <div className="flex gap-1.5">
+          {(
+            [
+              { id: 'int', label: 'INT' },
+              { id: 'wis', label: 'SAB' },
+              { id: 'cha', label: 'CAR' },
+            ] as const
+          ).map((ab) => (
+            <button
+              key={ab.id}
+              type="button"
+              onClick={() => onChange({ ...value, featId, spellAbility: ab.id })}
+              className={`flex-1 py-1 px-2 rounded-lg font-bold border text-[11px] transition cursor-pointer ${
+                activeAbility === ab.id
+                  ? 'bg-[#6a3ca3] text-white border-[#6a3ca3]'
+                  : 'bg-white text-[#41216b] border-[#d2bee8]'
+              }`}
+            >
+              Aptitud: {ab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-[#6a3ca3] absolute left-2.5 top-2" />
+          <input
+            type="text"
+            value={spellQuery}
+            onChange={(e) => setSpellQuery(e.target.value)}
+            placeholder="Buscar conjuro de Nivel 1..."
+            className="w-full bg-white border border-[#d2bee8] rounded-lg pl-8 pr-3 py-1.5 text-xs text-[#2c221a] focus:outline-none focus:border-[#6a3ca3]"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1">
+          {listSpells.level1.map((sp) => {
+            const chosen = selectedSpells.includes(sp.name);
+            return (
+              <div
+                key={sp.id}
+                onClick={() => toggleSpell(sp.name)}
+                className={`p-2 rounded-lg border cursor-pointer transition flex items-center justify-between gap-1.5 ${
+                  chosen
+                    ? 'bg-[#6a3ca3] text-white border-[#6a3ca3]'
+                    : 'bg-white text-[#2c221a] border-[#dfd1ee] hover:border-[#6a3ca3]'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="font-bold text-[11px] leading-snug">{sp.name}</div>
+                  <div className={`text-[9px] leading-snug ${chosen ? 'text-purple-100' : 'text-[#6e5c4a]'}`}>
+                    {sp.school} • {sp.castingTime}
+                  </div>
+                </div>
+                {chosen && <Check className="w-3.5 h-3.5 shrink-0" />}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 4. ARTESANO / MÚSICO (Crafter: 8 herramientas rápidas PHB 2024 / Musician: 10 instrumentos)
   const isInstrument = isMusician;
-  const toolOptions = isInstrument ? MUSICAL_INSTRUMENTS_2024 : ARTISAN_TOOLS_2024;
-  const chosenTools = value.tools || [];
+  const toolOptions = isInstrument ? MUSICAL_INSTRUMENTS_2024 : CRAFTER_FAST_TOOLS_2024;
+  const chosenTools = isInstrument ? (value.instruments || value.tools || []) : (value.tools || []);
   const toggleTool = (tool: string) => {
     const next = chosenTools.includes(tool)
       ? chosenTools.filter((x) => x !== tool)
       : chosenTools.length < 3
       ? [...chosenTools, tool]
       : [...chosenTools.slice(1), tool];
-    onChange({ ...value, featId, tools: next });
+    onChange(
+      isInstrument
+        ? { ...value, featId, tools: next, instruments: next }
+        : { ...value, featId, tools: next }
+    );
   };
 
   return (

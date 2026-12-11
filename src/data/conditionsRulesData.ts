@@ -203,6 +203,7 @@ export const OFFICIAL_5E_CONDITIONS: OfficialCondition[] = [
       'Nivel 5: Velocidad reducida a 0 pies.',
       'Nivel 6: Muerte instantánea.',
       '* Un descanso largo completo acompañado de suficiente comida y bebida reduce el nivel de agotamiento en 1.',
+      '• [PHB 2024 / 5.5e] Cada nivel de Agotamiento (1–6) aplica una penalización acumulada de -2 a todas las Pruebas D20 (ataques, salvaciones y pruebas) y reduce la Velocidad en 5 pies por nivel (alcanzar nivel 6 causa la muerte). Un descanso largo reduce 1 nivel.',
     ],
   },
 ];

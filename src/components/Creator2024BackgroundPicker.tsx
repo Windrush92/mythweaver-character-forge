@@ -15,6 +15,8 @@ interface Creator2024BackgroundPickerProps {
   setBgAsiStatPlusTwo: (stat: keyof AbilityScores) => void;
   bgAsiStatPlusOne: keyof AbilityScores | '';
   setBgAsiStatPlusOne: (stat: keyof AbilityScores) => void;
+  bgEquipmentChoice?: 'A' | 'B';
+  setBgEquipmentChoice?: (choice: 'A' | 'B') => void;
   onInspect?: (data: CompendiumInspectData) => void;
 }
 
@@ -36,6 +38,8 @@ export const Creator2024BackgroundPicker: React.FC<Creator2024BackgroundPickerPr
   setBgAsiStatPlusTwo,
   bgAsiStatPlusOne,
   setBgAsiStatPlusOne,
+  bgEquipmentChoice = 'A',
+  setBgEquipmentChoice,
   onInspect,
 }) => {
   const { language, isSpanish, t } = useLanguageStore();
@@ -67,6 +71,10 @@ export const Creator2024BackgroundPicker: React.FC<Creator2024BackgroundPickerPr
   // Origin Feat definition
   const originFeat = useMemo<Feat2024 | undefined>(() => {
     if (!activeBackground) return undefined;
+    if (activeBackground.bonusFeatId) {
+      const byId = DND_2024_FEATS.find((f) => f.id === activeBackground.bonusFeatId);
+      if (byId) return byId;
+    }
     const featNameClean = activeBackground.feat.split('(')[0].trim().toLowerCase();
     const featNameEnClean = (activeBackground.featEn || '').split('(')[0].trim().toLowerCase();
     return DND_2024_FEATS.find(
@@ -88,11 +96,13 @@ export const Creator2024BackgroundPicker: React.FC<Creator2024BackgroundPickerPr
   const getStatIcon = (stat: string) => STAT_LABELS[stat]?.icon || ABILITY_SCORE_EXPLANATIONS[stat]?.icon || '✨';
 
   const buildBackgroundInspectData = (bg: Background2024): CompendiumInspectData => {
-    const featObj = DND_2024_FEATS.find(
-      (f) =>
-        f.name.toLowerCase().includes(bg.feat.split('(')[0].trim().toLowerCase()) ||
-        (bg.featEn && f.nameEn.toLowerCase().includes(bg.featEn.split('(')[0].trim().toLowerCase()))
-    );
+    const featObj =
+      (bg.bonusFeatId && DND_2024_FEATS.find((f) => f.id === bg.bonusFeatId)) ||
+      DND_2024_FEATS.find(
+        (f) =>
+          f.name.toLowerCase().includes(bg.feat.split('(')[0].trim().toLowerCase()) ||
+          (bg.featEn && f.nameEn.toLowerCase().includes(bg.featEn.split('(')[0].trim().toLowerCase()))
+      );
 
     return {
       id: bg.id,
@@ -187,9 +197,11 @@ export const Creator2024BackgroundPicker: React.FC<Creator2024BackgroundPickerPr
             <div
               key={bg.id}
               onClick={() => {
-                onSelectBackground(bg.id);
-                setBgAsiStatPlusTwo(bg.abilityScores[0]);
-                setBgAsiStatPlusOne(bg.abilityScores[1]);
+                if (bg.id !== selectedBackgroundId) {
+                  onSelectBackground(bg.id);
+                  setBgAsiStatPlusTwo(bg.abilityScores[0]);
+                  setBgAsiStatPlusOne(bg.abilityScores[1]);
+                }
               }}
               className={`p-3 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between relative group ${
                 isSelected
@@ -239,7 +251,7 @@ export const Creator2024BackgroundPicker: React.FC<Creator2024BackgroundPickerPr
 
               <div className="mt-2 pt-1.5 border-t border-[#ebdcc7] space-y-1">
                 <div className="flex items-center gap-1 text-[9px] text-[#786450] font-mono">
-                  <span>Stats:</span>
+                  <span>{t('Atributos:', 'Stats:')}</span>
                   <strong className="text-[#8c672b] uppercase">
                     {bg.abilityScores.join(', ')}
                   </strong>
@@ -488,12 +500,38 @@ export const Creator2024BackgroundPicker: React.FC<Creator2024BackgroundPickerPr
               </span>
             </div>
 
-            <div className="p-2.5 bg-white/90 rounded-lg border border-[#d6c4aa] space-y-1 sm:col-span-2">
-              <strong className="text-[#8c672b] font-fantasy flex items-center gap-1">
-                <Coins className="w-3.5 h-3.5 text-amber-600" /> {t('Equipo Inicial de Trasfondo:', 'Starting Equipment:')}
-              </strong>
-              <span className="text-[#4a3b32] text-[11px] leading-relaxed">
-                {isSpanish ? activeBackground.equipment : (activeBackground.equipmentEn || activeBackground.equipment)}
+            <div className="p-2.5 bg-white/90 rounded-lg border border-[#d6c4aa] space-y-2 sm:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="text-[#8c672b] font-fantasy flex items-center gap-1">
+                  <Coins className="w-3.5 h-3.5 text-amber-600" /> {t('Equipo Inicial de Trasfondo:', 'Starting Equipment:')}
+                </strong>
+                {setBgEquipmentChoice && (
+                  <div className="flex items-center p-0.5 bg-[#ede1ce] rounded-lg border border-[#d6c4aa]">
+                    <button
+                      type="button"
+                      onClick={() => setBgEquipmentChoice('A')}
+                      className={`px-2 py-0.5 rounded text-[11px] font-fantasy font-bold transition cursor-pointer ${
+                        bgEquipmentChoice === 'A' ? 'bg-[#8c672b] text-white shadow-xs' : 'text-[#5c4a35]'
+                      }`}
+                    >
+                      {t(`Opción A (Equipo + ${activeBackground.startingGold ?? 0} po)`, `Option A (Gear + ${activeBackground.startingGold ?? 0} GP)`)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBgEquipmentChoice('B')}
+                      className={`px-2 py-0.5 rounded text-[11px] font-fantasy font-bold transition cursor-pointer ${
+                        bgEquipmentChoice === 'B' ? 'bg-[#8c672b] text-white shadow-xs' : 'text-[#5c4a35]'
+                      }`}
+                    >
+                      {t('Opción B (50 po)', 'Option B (50 GP)')}
+                    </button>
+                  </div>
+                )}
+              </div>
+              <span className="text-[#4a3b32] text-[11px] leading-relaxed block">
+                {setBgEquipmentChoice && bgEquipmentChoice === 'B'
+                  ? t('Opción B seleccionada: Recibes 50 piezas de oro (po) en lugar del equipo de trasfondo para comprar tus propios objetos.', 'Option B selected: Receive 50 gold pieces (gp) instead of background equipment to buy custom gear.')
+                  : (isSpanish ? activeBackground.equipment : (activeBackground.equipmentEn || activeBackground.equipment))}
               </span>
             </div>
           </div>

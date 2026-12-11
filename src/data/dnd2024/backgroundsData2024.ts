@@ -15,6 +15,10 @@ export interface Background2024 {
   edition: '5.5e';
   description: string;
   descriptionEn?: string;
+  featureName?: string;
+  featureNameEn?: string;
+  featureDescription?: string;
+  featureDescriptionEn?: string;
   abilityScores: ('str' | 'dex' | 'con' | 'int' | 'wis' | 'cha')[];
   feat: string;
   featEn?: string;
@@ -28,6 +32,7 @@ export interface Background2024 {
   toolChoice?: Background2024ToolChoice;
   equipment: string;
   equipmentEn?: string;
+  equipmentItems?: string[];
   startingGold?: number;
   source: string;
 }
@@ -94,6 +99,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Calligrapher's Supplies",
     "equipment": "Útiles de calígrafo, libro (rezos), símbolo sagrado, 10 hojas de pergamino, túnica, 8 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Calligrapher's Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe, 8 GP; or (B) 50 GP.",
+    "equipmentItems": ["Útiles de calígrafo", "Libro (rezos)", "Símbolo sagrado", "Pergamino (10 hojas)", "Túnica"],
+    "featureName": "Dote de Origen: Iniciado en la Magia (Clérigo)",
+    "featureNameEn": "Origin Feat: Magic Initiate (Cleric)",
+    "featureDescription": "Tu formación en ritos sagrados y teología te otorga la dote Iniciado en la Magia (Clérigo), además de competencias en Perspicacia, Religión y Útiles de calígrafo.",
+    "featureDescriptionEn": "Your temple training grants Magic Initiate (Cleric) alongside Insight, Religion, and Calligrapher's Supplies.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-magic-initiate",
     "bonusFeatSpellList": "Clérigo",
@@ -124,6 +134,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Choose one kind of Artisan's Tools",
     "equipment": "Herramientas de artesano (elegidas arriba), 2 faltriqueras, ropa de viajero, 32 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Artisan's Tools (same as above), 2 Pouches, Traveler's Clothes, 32 GP; or (B) 50 GP.",
+    "equipmentItems": ["{toolChoice}", "Faltriquera (2)", "Ropa de viajero"],
+    "featureName": "Dote de Origen: Artesano (Crafter)",
+    "featureNameEn": "Origin Feat: Crafter",
+    "featureDescription": "Tu oficio artesanal te otorga la dote Artesano (20% descuento, fabricación rápida de equipo) junto a Investigación, Persuasión y herramientas de artesano.",
+    "featureDescriptionEn": "Your guild training grants the Crafter feat alongside Investigation, Persuasion, and Artisan's Tools.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-crafter",
     "skills": [
@@ -178,6 +193,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Forgery Kit",
     "equipment": "Kit de falsificación, disfraz, ropa fina, 15 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Forgery Kit, Costume, Fine Clothes, 15 GP; or (B) 50 GP.",
+    "equipmentItems": ["Kit de falsificación", "Disfraz", "Ropa fina"],
+    "featureName": "Dote de Origen: Hábil (Skilled)",
+    "featureNameEn": "Origin Feat: Skilled",
+    "featureDescription": "Tu astucia social te otorga la dote Hábil (3 competencias extra en habilidades o herramientas) junto a Engaño, Juego de Manos y Kit de falsificación.",
+    "featureDescriptionEn": "Your streetwise poise grants the Skilled feat alongside Deception, Sleight of Hand, and Forgery Kit.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-skilled",
     "skills": [
@@ -207,6 +227,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Thieves' Tools",
     "equipment": "2 dagas, herramientas de ladrón, palanqueta, 2 faltriqueras, ropa de viajero, 16 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) 2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes, 16 GP; or (B) 50 GP.",
+    "equipmentItems": ["Daga (x2)", "Herramientas de ladrón", "Palanqueta", "Faltriquera (2)", "Ropa de viajero"],
+    "featureName": "Dote de Origen: Alerta (Alert)",
+    "featureNameEn": "Origin Feat: Alert",
+    "featureDescription": "Tus reflejos callejeros te otorgan la dote Alerta (+Bono de Competencia a Iniciativa e intercambio) junto a Juego de Manos, Sigilo y Herramientas de ladrón.",
+    "featureDescriptionEn": "Your street reflexes grant the Alert feat alongside Sleight of Hand, Stealth, and Thieves' Tools.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-alert",
     "skills": [
@@ -236,6 +261,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Choose one kind of Musical Instrument",
     "equipment": "Instrumento musical (elegido arriba), 2 disfraces, espejo, perfume, ropa de viajero, 11 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Musical Instrument (same as above), 2 Costumes, Mirror, Perfume, Traveler's Clothes, 11 GP; or (B) 50 GP.",
+    "equipmentItems": ["{toolChoice}", "Disfraz (2)", "Espejo", "Perfume", "Ropa de viajero"],
+    "featureName": "Dote de Origen: Músico (Musician)",
+    "featureNameEn": "Origin Feat: Musician",
+    "featureDescription": "Tu maestría escénica te otorga la dote Músico (Inspiración Heroica para aliados y 3 instrumentos) junto a Acrobacias, Interpretación y un instrumento musical.",
+    "featureDescriptionEn": "Your stage mastery grants the Musician feat alongside Acrobatics, Performance, and a Musical Instrument.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-musician",
     "skills": [
@@ -283,6 +313,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Carpenter's Tools",
     "equipment": "Hoz, herramientas de carpintero, kit de curandero, olla de hierro, pala, ropa de viajero, 30 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Sickle, Carpenter's Tools, Healer's Kit, Iron Pot, Shovel, Traveler's Clothes, 30 GP; or (B) 50 GP.",
+    "equipmentItems": ["Hoz", "Herramientas de carpintero", "Kit de curandero", "Olla de hierro", "Pala", "Ropa de viajero"],
+    "featureName": "Dote de Origen: Duro (Tough)",
+    "featureNameEn": "Origin Feat: Tough",
+    "featureDescription": "Tu vida de esfuerzo físico te otorga la dote Duro (+2 PG por nivel) junto a Trato con Animales, Naturaleza y Herramientas de carpintero.",
+    "featureDescriptionEn": "Your rugged labor grants the Tough feat alongside Animal Handling, Nature, and Carpenter's Tools.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-tough",
     "skills": [
@@ -312,6 +347,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Choose one kind of Gaming Set",
     "equipment": "Lanza, ballesta ligera, 20 virotes, juego de azar (elegido arriba), linterna sorda, esposas, carcaj, ropa de viajero, 12 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Spear, Light Crossbow, 20 Bolts, Gaming Set (same as above), Hooded Lantern, Manacles, Quiver, Traveler's Clothes, 12 GP; or (B) 50 GP.",
+    "equipmentItems": ["Lanza", "Ballesta ligera", "Virotes (20)", "{toolChoice}", "Linterna sorda", "Esposas", "Carcaj", "Ropa de viajero"],
+    "featureName": "Dote de Origen: Alerta (Alert)",
+    "featureNameEn": "Origin Feat: Alert",
+    "featureDescription": "Tu entrenamiento en vigilancia te otorga la dote Alerta (+Bono de Competencia a Iniciativa) junto a Atletismo, Percepción y un juego de azar.",
+    "featureDescriptionEn": "Your watch training grants the Alert feat alongside Athletics, Perception, and a Gaming Set.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-alert",
     "skills": [
@@ -353,6 +393,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Cartographer's Tools",
     "equipment": "Arco corto, 20 flechas, herramientas de cartógrafo, saco de dormir, carcaj, tienda de campaña, ropa de viajero, 3 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Shortbow, 20 Arrows, Cartographer's Tools, Bedroll, Quiver, Tent, Traveler's Clothes, 3 GP; or (B) 50 GP.",
+    "equipmentItems": ["Arco corto", "Flechas (20)", "Herramientas de cartógrafo", "Saco de dormir", "Carcaj", "Tienda de campaña", "Ropa de viajero"],
+    "featureName": "Dote de Origen: Iniciado en la Magia (Druida)",
+    "featureNameEn": "Origin Feat: Magic Initiate (Druid)",
+    "featureDescription": "Tu comunión con la espesura te otorga la dote Iniciado en la Magia (Druida) junto a Sigilo, Supervivencia y Herramientas de cartógrafo.",
+    "featureDescriptionEn": "Your wilderness bond grants Magic Initiate (Druid) alongside Stealth, Survival, and Cartographer's Tools.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-magic-initiate",
     "bonusFeatSpellList": "Druida",
@@ -383,6 +428,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Herbalism Kit",
     "equipment": "Bastón, kit de herboristería, saco de dormir, libro (filosofía), lámpara, aceite (3 frascos), ropa de viajero, 16 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Quarterstaff, Herbalism Kit, Bedroll, Book (philosophy), Lamp, Oil (3 flasks), Traveler's Clothes, 16 GP; or (B) 50 GP.",
+    "equipmentItems": ["Bastón", "Kit de herboristería", "Saco de dormir", "Libro (filosofía)", "Lámpara", "Aceite (3 frascos)", "Ropa de viajero"],
+    "featureName": "Dote de Origen: Sanador (Healer)",
+    "featureNameEn": "Origin Feat: Healer",
+    "featureDescription": "Tu retiro contemplativo y estudio de hierbas te otorga la dote Sanador junto a Medicina, Religión y Kit de herboristería.",
+    "featureDescriptionEn": "Your contemplative retreat grants the Healer feat alongside Medicine, Religion, and Herbalism Kit.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-healer",
     "skills": [
@@ -412,6 +462,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Navigator's Tools",
     "equipment": "Herramientas de navegante, 2 faltriqueras, ropa de viajero, 22 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Navigator's Tools, 2 Pouches, Traveler's Clothes, 22 GP; or (B) 50 GP.",
+    "equipmentItems": ["Herramientas de navegante", "Faltriquera (2)", "Ropa de viajero"],
+    "featureName": "Dote de Origen: Afortunado (Lucky)",
+    "featureNameEn": "Origin Feat: Lucky",
+    "featureDescription": "Tu olfato para los negocios te otorga la dote Afortunado junto a Trato con Animales, Persuasión y Herramientas de navegante.",
+    "featureDescriptionEn": "Your trade instincts grant the Lucky feat alongside Animal Handling, Persuasion, and Navigator's Tools.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-lucky",
     "skills": [
@@ -441,6 +496,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Choose one kind of Gaming Set",
     "equipment": "Juego de azar (elegido arriba), ropa fina, perfume, 29 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Gaming Set (same as above), Fine Clothes, Perfume, 29 GP; or (B) 50 GP.",
+    "equipmentItems": ["{toolChoice}", "Ropa fina", "Perfume"],
+    "featureName": "Dote de Origen: Hábil (Skilled)",
+    "featureNameEn": "Origin Feat: Skilled",
+    "featureDescription": "Tu educación cortesana te otorga la dote Hábil (3 competencias extra) junto a Historia, Persuasión y un juego de azar.",
+    "featureDescriptionEn": "Your courtly education grants the Skilled feat alongside History, Persuasion, and a Gaming Set.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-skilled",
     "skills": [
@@ -482,6 +542,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Calligrapher's Supplies",
     "equipment": "Bastón, útiles de calígrafo, libro (historia), pergamino (8 hojas), túnica, 8 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Quarterstaff, Calligrapher's Supplies, Book (history), Parchment (8 sheets), Robe, 8 GP; or (B) 50 GP.",
+    "equipmentItems": ["Bastón", "Útiles de calígrafo", "Libro (historia)", "Pergamino (8 hojas)", "Túnica"],
+    "featureName": "Dote de Origen: Iniciado en la Magia (Mago)",
+    "featureNameEn": "Origin Feat: Magic Initiate (Wizard)",
+    "featureDescription": "Tu estudio académico te otorga la dote Iniciado en la Magia (Mago) junto a Conocimiento Arcano, Historia y Útiles de calígrafo.",
+    "featureDescriptionEn": "Your scholarly study grants Magic Initiate (Wizard) alongside Arcana, History, and Calligrapher's Supplies.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-magic-initiate",
     "bonusFeatSpellList": "Mago",
@@ -512,6 +577,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Navigator's Tools",
     "equipment": "Daga, herramientas de navegante, cuerda, ropa de viajero, 20 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Dagger, Navigator's Tools, Rope, Traveler's Clothes, 20 GP; or (B) 50 GP.",
+    "equipmentItems": ["Daga", "Herramientas de navegante", "Cuerda (50 pies)", "Ropa de viajero"],
+    "featureName": "Dote de Origen: Luchador de Taberna (Tavern Brawler)",
+    "featureNameEn": "Origin Feat: Tavern Brawler",
+    "featureDescription": "La vida portuaria y de cubierta te otorga la dote Luchador de Taberna junto a Acrobacias, Percepción y Herramientas de navegante.",
+    "featureDescriptionEn": "Your seafaring life grants Tavern Brawler alongside Acrobatics, Perception, and Navigator's Tools.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-tavern-brawler",
     "skills": [
@@ -541,6 +611,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Calligrapher's Supplies",
     "equipment": "Útiles de calígrafo, ropa fina, lámpara, aceite (3 frascos), pergamino (12 hojas), 23 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Calligrapher's Supplies, Fine Clothes, Lamp, Oil (3 flasks), Parchment (12 sheets), 23 GP; or (B) 50 GP.",
+    "equipmentItems": ["Útiles de calígrafo", "Ropa fina", "Lámpara", "Aceite (3 frascos)", "Pergamino (12 hojas)"],
+    "featureName": "Dote de Origen: Hábil (Skilled)",
+    "featureNameEn": "Origin Feat: Skilled",
+    "featureDescription": "Tu labor documental te otorga la dote Hábil (3 competencias extra) junto a Investigación, Percepción y Útiles de calígrafo.",
+    "featureDescriptionEn": "Your archival work grants the Skilled feat alongside Investigation, Perception, and Calligrapher's Supplies.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-skilled",
     "skills": [
@@ -570,6 +645,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Choose one kind of Gaming Set",
     "equipment": "Lanza, arco corto, 20 flechas, juego de azar (elegido arriba), kit de curandero, carcaj, ropa de viajero, 14 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) Spear, Shortbow, 20 Arrows, Gaming Set (same as above), Healer's Kit, Quiver, Traveler's Clothes, 14 GP; or (B) 50 GP.",
+    "equipmentItems": ["Lanza", "Arco corto", "Flechas (20)", "{toolChoice}", "Kit de curandero", "Carcaj", "Ropa de viajero"],
+    "featureName": "Dote de Origen: Atacante Salvaje (Savage Attacker)",
+    "featureNameEn": "Origin Feat: Savage Attacker",
+    "featureDescription": "Tu adiestramiento bélico te otorga la dote Atacante Salvaje junto a Atletismo, Intimidación y un juego de azar.",
+    "featureDescriptionEn": "Your military drill grants Savage Attacker alongside Athletics, Intimidation, and a Gaming Set.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-savage-attacker",
     "skills": [
@@ -611,6 +691,11 @@ export const DND_2024_BACKGROUNDS: Background2024[] = [
     "toolProficiencyEn": "Thieves' Tools",
     "equipment": "2 dagas, herramientas de ladrón, juego de azar (cualquiera), saco de dormir, 2 faltriqueras, ropa de viajero, 16 po; o 50 po.",
     "equipmentEn": "Choose A or B: (A) 2 Daggers, Thieves' Tools, Gaming Set (any), Bedroll, 2 Pouches, Traveler's Clothes, 16 GP; or (B) 50 GP.",
+    "equipmentItems": ["Daga (x2)", "Herramientas de ladrón", "Juego de azar", "Saco de dormir", "Faltriquera (2)", "Ropa de viajero"],
+    "featureName": "Dote de Origen: Afortunado (Lucky)",
+    "featureNameEn": "Origin Feat: Lucky",
+    "featureDescription": "Tu vida errante y de calle te otorga la dote Afortunado junto a Perspicacia, Sigilo y Herramientas de ladrón.",
+    "featureDescriptionEn": "Your wandering life grants the Lucky feat alongside Insight, Stealth, and Thieves' Tools.",
     "source": "Player's Handbook 2024",
     "bonusFeatId": "feat-2024-lucky",
     "skills": [

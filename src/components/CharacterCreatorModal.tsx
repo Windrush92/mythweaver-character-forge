@@ -190,6 +190,8 @@ export interface AsiFeatChoice {
   asiStat2?: keyof AbilityScores;
   featId?: string;
   featAbilityChoice?: keyof AbilityScores;
+  featAbilityChoiceSecondary?: keyof AbilityScores;
+  featAsiSplitMode?: '+2' | '+1+1';
   featSubChoices?: string[];
 }
 
@@ -264,6 +266,8 @@ interface InitialCreatorState {
   humanSkill2024?: string;
   humanVersatileFeat2024?: string;
   backgroundTool2024?: string;
+  bgEquipmentChoice2024?: 'A' | 'B';
+  elfSkill2024?: string;
   originFeatChoices?: Record<string, OriginFeatChoiceData>;
 }
 
@@ -419,6 +423,8 @@ function getInitialCreatorState(initialChar?: Character | null): InitialCreatorS
     humanSkill2024: String(cs.humanSkill2024 ?? ''),
     humanVersatileFeat2024: String(cs.humanVersatileFeat2024 ?? ''),
     backgroundTool2024: String(cs.backgroundTool2024 ?? ''),
+    bgEquipmentChoice2024: (cs.bgEquipmentChoice2024 === 'B' ? 'B' : 'A') as 'A' | 'B',
+    elfSkill2024: String(cs.elfSkill2024 ?? ''),
     originFeatChoices: (cs.originFeatChoices ?? {}) as Record<string, OriginFeatChoiceData>,
   };
 }
@@ -609,9 +615,45 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
   const [backgroundTool2024, setBackgroundTool2024] = useState<string>(
     initState?.backgroundTool2024 || ''
   );
+  const [bgEquipmentChoice2024, setBgEquipmentChoice2024] = useState<'A' | 'B'>(
+    initState?.bgEquipmentChoice2024 || 'A'
+  );
+  const [elfSkill2024, setElfSkill2024] = useState<string>(
+    initState?.elfSkill2024 || ''
+  );
   const [originFeatChoices, setOriginFeatChoices] = useState<Record<string, OriginFeatChoiceData>>(
     initState?.originFeatChoices || {}
   );
+
+  // Al cambiar entre 5e (2014) y 5.5e (2024), limpiar selecciones incompatibles de raza/trasfondo/maestrías
+  const handleEditionChange = (nextEdition: '5e' | '5.5e') => {
+    if (nextEdition === selectedEdition) return;
+    setSelectedEdition(nextEdition);
+    if (nextEdition === '5.5e') {
+      if (selectedRaceId && !DND_2024_SPECIES.some((s) => s.id === selectedRaceId)) {
+        setSelectedRaceId('');
+        setSelectedSubraceId('');
+        setSpeciesLineage2024('');
+        setSpeciesSize2024('');
+        setElfSkill2024('');
+      }
+      if (selectedBackgroundId && !DND_2024_BACKGROUNDS.some((b) => b.id === selectedBackgroundId)) {
+        setSelectedBackgroundId('');
+        setBackgroundTool2024('');
+      }
+      setSelectedBackgroundLanguages((prev) => prev.slice(0, 2));
+    } else {
+      if (selectedRaceId && !WIKIDOT_RACES.some((r) => r.id === selectedRaceId)) {
+        setSelectedRaceId('');
+        setSelectedSubraceId('');
+      }
+      if (selectedBackgroundId && !WIKIDOT_BACKGROUNDS.some((b) => b.id === selectedBackgroundId)) {
+        setSelectedBackgroundId('');
+      }
+      setSelectedWeaponMasteries([]);
+    }
+    setEquippedItems(null);
+  };
   const allFeatsCatalog = useMemo(
     () => [...OFFICIAL_5E_FEATS, ...DND_2024_AS_OFFICIAL_FEATS],
     []
@@ -717,7 +759,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
   // STEP 4: ASI / FEAT CHOICES & STATS
   const [asiChoices, setAsiChoices] = useState<Record<number, AsiFeatChoice>>(initState?.asiChoices || {});
   const [featSearch, setFeatSearch] = useState<string>('');
-  const [featCategory, setFeatCategory] = useState<'Todos' | 'Combate' | 'Magia' | 'Utilidad' | 'General'>('Todos');
+  const [featCategory, setFeatCategory] = useState<'Todos' | 'Combate' | 'Magia' | 'Utilidad' | 'General' | 'Origen' | 'Bendición Épica'>('Todos');
   const [bonusCampaignFeat, setBonusCampaignFeat] = useState<boolean>(initState?.bonusCampaignFeat || false);
   const [isFeatPickerMaximized, setIsFeatPickerMaximized] = useState<boolean>(false);
   const [maximizedFeatSlotIdx, setMaximizedFeatSlotIdx] = useState<number>(0);
@@ -930,7 +972,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
           traitName: chosenLineage ? chosenLineage.name : sp.name,
         }));
         const hasHighElfCantrip =
-          sp.id === 'species-2024-elf' && chosenLineage?.id === 'lineage-high-elf';
+          sp.id === 'species-2024-elf' && chosenLineage?.id === 'high-elf';
         const effSpellConfig =
           sp.spellcastingAbilityChoice || sp.fixedSpellcastingAbility || effInnate.length > 0 || hasHighElfCantrip
             ? {
@@ -942,7 +984,11 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
               }
             : undefined;
         const humanExtraSkills =
-          sp.id === 'species-2024-human' && humanSkill2024 ? [humanSkill2024] : [];
+          sp.id === 'species-2024-human' && humanSkill2024
+            ? [humanSkill2024]
+            : sp.skillChoice && elfSkill2024
+            ? [elfSkill2024]
+            : [];
 
         return {
           id: sp.id,
@@ -972,7 +1018,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       }
     }
     return WIKIDOT_RACES.find((r) => r.id === selectedRaceId) || null;
-  }, [selectedRaceId, selectedEdition, isSpanish, speciesLineage2024, speciesSize2024, humanSkill2024]);
+  }, [selectedRaceId, selectedEdition, isSpanish, speciesLineage2024, speciesSize2024, humanSkill2024, elfSkill2024]);
 
   // Inicializar linaje y tamaño por defecto al cambiar de especie en 5.5e
   useEffect(() => {
@@ -1100,9 +1146,22 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     );
   }, [activeClass, activeSubclass, characterLevel, creatorClassDecisions, selectedEdition]);
 
-  const toggleCreatorClassDecision = (decisionId: string, optionName: string, maxCount: number) => {
+  const toggleCreatorClassDecision = (decisionId: string, optionName: string, maxCount: number, repeatable = false) => {
     setCreatorClassDecisions((prev) => {
       const current = prev[decisionId] || [];
+      if (repeatable) {
+        if (current.length >= maxCount) {
+          setThemedAlert({
+            isOpen: true,
+            title: isSpanish ? 'Límite de Opciones Alcanzado' : 'Selection Limit Reached',
+            subtitle: isSpanish ? 'Decisión de Clase' : 'Class Decision',
+            message: isSpanish ? `Solo puedes elegir ${maxCount} opción(es) para esta característica.` : `You can only choose ${maxCount} option(s) for this feature.`,
+            type: 'warning',
+          });
+          return prev;
+        }
+        return { ...prev, [decisionId]: [...current, optionName] };
+      }
       if (current.includes(optionName)) {
         return { ...prev, [decisionId]: current.filter((x) => x !== optionName) };
       }
@@ -1112,14 +1171,23 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       if (current.length >= maxCount) {
         setThemedAlert({
           isOpen: true,
-          title: 'Límite de Opciones Alcanzado',
-          subtitle: 'Decisión de Clase',
-          message: `Solo puedes elegir ${maxCount} opción(es) para esta característica.`,
+          title: isSpanish ? 'Límite de Opciones Alcanzado' : 'Selection Limit Reached',
+          subtitle: isSpanish ? 'Decisión de Clase' : 'Class Decision',
+          message: isSpanish ? `Solo puedes elegir ${maxCount} opción(es) para esta característica.` : `You can only choose ${maxCount} option(s) for this feature.`,
           type: 'warning',
         });
         return prev;
       }
       return { ...prev, [decisionId]: [...current, optionName] };
+    });
+  };
+
+  const removeOneCreatorClassDecision = (decisionId: string, optionName: string) => {
+    setCreatorClassDecisions((prev) => {
+      const current = [...(prev[decisionId] || [])];
+      const idx = current.lastIndexOf(optionName);
+      if (idx >= 0) current.splice(idx, 1);
+      return { ...prev, [decisionId]: current };
     });
   };
 
@@ -1134,30 +1202,37 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
             : bg.toolChoice
             ? bg.toolChoice.options[0]
             : bg.toolProficiency;
+        const effEquipment =
+          bgEquipmentChoice2024 === 'B'
+            ? (isSpanish ? 'Opción B: 50 po (en lugar de equipo del trasfondo)' : 'Option B: 50 gp (in place of background equipment)')
+            : (isSpanish ? bg.equipment : (bg.equipmentEn || bg.equipment));
         return {
           id: bg.id,
-          name: bg.name,
+          name: isSpanish ? bg.name : (bg.nameEn || bg.name),
           nameEn: bg.nameEn,
           orientation: 'PHB 2024',
+          featureName: isSpanish ? bg.featureName : (bg.featureNameEn || bg.featureName),
+          featureDescription: isSpanish ? bg.featureDescription : (bg.featureDescriptionEn || bg.featureDescription),
           description: isSpanish
             ? `${bg.description}\n\n**Dote de Origen (2024):** ${bg.feat}\n**Atributos Permitidos:** ${bg.abilityScores.map((a) => a.toUpperCase()).join(', ')}`
             : `${bg.descriptionEn || bg.description}\n\n**Origin Feat (2024):** ${bg.featEn || bg.feat}\n**Allowed Abilities:** ${bg.abilityScores.map((a) => a.toUpperCase()).join(', ')}`,
           skillProficiencies: bg.skills?.length ? [...bg.skills] : bg.skillProficiencies.split(/\s*(?:,| y | e )\s*/i).map((s) => s.trim()).filter(Boolean),
           toolProficiencies: chosenTool ? [chosenTool] : [],
-          equipmentText: bg.equipment,
-          suggestedEquipment: bg.equipment,
+          equipmentText: effEquipment,
+          suggestedEquipment: effEquipment,
+          equipmentItems: bg.equipmentItems,
           bonusFeatId: bg.bonusFeatId,
-          bonusFeatName: bg.feat,
+          bonusFeatName: isSpanish ? bg.feat : (bg.featEn || bg.feat),
           fixedLanguages: [],
           copper: 0,
           silver: 0,
-          gold: bg.startingGold ?? 50,
+          gold: bgEquipmentChoice2024 === 'B' ? 50 : (bg.startingGold ?? 50),
           platinum: 0,
         } as unknown as (typeof WIKIDOT_BACKGROUNDS)[number];
       }
     }
     return WIKIDOT_BACKGROUNDS.find((b) => b.id === selectedBackgroundId) || null;
-  }, [selectedBackgroundId, selectedEdition, isSpanish, backgroundTool2024]);
+  }, [selectedBackgroundId, selectedEdition, isSpanish, backgroundTool2024, bgEquipmentChoice2024]);
 
   const knownRacialLanguages = useMemo(() => {
     return activeRace?.languages && activeRace.languages.length > 0
@@ -1290,8 +1365,11 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     if (!activeClass) return false;
     const isBaseCaster = isSpellcasterClass(activeClass.name);
     if (!isBaseCaster) {
-      const sub = (selectedSubclassId || '').toLowerCase();
-      if ((sub.includes('arcano') || sub.includes('eldritch') || sub.includes('trickster')) && characterLevel >= 3) {
+      const sub = `${selectedSubclassId || ''} ${activeSubclass?.name || ''}`.toLowerCase();
+      if (
+        (sub.includes('arcano') || sub.includes('sobrenatural') || sub.includes('eldritch') || sub.includes('trickster')) &&
+        characterLevel >= 3
+      ) {
         return true;
       }
       return false;
@@ -1302,7 +1380,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       return false;
     }
     return true;
-  }, [activeClass, characterLevel, selectedSubclassId, selectedEdition]);
+  }, [activeClass, activeSubclass, characterLevel, selectedSubclassId, selectedEdition]);
 
   // Assign a roll or standard array value to a specific ability score
   const assignRollToStat = (sourceIdx: number, val: number, targetStat: keyof AbilityScores) => {
@@ -1428,6 +1506,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     } else {
       setSelectedEquipmentChoices({});
     }
+    setEquippedItems(null);
   }, [startingEquipmentConfig]);
 
   // Synchronize background choices when background changes
@@ -1519,13 +1598,26 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     setCustomBackgroundLanguageInput('');
   };
 
-  // Has Tactical Features for step 6 (Fighting styles, etc.)
+  // En 5.5e, los Estilos de Combate se eligen dentro de pendingCreationDecisions (fighterFightingStyle_1, etc.)
+  const effectiveFightingStyle = useMemo(() => {
+    if (selectedEdition === '5.5e') {
+      return (
+        creatorClassDecisions.fighterFightingStyle_1?.[0] ||
+        creatorClassDecisions.paladinFightingStyle_2?.[0] ||
+        creatorClassDecisions.rangerFightingStyle_2?.[0] ||
+        selectedFightingStyle
+      );
+    }
+    return selectedFightingStyle;
+  }, [selectedEdition, creatorClassDecisions, selectedFightingStyle]);
+
+  // Has Tactical Features for step 6 (Fighting styles, etc.) — en 5.5e ya va integrado en Decisiones de Clase
   const hasTacticalFeatures = useMemo(() => {
-    if (!activeClass) return false;
+    if (!activeClass || selectedEdition === '5.5e') return false;
     if (activeClass.id === 'guerrero' && characterLevel >= 1) return true;
     if (['paladin', 'explorador'].includes(activeClass.id) && characterLevel >= 2) return true;
     return false;
-  }, [activeClass, characterLevel]);
+  }, [activeClass, characterLevel, selectedEdition]);
 
   // Total flexible racial bonus points (any)
   const raceAnyCount = useMemo(() => {
@@ -1607,7 +1699,10 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       } else if (choice.type === 'feat' && choice.featId) {
         const feat = allFeatsCatalog.find((f) => f.id === choice.featId);
         if (feat?.abilityBonus) {
-          if (choice.featAbilityChoice) {
+          if (feat.abilityBonus.amount === 2 && choice.featAsiSplitMode === '+1+1') {
+            if (choice.featAbilityChoice) bonuses[choice.featAbilityChoice] += 1;
+            if (choice.featAbilityChoiceSecondary) bonuses[choice.featAbilityChoiceSecondary] += 1;
+          } else if (choice.featAbilityChoice) {
             bonuses[choice.featAbilityChoice] += feat.abilityBonus.amount;
           } else if (feat.abilityBonus.stats && feat.abilityBonus.stats.length === 1) {
             bonuses[feat.abilityBonus.stats[0]] += feat.abilityBonus.amount;
@@ -1619,18 +1714,57 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     return bonuses;
   }, [availableAsiCount, asiChoices, allFeatsCatalog]);
 
-  // Final Total Stats (Base + Racial Bonus + ASI/Feat Bonus, max 20)
+  // Final Total Stats (Base + Racial/Background Bonus + ASI/Feat Bonus, cap 20 / 25 / 30 según capstones y Bendiciones Épicas)
+  const statCaps: Record<keyof AbilityScores, number> = useMemo(() => {
+    const caps: Record<keyof AbilityScores, number> = { str: 20, dex: 20, con: 20, int: 20, wis: 20, cha: 20 };
+    for (let i = 0; i < availableAsiCount; i++) {
+      const c = asiChoices[i];
+      if (c?.type === 'feat' && c.featId) {
+        const feat = allFeatsCatalog.find((f) => f.id === c.featId);
+        const cap = (feat?.abilityBonus as any)?.maxCap;
+        if (cap && cap > 20) {
+          const st = c.featAbilityChoice || (feat?.abilityBonus?.stats?.length === 1 ? feat.abilityBonus.stats[0] : undefined);
+          if (st) caps[st] = Math.max(caps[st], cap);
+        }
+      }
+    }
+    if (characterLevel >= 20) {
+      if (activeClass?.id === 'barbaro') {
+        caps.str = Math.max(caps.str, selectedEdition === '5.5e' ? 25 : 24);
+        caps.con = Math.max(caps.con, selectedEdition === '5.5e' ? 25 : 24);
+      } else if (selectedEdition === '5.5e' && activeClass?.id === 'monje') {
+        caps.dex = Math.max(caps.dex, 25);
+        caps.wis = Math.max(caps.wis, 25);
+      }
+    }
+    return caps;
+  }, [availableAsiCount, asiChoices, allFeatsCatalog, characterLevel, activeClass, selectedEdition]);
+
+  const capstoneBonuses = useMemo(() => {
+    const extra: Record<keyof AbilityScores, number> = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+    if (characterLevel >= 20) {
+      if (activeClass?.id === 'barbaro') {
+        extra.str = 4;
+        extra.con = 4;
+      } else if (selectedEdition === '5.5e' && activeClass?.id === 'monje') {
+        extra.dex = 4;
+        extra.wis = 4;
+      }
+    }
+    return extra;
+  }, [characterLevel, activeClass, selectedEdition]);
+
   const finalStats: AbilityScores = useMemo(() => {
     const is2024 = selectedEdition === '5.5e';
     return {
-      str: Math.min(20, baseStats.str + (is2024 ? 0 : racialBonuses.str) + asiStatBonuses.str + background2024Bonuses.str),
-      dex: Math.min(20, baseStats.dex + (is2024 ? 0 : racialBonuses.dex) + asiStatBonuses.dex + background2024Bonuses.dex),
-      con: Math.min(20, baseStats.con + (is2024 ? 0 : racialBonuses.con) + asiStatBonuses.con + background2024Bonuses.con),
-      int: Math.min(20, baseStats.int + (is2024 ? 0 : racialBonuses.int) + asiStatBonuses.int + background2024Bonuses.int),
-      wis: Math.min(20, baseStats.wis + (is2024 ? 0 : racialBonuses.wis) + asiStatBonuses.wis + background2024Bonuses.wis),
-      cha: Math.min(20, baseStats.cha + (is2024 ? 0 : racialBonuses.cha) + asiStatBonuses.cha + background2024Bonuses.cha),
+      str: Math.min(statCaps.str, baseStats.str + (is2024 ? 0 : racialBonuses.str) + asiStatBonuses.str + background2024Bonuses.str + capstoneBonuses.str),
+      dex: Math.min(statCaps.dex, baseStats.dex + (is2024 ? 0 : racialBonuses.dex) + asiStatBonuses.dex + background2024Bonuses.dex + capstoneBonuses.dex),
+      con: Math.min(statCaps.con, baseStats.con + (is2024 ? 0 : racialBonuses.con) + asiStatBonuses.con + background2024Bonuses.con + capstoneBonuses.con),
+      int: Math.min(statCaps.int, baseStats.int + (is2024 ? 0 : racialBonuses.int) + asiStatBonuses.int + background2024Bonuses.int + capstoneBonuses.int),
+      wis: Math.min(statCaps.wis, baseStats.wis + (is2024 ? 0 : racialBonuses.wis) + asiStatBonuses.wis + background2024Bonuses.wis + capstoneBonuses.wis),
+      cha: Math.min(statCaps.cha, baseStats.cha + (is2024 ? 0 : racialBonuses.cha) + asiStatBonuses.cha + background2024Bonuses.cha + capstoneBonuses.cha),
     };
-  }, [baseStats, racialBonuses, asiStatBonuses, background2024Bonuses, selectedEdition]);
+  }, [baseStats, racialBonuses, asiStatBonuses, background2024Bonuses, selectedEdition, statCaps, capstoneBonuses]);
 
   const getMod = (val: number) => Math.floor((val - 10) / 2);
   const getModStr = (val: number) => {
@@ -1713,6 +1847,29 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     if (selectedEdition === '5.5e' && activeSpecies2024?.id === 'species-2024-human' && humanSkill2024) {
       set.add(humanSkill2024);
     }
+    if (selectedEdition === '5.5e' && activeSpecies2024?.skillChoice && elfSkill2024) {
+      set.add(elfSkill2024);
+    }
+
+    // Habilidades elegidas por decisiones de clase/subclase (Conocimiento Primordial, Aprendiz de Guerra, Errante Feérico, Colegial del Saber, Dominios)
+    [
+      'primalKnowledge_3',
+      'primalKnowledge_10',
+      'battleMasterStudentSkill_3',
+      'feyWandererSkill_3',
+      'loreBonusSkills',
+      'clericKnowledgeSkills',
+      'clericNatureSkill',
+      'clericOrderSkill',
+      'clericPeaceSkill',
+    ].forEach((decKey) => {
+      (creatorClassDecisions[decKey] || []).forEach((sk) => {
+        const clean = sk.split('(')[0].trim();
+        if (ALL_5E_SKILLS.some((s) => s.name === clean)) {
+          set.add(clean);
+        }
+      });
+    });
 
     Object.values(originFeatChoices).forEach((ofData) => {
       (ofData.skillsOrTools || []).forEach((item) => {
@@ -1723,7 +1880,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     });
 
     return Array.from(set);
-  }, [backgroundSkills, racialSkills, selectedClassSkills, bonusRacialSkills, asiChoices, selectedEdition, activeSpecies2024, humanSkill2024, originFeatChoices]);
+  }, [backgroundSkills, racialSkills, selectedClassSkills, bonusRacialSkills, asiChoices, selectedEdition, activeSpecies2024, humanSkill2024, elfSkill2024, creatorClassDecisions, originFeatChoices]);
 
   // Expertise (Pericia x2) configuration
   const expertiseConfig = useMemo(() => {
@@ -1763,9 +1920,17 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       lessonFeats.some((lf) => lf.toLowerCase().includes('duro') || lf.toLowerCase().includes('tough'));
     const toughBonus = hasTough ? 2 * characterLevel : 0;
 
-    return Math.max(1, level1Hp + additionalLevels * Math.max(1, avgPerLevel) + dwarfBonus + toughBonus);
+    // Draconic Sorcerer HP bonus (+1/lv from Lv1 in 5e; +3 at Lv3 +1/lv after in 5.5e = +characterLevel)
+    const isDraconicSorc =
+      activeClass?.id === 'hechicero' &&
+      (activeSubclass?.id.toLowerCase().includes('draconic') || activeSubclass?.name.toLowerCase().includes('dracónic') || activeSubclass?.name.toLowerCase().includes('draconic')) &&
+      characterLevel >= (selectedEdition === '5.5e' ? 3 : 1);
+    const draconicBonus = isDraconicSorc ? characterLevel : 0;
+
+    return Math.max(1, level1Hp + additionalLevels * Math.max(1, avgPerLevel) + dwarfBonus + toughBonus + draconicBonus);
   }, [
     activeClass,
+    activeSubclass,
     finalStats.con,
     characterLevel,
     selectedSubraceId,
@@ -1797,7 +1962,18 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
         }
       });
     }
-    if (activeBackground?.suggestedEquipment) {
+    if (selectedEdition === '5.5e' && activeBackground2024) {
+      if (bgEquipmentChoice2024 === 'B') {
+        list.push('[Equipo de Trasfondo] Opción B: +50 po adicionales (en lugar del equipo)');
+      } else if (activeBackground2024.equipmentItems && activeBackground2024.equipmentItems.length > 0) {
+        const chosenTool = backgroundTool2024 || activeBackground2024.toolChoice?.options[0] || activeBackground2024.toolProficiency || 'Herramientas';
+        activeBackground2024.equipmentItems.forEach((it) => {
+          list.push(it.replace('{toolChoice}', chosenTool));
+        });
+      } else if (activeBackground2024.equipment) {
+        list.push(`[Equipo de Trasfondo] ${activeBackground2024.equipment}`);
+      }
+    } else if (activeBackground?.suggestedEquipment) {
       list.push(`[Equipo de Trasfondo] ${activeBackground.suggestedEquipment}`);
     }
     if (activeBackground?.equipmentChoices) {
@@ -1813,7 +1989,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     }
     extraCustomEquipment.forEach((it) => list.push(it));
     return list;
-  }, [startingEquipmentConfig, selectedEquipmentChoices, customWeaponChoices, activeBackground, selectedBackgroundEquipmentChoices, extraCustomEquipment]);
+  }, [startingEquipmentConfig, selectedEquipmentChoices, customWeaponChoices, activeBackground, activeBackground2024, selectedEdition, bgEquipmentChoice2024, backgroundTool2024, selectedBackgroundEquipmentChoices, extraCustomEquipment]);
 
   // Active equipped items list: strictly equipable items only (no bedrolls, torches, rations)
   const activeEquippedList: string[] = useMemo(() => {
@@ -1863,32 +2039,47 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
 
   // Dynamic Armor Class Calculation based on equipped items, fighting styles, feats, and unarmored defense
   const calculatedAc = useMemo(() => {
-    const hasDualWielder = Object.values(asiChoices).some((c) => c.type === 'feat' && c.featId === 'combatiente-dos-armas');
+    const hasDualWielder = Object.values(asiChoices).some(
+      (c) => c.type === 'feat' && (c.featId === 'combatiente-dos-armas' || c.featId === 'feat-2024-dual-wielder')
+    );
 
     return calculateEquippedAc({
       equippedItems: activeEquippedList,
       stats: finalStats,
       characterClass: activeClass?.name || '',
+      subclass: activeSubclass?.name || '',
       raceId: activeRace?.id || '',
-      fightingStyle: selectedFightingStyle,
+      fightingStyle: effectiveFightingStyle,
       hasDualWielderFeat: hasDualWielder,
+      edition: selectedEdition,
+      level: characterLevel,
     });
-  }, [activeClass, activeRace, finalStats, selectedFightingStyle, asiChoices, activeEquippedList]);
+  }, [activeClass, activeSubclass, activeRace, finalStats, effectiveFightingStyle, asiChoices, activeEquippedList, selectedEdition, characterLevel]);
 
   // Dynamic Speed Calculation based on class features (Barbarian Fast Movement, Monk Unarmored Movement), feats, armor penalties, and race
   const calculatedSpeedResult = useMemo(() => {
-    const hasMobileFeat = Object.values(asiChoices).some((c) => c.type === 'feat' && (c.featId === 'movil' || c.featId === 'móvil' || c.featId === 'mobile'));
+    const chosenFeats = Object.values(asiChoices)
+      .filter((c) => c.type === 'feat' && c.featId)
+      .map((c) => allFeatsCatalog.find((f) => f.id === c.featId))
+      .filter(Boolean) as OfficialFeat[];
+    const hasSpeedFeat = chosenFeats.some(
+      (f) => ['movil', 'móvil', 'mobile', 'feat-2024-speedy'].includes(f.id)
+    );
+    const hasBoonSpeed = chosenFeats.some((f) => f.id === 'feat-2024-boon-of-speed');
 
     return calculateCharacterSpeed({
       baseSpeed: activeRace?.speed || '30 pies',
       characterClass: activeClass?.name || '',
+      subclass: activeSubclass?.name || '',
       level: characterLevel,
       equippedItems: activeEquippedList,
-      notes: hasMobileFeat ? 'Dote Móvil' : '',
+      notes: `${hasSpeedFeat ? 'Dote Móvil' : ''} ${hasBoonSpeed ? 'Bendición de la Velocidad' : ''}`.trim(),
       raceName: activeRace?.name || '',
       strength: finalStats.str,
+      edition: selectedEdition,
+      feats: chosenFeats.map((f) => ({ id: f.id, name: f.name, nameEn: f.nameEn })),
     });
-  }, [activeRace, activeClass, characterLevel, activeEquippedList, asiChoices, finalStats.str]);
+  }, [activeRace, activeClass, activeSubclass, characterLevel, activeEquippedList, asiChoices, allFeatsCatalog, finalStats.str, selectedEdition]);
 
   // Initiative Bonus (Dex mod + Alert feat (+5 in 5e, +PB in 5.5e) + War Magic wizard)
   const calculatedInitiative = useMemo(() => {
@@ -1921,25 +2112,37 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       skillBonus = profBonus;
     }
 
-    // Observant feat (+5 passive perception)
-    const hasObservant = Object.values(asiChoices).some((c) => c.type === 'feat' && c.featId === 'observador');
+    // Observant feat (+5 passive perception — en 5.5e ya no otorga +5 pasivo sino Pericia/Competencia)
+    const hasObservant = selectedEdition === '5e' && Object.values(asiChoices).some((c) => c.type === 'feat' && c.featId === 'observador');
     const featBonus = hasObservant ? 5 : 0;
 
     return 10 + wisMod + skillBonus + featBonus;
-  }, [finalStats.wis, totalSkills, validExpertiseSkills, profBonus, asiChoices]);
+  }, [finalStats.wis, totalSkills, validExpertiseSkills, profBonus, asiChoices, selectedEdition]);
 
   const savingThrows = useMemo(() => {
     const list = [...(activeClass?.savingThrows || [])];
     Object.values(asiChoices).forEach((c) => {
-      if (c.type === 'feat' && c.featId === 'resiliente' && c.featAbilityChoice) {
+      if (c.type === 'feat' && (c.featId === 'resiliente' || c.featId === 'feat-2024-resilient') && c.featAbilityChoice) {
         const statName = ABILITY_SCORE_EXPLANATIONS[c.featAbilityChoice]?.name;
         if (statName && !list.includes(statName)) {
           list.push(statName);
         }
       }
     });
+    if (activeClass?.id === 'monje' && characterLevel >= 14) {
+      (['Fuerza', 'Destreza', 'Constitución', 'Inteligencia', 'Sabiduría', 'Carisma']).forEach((s) => {
+        if (!list.includes(s)) list.push(s);
+      });
+    }
+    if (
+      activeClass?.id === 'explorador' &&
+      characterLevel >= 7 &&
+      (activeSubclass?.id.toLowerCase().includes('gloom') || activeSubclass?.name.toLowerCase().includes('penumbra') || activeSubclass?.name.toLowerCase().includes('sombrío'))
+    ) {
+      if (!list.includes('Sabiduría')) list.push('Sabiduría');
+    }
     return list;
-  }, [activeClass, asiChoices]);
+  }, [activeClass, activeSubclass, characterLevel, asiChoices]);
 
   // Wizard cantrips compendium list (for High Elf / Kobold / etc. cantrip choices)
   const wizardCantripsList = useMemo(() => {
@@ -2037,15 +2240,23 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       });
     };
 
-    // A) Iniciado en la Magia u otras dotes de Origen con conjuros
+    // A) Iniciado en la Magia u otras dotes con conjuros (Tocado por las Hadas / Sombras, Lanzador Ritual)
+    const spellFeatMatches = (id?: string) => {
+      if (!id) return false;
+      const low = id.toLowerCase();
+      return (
+        low.includes('magic-initiate') ||
+        low.includes('iniciado') ||
+        low.includes('fey-touched') ||
+        low.includes('shadow-touched') ||
+        low.includes('ritual-caster')
+      );
+    };
     const activeOriginKeys: { key: string; label: string; active: boolean }[] = [
       {
         key: 'background',
         label: `Iniciado en la Magia (${activeBackground?.name || 'Trasfondo'})`,
-        active: Boolean(
-          activeBackground?.bonusFeatId &&
-          (activeBackground.bonusFeatId.includes('magic-initiate') || activeBackground.bonusFeatId.includes('iniciado'))
-        ),
+        active: Boolean(spellFeatMatches(activeBackground?.bonusFeatId)),
       },
       {
         key: 'human-versatile',
@@ -2053,25 +2264,27 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
         active: Boolean(
           selectedEdition === '5.5e' &&
           activeSpecies2024?.id === 'species-2024-human' &&
-          (humanVersatileFeat2024.includes('magic-initiate') || humanVersatileFeat2024.includes('iniciado'))
-        ),
-      },
-      {
-        key: 'warlock-lessons',
-        label: 'Iniciado en la Magia (Lecciones de los Primeros)',
-        active: Boolean(
-          (creatorClassDecisions.warlockLessonsFeat || []).some(
-            (lf) => lf.toLowerCase().includes('iniciado') || lf.toLowerCase().includes('magic')
-          )
+          spellFeatMatches(humanVersatileFeat2024)
         ),
       },
     ];
+    (creatorClassDecisions.warlockLessonsFeat || []).forEach((lf, lIdx) => {
+      const low = lf.toLowerCase();
+      if (low.includes('iniciado') || low.includes('magic')) {
+        activeOriginKeys.push({
+          key: lIdx === 0 ? 'warlock-lessons' : `warlock-lessons-${lIdx}`,
+          label: `Iniciado en la Magia (Lecciones de los Primeros)`,
+          active: true,
+        });
+      }
+    });
 
     Object.entries(asiChoices).forEach(([slotKey, ch]) => {
-      if (ch?.type === 'feat' && ch.featId && (ch.featId.includes('magic-initiate') || ch.featId.includes('iniciado'))) {
+      if (ch?.type === 'feat' && spellFeatMatches(ch.featId)) {
+        const fObj = allFeatsCatalog.find((f) => f.id === ch.featId);
         activeOriginKeys.push({
           key: `asi-${slotKey}`,
-          label: 'Iniciado en la Magia (Dote)',
+          label: fObj?.name || 'Dote Mágica',
           active: true,
         });
       }
@@ -2087,6 +2300,12 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       if (data.level1Spell) {
         pushBonusSpell(data.level1Spell, `${fullLabel} • 1/descanso largo gratis`, key);
       }
+      const fLow = (data.featId || '').toLowerCase();
+      if (fLow.includes('fey-touched')) {
+        pushBonusSpell('Paso Brumoso', `${fullLabel} • 1/descanso largo gratis`, `${key}-misty`);
+      } else if (fLow.includes('shadow-touched')) {
+        pushBonusSpell('Invisibilidad', `${fullLabel} • 1/descanso largo gratis`, `${key}-invis`);
+      }
     });
 
     // B) Decisiones de clase que otorgan conjuros/trucos gratuitos fuera del límite base
@@ -2101,6 +2320,14 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       { key: 'clericNatureCantrip', label: 'Acólito de la Naturaleza' },
       { key: 'clericArcanaCantrips', label: 'Iniciado Arcano' },
       { key: 'clericDeathCantrip', label: 'Segador (Nigromancia)' },
+      { key: 'wizardSavantSpells_3', label: 'Sabio de Escuela (Grimorio Nv 3)' },
+      { key: 'wizardSavantSpell_5', label: 'Sabio de Escuela (Grimorio Nv 5)' },
+      { key: 'wizardSavantSpell_7', label: 'Sabio de Escuela (Grimorio Nv 7)' },
+      { key: 'wizardSavantSpell_9', label: 'Sabio de Escuela (Grimorio Nv 9)' },
+      { key: 'wizardSavantSpell_11', label: 'Sabio de Escuela (Grimorio Nv 11)' },
+      { key: 'wizardSavantSpell_13', label: 'Sabio de Escuela (Grimorio Nv 13)' },
+      { key: 'wizardSavantSpell_15', label: 'Sabio de Escuela (Grimorio Nv 15)' },
+      { key: 'wizardSavantSpell_17', label: 'Sabio de Escuela (Grimorio Nv 17)' },
     ];
     decisionSpellKeys.forEach(({ key, label }) => {
       (creatorClassDecisions[key] || []).forEach((spName) => pushBonusSpell(spName, label, key));
@@ -2113,6 +2340,9 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       }
       if (activeClass.id === 'paladin' && characterLevel >= 2) {
         pushBonusSpell('Castigo Divino', 'Castigo de Paladín (5.5e)', 'auto-paladin-smite');
+      }
+      if (activeClass.id === 'paladin' && characterLevel >= 5) {
+        pushBonusSpell('Encontrar Corcel', 'Corcel Fiel (Paladín 5.5e)', 'auto-paladin-steed');
       }
       if (activeClass.id === 'monje' && activeSubclass && characterLevel >= 3) {
         const subLow = `${activeSubclass.id} ${activeSubclass.name}`.toLowerCase();
@@ -2132,6 +2362,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     humanVersatileFeat2024,
     creatorClassDecisions,
     asiChoices,
+    allFeatsCatalog,
     originFeatChoices,
     activeClass,
     activeSubclass,
@@ -2152,6 +2383,13 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     });
   }, [grantedRacialSpells, grantedBonusFeatAndClassSpells]);
 
+  const effectiveSpellClassName = useMemo(() => {
+    if (!activeClass) return '';
+    if (isSpellcasterClass(activeClass.name)) return activeClass.name;
+    if (isCaster && activeSubclass?.name) return activeSubclass.name;
+    return activeClass.name;
+  }, [activeClass, activeSubclass, isCaster]);
+
   const spellLimits = useMemo(() => {
     if (!activeClass) {
       return {
@@ -2164,8 +2402,8 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
         explanation: 'Sin clase seleccionada',
       } as import('../data/spellsData').SpellcastingLimits;
     }
-    return getSpellcastingLimits(activeClass.name, characterLevel, finalStats, activeRace?.name || '', selectedEdition);
-  }, [activeClass, characterLevel, finalStats, activeRace, selectedEdition]);
+    return getSpellcastingLimits(effectiveSpellClassName, characterLevel, finalStats, activeRace?.name || '', selectedEdition);
+  }, [activeClass, effectiveSpellClassName, characterLevel, finalStats, activeRace, selectedEdition]);
 
   const filteredSpells = useMemo(() => {
     if (!activeClass) {
@@ -2177,8 +2415,8 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
         isCaster: false,
       };
     }
-    return filterSpellsForCharacter(activeClass.name, characterLevel, activeRace?.name || '', selectedEdition);
-  }, [activeClass, characterLevel, activeRace, selectedEdition]);
+    return filterSpellsForCharacter(effectiveSpellClassName, characterLevel, activeRace?.name || '', selectedEdition);
+  }, [activeClass, effectiveSpellClassName, characterLevel, activeRace, selectedEdition]);
 
   const getRequiredCasterLevel = (spellLevel: number) => {
     if (spellLevel <= 0) return 1;
@@ -2370,19 +2608,20 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     }
 
     // 3. Warlock Invocation: Lecciones de los Primeros
-    (creatorClassDecisions.warlockLessonsFeat || []).forEach((lessonChoice) => {
+    (creatorClassDecisions.warlockLessonsFeat || []).forEach((lessonChoice, lIdx) => {
       const cleanName = lessonChoice.split('(')[0].trim().toLowerCase();
       const lFeat = allFeatsCatalog.find(
         (f) => f.id === lessonChoice || f.name.toLowerCase().includes(cleanName) || f.nameEn.toLowerCase().includes(cleanName)
       );
       if (lFeat) {
+        const lessonKey = lIdx === 0 ? 'warlock-lessons' : `warlock-lessons-${lIdx}`;
         list.push({
           feat: lFeat,
           originLabel: 'Invocación: Lecciones de los Primeros',
           choice: {
             type: 'feat',
             featId: lFeat.id,
-            featSubChoices: formatOriginFeatSummary(originFeatChoices['warlock-lessons']),
+            featSubChoices: formatOriginFeatSummary(originFeatChoices[lessonKey]),
           },
         });
       }
@@ -2434,7 +2673,14 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
             generateAttackFromWeapon(customWeaponChoices[grpId], finalStats, profBonus, true)
           );
         } else if (opt?.attacks) {
-          attacks.push(...opt.attacks);
+          opt.attacks.forEach((atk) => {
+            const matchedWeapon = findWeaponByName(atk.name);
+            if (matchedWeapon) {
+              attacks.push(generateAttackFromWeapon(matchedWeapon, finalStats, profBonus, true));
+            } else {
+              attacks.push(atk);
+            }
+          });
         }
       });
     }
@@ -2604,6 +2850,9 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
         if (pact) slots = { [pact.slotLevel]: pact.count };
       } else if (cId === 'paladin' || cId === 'explorador' || cId === 'artifice') {
         slots = getHalfCasterSlotsTable(selectedEdition)[characterLevel] || {};
+      } else if (!isSpellcasterClass(activeClass.name)) {
+        const thirdLvl = Math.ceil(characterLevel / 3);
+        slots = FULL_CASTER_SLOTS_TABLE[thirdLvl] || {};
       } else {
         slots = FULL_CASTER_SLOTS_TABLE[characterLevel] || {};
       }
@@ -2628,7 +2877,12 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
             let line = `• ${feat.name}: ${feat.benefits.join(' ')}`;
             if (choice.featAbilityChoice) {
               const statName = ABILITY_SCORE_EXPLANATIONS[choice.featAbilityChoice]?.name || choice.featAbilityChoice;
-              line += ` [Mejora: +${feat.abilityBonus?.amount || 1} ${statName}]`;
+              if (feat.abilityBonus?.amount === 2 && choice.featAsiSplitMode === '+1+1' && choice.featAbilityChoiceSecondary) {
+                const statName2 = ABILITY_SCORE_EXPLANATIONS[choice.featAbilityChoiceSecondary]?.name || choice.featAbilityChoiceSecondary;
+                line += ` [Mejora: +1 ${statName}, +1 ${statName2}]`;
+              } else {
+                line += ` [Mejora: +${feat.abilityBonus?.amount || 1} ${statName}]`;
+              }
             }
             if (choice.featSubChoices && choice.featSubChoices.length > 0 && feat.subChoice) {
               const selectedNames = choice.featSubChoices.map(
@@ -2656,7 +2910,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       bonds.trim() ? `Vínculos & Lazos de Vida:\n${bonds.trim()}` : '',
       flaws.trim() ? `Defectos, Debilidades & Tentaciones:\n${flaws.trim()}` : '',
       backstoryBrief.trim() ? `Historia & Pasado del Héroe:\n${backstoryBrief.trim()}` : '',
-      activeBackground ? `Rasgo de Trasfondo (${activeBackground.name}):\n${activeBackground.featureName}: ${activeBackground.featureDescription}` : '',
+      activeBackground ? `Rasgo de Trasfondo (${activeBackground.name}):\n${activeBackground.featureName ? `${activeBackground.featureName}: ` : ''}${activeBackground.featureDescription || ''}` : '',
       featNotes,
       expertiseNotes,
       equipmentNotes,
@@ -2668,16 +2922,20 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       if (norm.includes('mago') || norm.includes('hechicero') || norm.includes('cler') || norm.includes('dru') || norm.includes('bard')) {
         const row = FULL_CASTER_SLOTS_TABLE[characterLevel] || {};
         casterSlots = Object.fromEntries(Object.entries(row).map(([k, max]) => [k, { max, used: 0 }]));
-      } else if (norm.includes('palad') || norm.includes('explorador') || norm.includes('ranger')) {
+      } else if (norm.includes('palad') || norm.includes('explorador') || norm.includes('ranger') || norm.includes('artif')) {
         const row = getHalfCasterSlotsTable(selectedEdition)[characterLevel] || {};
         casterSlots = Object.fromEntries(Object.entries(row).map(([k, max]) => [k, { max, used: 0 }]));
       } else if (norm.includes('brujo') || norm.includes('warlock')) {
         const pact = WARLOCK_PACT_SLOTS_TABLE[characterLevel] || { count: 1, slotLevel: 1 };
         casterSlots = { [`lvl${pact.slotLevel}`]: { max: pact.count, used: 0 } };
+      } else {
+        const thirdLvl = Math.ceil(characterLevel / 3);
+        const row = FULL_CASTER_SLOTS_TABLE[thirdLvl] || {};
+        casterSlots = Object.fromEntries(Object.entries(row).map(([k, max]) => [k, { max, used: 0 }]));
       }
     }
 
-    const spellAbility = activeClass?.spellcastingAbility;
+    const spellAbility = activeClass?.spellcastingAbility || (isCaster ? 'int' : undefined);
     const effectiveSpellAbility = spellAbility || (grantedRacialSpells.length > 0 ? effectiveRacialSpellAbility : (selectedSpells.length > 0 ? (
       finalStats.cha >= finalStats.wis && finalStats.cha >= finalStats.int ? 'cha' :
       finalStats.wis >= finalStats.int ? 'wis' : 'int'
@@ -2708,6 +2966,14 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       'bardMagicalSecrets_10',
       'bardMagicalSecrets_14',
       'bardMagicalSecrets_18',
+      'wizardSavantSpells_3',
+      'wizardSavantSpell_5',
+      'wizardSavantSpell_7',
+      'wizardSavantSpell_9',
+      'wizardSavantSpell_11',
+      'wizardSavantSpell_13',
+      'wizardSavantSpell_15',
+      'wizardSavantSpell_17',
     ];
     decisionSpellKeys.forEach((key) => {
       const chosen = creatorClassDecisions[key] || [];
@@ -2763,10 +3029,14 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     });
 
     const knowledgeLangs = creatorClassDecisions['clericKnowledgeLanguages'] || [];
+    const rangerLangs = creatorClassDecisions['rangerDeftLanguages_2'] || [];
+    const druidShepherdLangs = creatorClassDecisions['druidShepherdLanguage'] || [];
     const finalLanguagesList = Array.from(new Set([
       ...(activeRace?.languages || ['Común']),
       ...selectedBackgroundLanguages,
       ...knowledgeLangs.map((l) => l.split('(')[0].trim()),
+      ...rangerLangs.map((l) => l.split('(')[0].trim()),
+      ...druidShepherdLangs.map((l) => l.split('(')[0].trim()),
     ]));
 
     const charId = initialCharacter?.id || ('char-' + Date.now());
@@ -2860,12 +3130,19 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       feats: chosenFeatsList.map(({ feat, choice, originLabel }) => ({
         id: feat.id,
         name: feat.name,
+        nameEn: feat.nameEn,
         category: feat.category,
         origin: originLabel,
         summary: feat.description,
+        description: feat.description,
+        benefits: feat.benefits,
+        source: (feat as any).source,
         abilityBonus: choice.featAbilityChoice,
+        abilityChoice: choice.featAbilityChoice,
         subChoices: choice.featSubChoices,
       })),
+      fightingStyle: effectiveFightingStyle || undefined,
+      expertiseSkills: validExpertiseSkills,
       edition: selectedEdition,
       weaponMasteries: selectedWeaponMasteries,
       isDraft: false,
@@ -2875,6 +3152,8 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
         bgAsiMode2024,
         bgAsiStatPlusTwo,
         bgAsiStatPlusOne,
+        bgEquipmentChoice2024,
+        elfSkill2024,
         selectedWeaponMasteries,
         speciesLineage2024,
         speciesSize2024,
@@ -3334,7 +3613,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
               <div className="flex items-center gap-1 p-0.5 bg-[#180e07]/90 rounded-lg border border-[#8c672b]/60 shadow-xs">
                 <button
                   type="button"
-                  onClick={() => setSelectedEdition('5e')}
+                  onClick={() => handleEditionChange('5e')}
                   style={{
                     backgroundImage: `url(${selectedEdition === '5e' ? './assets/ui/sheet_small_btn_active.png' : './assets/ui/sheet_small_btn.png'})`,
                     backgroundSize: '100% 100%',
@@ -3350,7 +3629,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSelectedEdition('5.5e')}
+                  onClick={() => handleEditionChange('5.5e')}
                   style={{
                     backgroundImage: `url(${selectedEdition === '5.5e' ? './assets/ui/sheet_small_btn_active.png' : './assets/ui/sheet_small_btn.png'})`,
                     backgroundSize: '100% 100%',
@@ -3716,7 +3995,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                     <div className="flex items-center gap-2 p-1 bg-[#1c140e]/90 rounded-xl border border-[#b88c32]/50 shrink-0">
                       <button
                         type="button"
-                        onClick={() => setSelectedEdition('5e')}
+                        onClick={() => handleEditionChange('5e')}
                         style={{
                           backgroundImage: `url(${selectedEdition === '5e' ? './assets/ui/sheet_small_btn_active.png' : './assets/ui/sheet_small_btn.png'})`,
                           backgroundSize: '100% 100%',
@@ -3732,7 +4011,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setSelectedEdition('5.5e')}
+                        onClick={() => handleEditionChange('5.5e')}
                         style={{
                           backgroundImage: `url(${selectedEdition === '5.5e' ? './assets/ui/sheet_small_btn_active.png' : './assets/ui/sheet_small_btn.png'})`,
                           backgroundSize: '100% 100%',
@@ -4549,15 +4828,43 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                             </div>
                           )}
 
+                          {/* Elección de Habilidad de Especie (ej. Sentidos Agudos del Elfo 5.5e) */}
+                          {activeSpecies2024.skillChoice && (
+                            <div className="p-3 bg-[#f4e8d2]/70 rounded-xl border border-[#b88c32] space-y-2">
+                              <span className="text-[11px] font-bold text-[#4a361c] uppercase block">
+                                Sentidos Agudos (Elige 1 Competencia):
+                              </span>
+                              <div className="flex flex-wrap gap-1.5">
+                                {activeSpecies2024.skillChoice.options.map((sk) => {
+                                  const isSel = elfSkill2024 === sk;
+                                  return (
+                                    <button
+                                      key={sk}
+                                      type="button"
+                                      onClick={() => setElfSkill2024(sk)}
+                                      className={`px-3 py-1 rounded-lg border text-xs font-bold cursor-pointer transition ${
+                                        isSel
+                                          ? 'bg-[#8c672b] text-white border-[#8c672b] shadow-xs'
+                                          : 'bg-white text-[#4a361c] border-[#d6c4aa] hover:border-[#8c672b]'
+                                      }`}
+                                    >
+                                      {isSel ? '✓ ' : ''}{sk}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
                           {/* Aptitud mágica y truco innato (Elfo / Gnomo / Tiefling / Aasimar) */}
                           {activeRace?.spellcastingConfig && (
                             <div className="p-3 bg-[#f7f2fc] rounded-xl border border-[#c8b2df] space-y-2.5">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-[11px] font-fantasy font-bold text-[#41216b] uppercase">
-                                  ✨ Aptitud Mágica del Linaje (INT / SAB / CAR):
+                                  ✨ Aptitud Mágica del Linaje ({(activeRace.spellcastingConfig.abilityChoices || ['int', 'wis', 'cha']).map((a) => a === 'int' ? 'INT' : a === 'wis' ? 'SAB' : 'CAR').join(' / ')}):
                                 </span>
                                 <div className="flex gap-1.5">
-                                  {(['int', 'wis', 'cha'] as const).map((ab) => {
+                                  {((activeRace.spellcastingConfig.abilityChoices || (['int', 'wis', 'cha'] as const)) as readonly ('int' | 'wis' | 'cha')[]).map((ab) => {
                                     const active = effectiveRacialSpellAbility === ab;
                                     const label = ab === 'int' ? 'INT' : ab === 'wis' ? 'SAB' : 'CAR';
                                     return (
@@ -5168,7 +5475,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                       {(['str', 'dex', 'con', 'int', 'wis', 'cha'] as (keyof AbilityScores)[]).map((st) => {
                         const isAssigned = assignedStats[st] !== undefined;
                         const base = isAssigned ? assignedStats[st]! : '--';
-                        const race = racialBonuses[st];
+                        const race = selectedEdition === '5.5e' ? background2024Bonuses[st] : racialBonuses[st];
                         const asi = asiStatBonuses[st] || 0;
                         const total = isAssigned ? finalStats[st] : '--';
                         const mod = isAssigned ? getModStr(finalStats[st]) : '--';
@@ -5424,7 +5731,10 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                               <div className="space-y-3">
                                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    {(['Todos', 'Combate', 'Magia', 'Utilidad', 'General'] as const).map((cat) => (
+                                    {(selectedEdition === '5.5e'
+                                      ? (['Todos', 'Origen', 'General', 'Combate', 'Bendición Épica'] as const)
+                                      : (['Todos', 'Combate', 'Magia', 'Utilidad', 'General'] as const)
+                                    ).map((cat) => (
                                       <button
                                         key={cat}
                                         type="button"
@@ -5435,7 +5745,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                                             : 'bg-white text-[#5c4a35] border border-[#d6c4aa]'
                                         }`}
                                       >
-                                        {isSpanish ? cat : ({ Todos: 'All', Combate: 'Combat', Magia: 'Magic', Utilidad: 'Utility', General: 'General' }[cat] || cat)}
+                                        {isSpanish ? cat : ({ Todos: 'All', Combate: 'Combat', Magia: 'Magic', Utilidad: 'Utility', General: 'General', Origen: 'Origin', 'Bendición Épica': 'Epic Boon' }[cat] || cat)}
                                       </button>
                                     ))}
                                   </div>
@@ -5469,6 +5779,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[46vh] overflow-y-auto pr-1">
                                   {getFeatsForEdition(selectedEdition)
                                     .filter((feat) => {
+                                      if (feat.prerequisiteLevel && characterLevel < feat.prerequisiteLevel) return false;
                                       if (featCategory !== 'Todos') {
                                         const catNorm = feat.category.toLowerCase();
                                         const filNorm = featCategory.toLowerCase();
@@ -5493,6 +5804,8 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                                             type: 'feat',
                                             featId: undefined,
                                             featAbilityChoice: undefined,
+                                            featAbilityChoiceSecondary: undefined,
+                                            featAsiSplitMode: undefined,
                                             featSubChoices: [],
                                           });
                                           return;
@@ -5501,13 +5814,15 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                                           type: 'feat',
                                           featId: feat.id,
                                           featAbilityChoice: feat.abilityBonus?.stats?.length === 1 ? feat.abilityBonus.stats[0] : undefined,
+                                          featAbilityChoiceSecondary: undefined,
+                                          featAsiSplitMode: feat.abilityBonus?.amount === 2 ? '+2' : undefined,
                                           featSubChoices: [],
                                         });
                                       };
 
                                       const needsOriginPicker =
                                         isFeatSelected &&
-                                        ['magic-initiate', 'iniciado', 'skilled', 'habil', 'crafter', 'artesano', 'musician', 'musico'].some((k) =>
+                                        ['magic-initiate', 'iniciado', 'skilled', 'habil', 'crafter', 'artesano', 'musician', 'musico', 'fey-touched', 'shadow-touched', 'ritual-caster'].some((k) =>
                                           feat.id.toLowerCase().includes(k)
                                         );
 
@@ -5838,7 +6153,9 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                                     if (!term) return true;
                                     return opt.name.toLowerCase().includes(term) || opt.desc.toLowerCase().includes(term);
                                   }).map((opt) => {
-                                    const isSelected = selectedList.includes(opt.name);
+                                    const selectedCount = selectedList.filter((x) => x === opt.name).length;
+                                    const isSelected = selectedCount > 0;
+                                    const isRepeatable = Boolean((opt as any).repeatable);
                                     const optKi = (opt as any).kiCost;
                                     const optLevel = (opt as any).minLevel;
 
@@ -5856,15 +6173,31 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                                             <button
                                               type="button"
                                               onClick={() =>
-                                                toggleCreatorClassDecision(dec.id, opt.name, dec.countNeeded)
+                                                toggleCreatorClassDecision(dec.id, opt.name, dec.countNeeded, isRepeatable)
                                               }
                                               className="text-left flex-1 cursor-pointer font-fantasy font-bold text-xs text-[#2c221a] hover:text-[#8c672b] transition flex items-center gap-1.5"
                                             >
                                               {isSelected && <Check className="w-3.5 h-3.5 text-[#8c672b] shrink-0" />}
-                                              <span>{isSpanish ? opt.name : translateDndTitle(opt.name)}</span>
+                                              <span>
+                                                {isSpanish ? opt.name : translateDndTitle(opt.name)}
+                                                {isRepeatable && selectedCount > 1 ? ` (×${selectedCount})` : ''}
+                                              </span>
                                             </button>
 
                                             <div className="flex items-center gap-1 shrink-0">
+                                              {isRepeatable && isSelected && (
+                                                <button
+                                                  type="button"
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    removeOneCreatorClassDecision(dec.id, opt.name);
+                                                  }}
+                                                  title="Quitar 1 selección"
+                                                  className="px-1.5 py-0.5 text-[10px] font-bold bg-white border border-[#d6c4aa] rounded text-[#7a311e] hover:bg-rose-50 cursor-pointer"
+                                                >
+                                                  −
+                                                </button>
+                                              )}
                                               {optKi !== undefined && (
                                                 <span className="text-[10px] font-mono text-[#8c672b] bg-white/80 px-1.5 py-0.5 rounded border border-[#d6c4aa]">
                                                   {optKi > 0 ? `${optKi} Ki` : '0 Ki'}
@@ -5929,17 +6262,18 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                                       (f) => f.name.toLowerCase().includes(cleanLesson) || chosenName.toLowerCase().includes(f.nameEn.toLowerCase())
                                     );
                                     if (!matchedFeat) return null;
+                                    const lessonKey = lIdx === 0 ? 'warlock-lessons' : `warlock-lessons-${lIdx}`;
                                     return (
                                       <OriginFeatSubChoicePicker
                                         key={`warlock-lesson-picker-${lIdx}-${matchedFeat.id}`}
                                         featId={matchedFeat.id}
                                         featName={matchedFeat.name}
                                         edition={selectedEdition}
-                                        value={originFeatChoices['warlock-lessons'] || { featId: matchedFeat.id }}
+                                        value={originFeatChoices[lessonKey] || { featId: matchedFeat.id }}
                                         onChange={(nextData) =>
                                           setOriginFeatChoices((prev) => ({
                                             ...prev,
-                                            'warlock-lessons': nextData,
+                                            [lessonKey]: nextData,
                                           }))
                                         }
                                         onInspectSpell={(sp) => setInspectingSpell(sp)}
@@ -6147,19 +6481,30 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                     </div>
                   )}
 
-                  {/* 2024 WEAPON MASTERY PICKER (MARTIAL CLASSES) */}
-                  {selectedEdition === '5.5e' && (
-                    <Creator2024WeaponMasteryPicker
-                      classNameString={activeClass?.name || ''}
-                      characterLevel={characterLevel}
-                      selectedMasteries={selectedWeaponMasteries}
-                      onToggleMastery={(m) => {
-                        setSelectedWeaponMasteries((prev) =>
-                          prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]
-                        );
-                      }}
-                    />
-                  )}
+                  {/* 2024 WEAPON MASTERY PICKER (MARTIAL CLASSES + WEAPON MASTER FEAT) */}
+                  {selectedEdition === '5.5e' && (() => {
+                    const hasWeaponMaster2024 = Object.values(asiChoices).some(
+                      (c) => c?.type === 'feat' && c.featId === 'feat-2024-weapon-master'
+                    );
+                    const masteryCap =
+                      getWeaponMasteryLimit2024(activeClass?.name || '', characterLevel) +
+                      (hasWeaponMaster2024 ? 1 : 0);
+                    return (
+                      <Creator2024WeaponMasteryPicker
+                        classNameString={activeClass?.name || ''}
+                        characterLevel={characterLevel}
+                        extraMasteryCount={hasWeaponMaster2024 ? 1 : 0}
+                        selectedMasteries={selectedWeaponMasteries}
+                        onToggleMastery={(m) => {
+                          setSelectedWeaponMasteries((prev) => {
+                            if (prev.includes(m)) return prev.filter((x) => x !== m);
+                            if (prev.length >= masteryCap) return prev;
+                            return [...prev, m];
+                          });
+                        }}
+                      />
+                    );
+                  })()}
                 </div>
               )}
 
@@ -6283,6 +6628,9 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                         setBgAsiStatPlusTwo={setBgAsiStatPlusTwo}
                         bgAsiStatPlusOne={bgAsiStatPlusOne}
                         setBgAsiStatPlusOne={setBgAsiStatPlusOne}
+                        bgEquipmentChoice={bgEquipmentChoice2024}
+                        setBgEquipmentChoice={setBgEquipmentChoice2024}
+                        onInspect={(data) => setInspectingCompendium(data)}
                       />
 
                       {activeBackground2024 && (
@@ -6350,6 +6698,55 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                           />
                         </div>
                       )}
+
+                      {/* PHB 2024 Languages (+2 Standard Languages beyond Common) */}
+                      <div id="creator-2024-languages" className="p-4 bg-[#fcf9f2] rounded-xl border border-[#d6c4aa] shadow-xs space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2d2bc] pb-2">
+                          <div>
+                            <h5 className="font-fantasy font-bold text-xs text-[#4a361c] uppercase flex items-center gap-1.5">
+                              <Languages className="w-4 h-4 text-[#8c672b]" />
+                              {isSpanish ? 'Idiomas del Personaje (PHB 2024: Común + 2 Adicionales)' : 'Character Languages (PHB 2024: Common + 2 Additional)'}
+                            </h5>
+                            <p className="text-[11px] text-[#7a6448] mt-0.5">
+                              {isSpanish ? 'En las reglas 2024 todos los aventureros dominan Común más 2 idiomas de tu elección.' : 'Under 2024 rules every adventurer speaks Common plus 2 languages of your choice.'}
+                            </p>
+                          </div>
+                          <span className="text-[11px] font-bold text-[#8c672b] bg-[#f5ede0] px-2.5 py-0.5 rounded-full border border-[#d6c4aa]">
+                            {selectedBackgroundLanguages.length} / 2 {isSpanish ? 'elegidos' : 'selected'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5">
+                          {OFFICIAL_5E_LANGUAGES.filter((l) => l.name.toLowerCase() !== 'común' && l.name.toLowerCase() !== 'comun').map((lang) => {
+                            const isSel = selectedBackgroundLanguages.includes(lang.name);
+                            return (
+                              <button
+                                key={`lang2024-${lang.id}`}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedBackgroundLanguages((prev) => {
+                                    if (prev.includes(lang.name)) return prev.filter((x) => x !== lang.name);
+                                    if (prev.length >= 2) return [...prev.slice(1), lang.name];
+                                    return [...prev, lang.name];
+                                  });
+                                }}
+                                className={`p-2 rounded-lg text-left text-xs font-fantasy transition flex flex-col justify-between border cursor-pointer ${
+                                  isSel
+                                    ? 'bg-[#8c672b] text-white border-[#6a4f21] shadow-xs'
+                                    : 'bg-[#faf6ee] text-[#4a361c] border-[#d6c4aa] hover:bg-[#ebdcc4]'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="font-bold">{isSpanish ? lang.name : (lang.nameEn || lang.name)}</span>
+                                  {isSel && <Check className="w-3.5 h-3.5 text-white" />}
+                                </div>
+                                <span className={`text-[9px] mt-0.5 ${isSel ? 'text-amber-100' : 'text-[#7a6448]'}`}>
+                                  {isSpanish ? lang.type : (lang.type === 'Exótico' ? 'Exotic' : 'Standard')}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
                   ) : (
                     <>
@@ -7713,7 +8110,10 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                                 return (
                                   <div
                                     key={option.id}
-                                    onClick={() => setSelectedEquipmentChoices((prev) => ({ ...prev, [group.id]: option.id }))}
+                                    onClick={() => {
+                                      setSelectedEquipmentChoices((prev) => ({ ...prev, [group.id]: option.id }));
+                                      setEquippedItems(null);
+                                    }}
                                     className={`p-3.5 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between ${
                                       isSelected
                                         ? 'bg-[#eddcc4] border-2 border-[#8c672b] shadow-md text-[#2c241b]'
@@ -9795,7 +10195,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                       {(['str', 'dex', 'con', 'int', 'wis', 'cha'] as (keyof AbilityScores)[]).map((st) => {
                         const isAssigned = assignedStats[st] !== undefined;
                         const base = isAssigned ? assignedStats[st]! : '--';
-                        const race = racialBonuses[st];
+                        const race = selectedEdition === '5.5e' ? background2024Bonuses[st] : racialBonuses[st];
                         const asi = asiStatBonuses[st] || 0;
                         const total = isAssigned ? finalStats[st] : '--';
                         const mod = isAssigned ? getModStr(finalStats[st]) : '--';
@@ -10745,7 +11145,10 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
             {/* Filter bar */}
             <div className="bg-[#ede1ce] border-b border-[#d6c4aa] p-3 px-6 flex flex-col md:flex-row items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                {(['Todos', 'Combate', 'Magia', 'Utilidad', 'General'] as const).map((cat) => (
+                {(selectedEdition === '5.5e'
+                  ? (['Todos', 'Origen', 'General', 'Combate', 'Bendición Épica'] as const)
+                  : (['Todos', 'Combate', 'Magia', 'Utilidad', 'General'] as const)
+                ).map((cat) => (
                   <button
                     key={`max-cat-${cat}`}
                     type="button"
@@ -10756,7 +11159,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                         : 'bg-white text-[#5c4a35] border border-[#d6c4aa]'
                     }`}
                   >
-                    {isSpanish ? cat : ({ Todos: 'All', Combate: 'Combat', Magia: 'Magic', Utilidad: 'Utility', General: 'General' }[cat] || cat)}
+                    {isSpanish ? cat : ({ Todos: 'All', Combate: 'Combat', Magia: 'Magic', Utilidad: 'Utility', General: 'General', Origen: 'Origin', 'Bendición Épica': 'Epic Boon' }[cat] || cat)}
                   </button>
                 ))}
               </div>
@@ -10798,6 +11201,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {getFeatsForEdition(selectedEdition)
                       .filter((feat) => {
+                        if (feat.prerequisiteLevel && characterLevel < feat.prerequisiteLevel) return false;
                         if (featCategory !== 'Todos') {
                           const catNorm = feat.category.toLowerCase();
                           const filNorm = featCategory.toLowerCase();
@@ -10822,6 +11226,8 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                               type: 'feat',
                               featId: undefined,
                               featAbilityChoice: undefined,
+                              featAbilityChoiceSecondary: undefined,
+                              featAsiSplitMode: undefined,
                               featSubChoices: [],
                             });
                             return;
@@ -10830,20 +11236,44 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                             type: 'feat',
                             featId: feat.id,
                             featAbilityChoice: feat.abilityBonus?.stats?.length === 1 ? feat.abilityBonus.stats[0] : undefined,
+                            featAbilityChoiceSecondary: undefined,
+                            featAsiSplitMode: feat.abilityBonus?.amount === 2 ? '+2' : undefined,
                             featSubChoices: [],
                           });
                         };
 
+                        const needsOriginPicker =
+                          isFeatSelected &&
+                          ['magic-initiate', 'iniciado', 'skilled', 'habil', 'crafter', 'artesano', 'musician', 'musico', 'fey-touched', 'shadow-touched', 'ritual-caster'].some((k) =>
+                            feat.id.toLowerCase().includes(k)
+                          );
+
                         return (
-                          <FeatCard
-                            key={`max-feat-${feat.id}`}
-                            feat={feat}
-                            isSelected={isFeatSelected}
-                            onSelect={handleSelectFeat}
-                            onInspect={(data) => setInspectingCompendium(data)}
-                            currentChoice={currentChoice}
-                            setSlotChoice={setSlotChoice}
-                          />
+                          <div key={`max-feat-${feat.id}`} className="space-y-1.5">
+                            <FeatCard
+                              feat={feat}
+                              isSelected={isFeatSelected}
+                              onSelect={handleSelectFeat}
+                              onInspect={(data) => setInspectingCompendium(data)}
+                              currentChoice={currentChoice}
+                              setSlotChoice={setSlotChoice}
+                            />
+                            {needsOriginPicker && (
+                              <OriginFeatSubChoicePicker
+                                featId={feat.id}
+                                featName={feat.name}
+                                edition={selectedEdition}
+                                value={originFeatChoices[`asi-${maximizedFeatSlotIdx}`] || { featId: feat.id }}
+                                onChange={(nextData) =>
+                                  setOriginFeatChoices((prev) => ({
+                                    ...prev,
+                                    [`asi-${maximizedFeatSlotIdx}`]: nextData,
+                                  }))
+                                }
+                                onInspectSpell={(sp) => setInspectingSpell(sp)}
+                              />
+                            )}
+                          </div>
                         );
                       })}
                   </div>
@@ -10956,7 +11386,21 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
 
             {/* Scrollable Categories Accordion */}
             <div className="flex-1 overflow-y-auto p-6 bg-[#fbf7ee] space-y-4">
-              {groupedBackgrounds.length === 0 ? (
+              {selectedEdition === '5.5e' ? (
+                <Creator2024BackgroundPicker
+                  selectedBackgroundId={selectedBackgroundId}
+                  onSelectBackground={(id) => setSelectedBackgroundId(id)}
+                  bgAsiMode={bgAsiMode2024}
+                  setBgAsiMode={setBgAsiMode2024}
+                  bgAsiStatPlusTwo={bgAsiStatPlusTwo}
+                  setBgAsiStatPlusTwo={setBgAsiStatPlusTwo}
+                  bgAsiStatPlusOne={bgAsiStatPlusOne}
+                  setBgAsiStatPlusOne={setBgAsiStatPlusOne}
+                  bgEquipmentChoice={bgEquipmentChoice2024}
+                  setBgEquipmentChoice={setBgEquipmentChoice2024}
+                  onInspect={(data) => setInspectingCompendium(data)}
+                />
+              ) : groupedBackgrounds.length === 0 ? (
                 <div className="p-12 text-center text-sm text-[#7a6448] italic bg-[#f5ede0] rounded-xl border border-[#d6c4aa]">
                   {isSpanish ? 'No se encontraron trasfondos con los filtros actuales.' : 'No backgrounds found matching current filters.'}
                 </div>

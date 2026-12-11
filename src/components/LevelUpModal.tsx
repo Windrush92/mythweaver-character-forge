@@ -16,6 +16,9 @@ import {
   getMaxSpellLevelForClass,
 } from '../data/wikidotData';
 import { WIKIDOT_RACES } from '../data/wikidotRacesData';
+import { DND_2024_SPECIES } from '../data/dnd2024/speciesData2024';
+import { getWeaponMasteryLimit2024 } from '../data/dnd2024/classesData2024';
+import { Creator2024WeaponMasteryPicker } from './Creator2024WeaponMasteryPicker';
 import { OFFICIAL_SPELLS_COMPENDIUM, isSpellcasterClass, findSpellByNameOrAlias, getCompendiumForEdition, filterSpellsForCharacter } from '../data/spellsData';
 import {
   OFFICIAL_5E_FEATS,
@@ -227,6 +230,8 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
   const [featSearchTerm, setFeatSearchTerm] = useState<string>('');
   const [featCategoryFilter, setFeatCategoryFilter] = useState<string>('all');
   const [featHalfStatChoice, setFeatHalfStatChoice] = useState<keyof AbilityScores>('str');
+  const [featHalfStatChoiceSecondary, setFeatHalfStatChoiceSecondary] = useState<keyof AbilityScores>('dex');
+  const [featAsiSplitMode, setFeatAsiSplitMode] = useState<'+2' | '+1+1'>('+2');
   const [selectedFeatSubChoices, setSelectedFeatSubChoices] = useState<string[]>([]);
   const [featOriginSubChoice, setFeatOriginSubChoice] = useState<OriginFeatChoiceData>({
     featId: '',
@@ -237,15 +242,46 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
     spellList: 'Mago',
     spellAbility: 'cha',
   });
-  const [lessonsOriginSubChoice, setLessonsOriginSubChoice] = useState<OriginFeatChoiceData>({
-    featId: '',
-    skillsOrTools: [],
-    tools: [],
-    cantrips: [],
-    level1Spell: '',
-    spellList: 'Mago',
-    spellAbility: 'cha',
-  });
+  const [warlockLessonsSubChoices, setWarlockLessonsSubChoices] = useState<Record<number, OriginFeatChoiceData>>({});
+  const [updatedWeaponMasteriesState, setUpdatedWeaponMasteriesState] = useState<string[]>(
+    character.weaponMasteries || []
+  );
+
+  // Límites de atributo actuales (20 base, 30 con Bendición Épica con maxCap 30, 24/25 en capstones Nv 20)
+  const statCaps = useMemo(() => {
+    const caps: Record<keyof AbilityScores, number> = { str: 20, dex: 20, con: 20, int: 20, wis: 20, cha: 20 };
+    (character.feats || []).forEach((cf) => {
+      const catFeat = DND_2024_AS_OFFICIAL_FEATS.find((df) => df.id === cf.id);
+      const maxCap = (catFeat?.abilityBonus as any)?.maxCap;
+      if (maxCap && maxCap > 20) {
+        const st = cf.abilityChoice || (catFeat?.abilityBonus?.stats?.length === 1 ? catFeat.abilityBonus.stats[0] : undefined);
+        if (st) caps[st] = Math.max(caps[st], maxCap);
+        if (cf.abilityChoiceSecondary) caps[cf.abilityChoiceSecondary] = Math.max(caps[cf.abilityChoiceSecondary], maxCap);
+      }
+    });
+    if (selectedFeat) {
+      const maxCap = (selectedFeat.abilityBonus as any)?.maxCap;
+      if (maxCap && maxCap > 20) {
+        if (featAsiSplitMode === '+1+1' && selectedFeat.abilityBonus?.amount === 2) {
+          caps[featHalfStatChoice] = Math.max(caps[featHalfStatChoice], maxCap);
+          caps[featHalfStatChoiceSecondary] = Math.max(caps[featHalfStatChoiceSecondary], maxCap);
+        } else {
+          const st = (selectedFeat.abilityBonus?.flexible ? featHalfStatChoice : selectedFeat.abilityBonus?.stats?.[0]) as keyof AbilityScores | undefined;
+          if (st) caps[st] = Math.max(caps[st], maxCap);
+        }
+      }
+    }
+    if (newClassLevel >= 20) {
+      if (classNorm.includes('barbaro') || classNorm.includes('bárbaro') || classNorm.includes('barbarian')) {
+        caps.str = Math.max(caps.str, is55e ? 25 : 24);
+        caps.con = Math.max(caps.con, is55e ? 25 : 24);
+      } else if (is55e && (classNorm.includes('monje') || classNorm.includes('monk'))) {
+        caps.dex = Math.max(caps.dex, 25);
+        caps.wis = Math.max(caps.wis, 25);
+      }
+    }
+    return caps;
+  }, [character.feats, selectedFeat, featAsiSplitMode, featHalfStatChoice, featHalfStatChoiceSecondary, newClassLevel, classNorm, is55e]);
 
   // Dwarf / Tough passive & newly selected HP bonuses (5.5e & 5e)
   const raceLowerForHp = (character.race || '').toLowerCase();
@@ -267,19 +303,28 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
   const alreadyHasToughFeat =
     existingFeatTokens.has('duro') ||
     existingFeatTokens.has('tough') ||
+    existingFeatTokens.has('feat-2024-tough') ||
+    existingFeatTokens.has('duro (tough)') ||
     notesLowerForHp.includes('dote adquirida: duro');
   const pickingToughAsAsiFeat =
     isAsiLevel &&
     asiType === 'feat' &&
-    Boolean(selectedFeat && (selectedFeat.id === 'duro' || selectedFeat.name.toLowerCase().startsWith('duro')));
+    Boolean(selectedFeat && (selectedFeat.id === 'duro' || selectedFeat.id === 'feat-2024-tough' || selectedFeat.name.toLowerCase().startsWith('duro')));
+
+  const isDraconicSorcHp =
+    isSorcererClass &&
+    (subNorm.includes('draconic') || subNorm.includes('dracónic') || subNorm.includes('dracónico')) &&
+    (is55e ? newClassLevel >= 3 : newClassLevel >= 1);
+  const draconicHpBonusThisLevel = isDraconicSorcHp ? (is55e && newClassLevel === 3 ? 3 : 1) : 0;
 
   const autoAncestryFeatHpBonus = useMemo(() => {
     let bonus = 0;
     if (hasDwarfHpPerLevel) bonus += 1;
     if (alreadyHasToughFeat) bonus += 2;
     else if (pickingToughAsAsiFeat) bonus += 2 * newLevel;
+    bonus += draconicHpBonusThisLevel;
     return bonus;
-  }, [hasDwarfHpPerLevel, alreadyHasToughFeat, pickingToughAsAsiFeat, newLevel]);
+  }, [hasDwarfHpPerLevel, alreadyHasToughFeat, pickingToughAsAsiFeat, draconicHpBonusThisLevel, newLevel]);
 
   const hpGained = useMemo(() => {
     const base =
@@ -325,7 +370,15 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
   // --------------------------------------------------------------------------
   // SPELLCASTING & LEVEL-UP SPELL RULES
   // --------------------------------------------------------------------------
-  const isCaster = useMemo(() => isSpellcasterClass(classObj.name), [classObj.name]);
+  const effectiveSubName = selectedSubclass || existingEntry?.subclass || '';
+  const isThirdCasterSub =
+    newClassLevel >= 3 &&
+    ['sobrenatural', 'arcano', 'eldritch', 'trickster'].some((k) => effectiveSubName.toLowerCase().includes(k));
+  const isCaster = useMemo(
+    () => isSpellcasterClass(classObj.name) || isThirdCasterSub,
+    [classObj.name, isThirdCasterSub]
+  );
+  const effectiveSpellClassName = isSpellcasterClass(classObj.name) ? classObj.name : (effectiveSubName || classObj.name);
   const isWizard = classNorm.includes('mago') || classNorm.includes('wizard');
 
   const spellRules = useMemo(() => {
@@ -348,8 +401,8 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
   const [spellToSwapOut, setSpellToSwapOut] = useState<string>('');
   const [spellToSwapIn, setSpellToSwapIn] = useState<Spell | null>(null);
 
-  // Cantrip Formulas (Wizard Level 3+)
-  const unlocksCantripFormulas = isWizard && newClassLevel >= 3;
+  // Cantrip Formulas / Truco Experto (Wizard Lv 1+ in 5.5e, Lv 3+ in 5e)
+  const unlocksCantripFormulas = isWizard && (is55e ? newClassLevel >= 1 : newClassLevel >= 3);
   const [enableCantripFormulas, setEnableCantripFormulas] = useState<boolean>(true);
   const [cantripToReplace, setCantripToReplace] = useState<string>('');
   const [replacementCantrip, setReplacementCantrip] = useState<Spell | null>(null);
@@ -445,7 +498,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
     setSwappedInvocation({ out: '', in: '' });
     setSwappedMetamagic({ out: '', in: '' });
     setFeatOriginSubChoice({ featId: '', skillsOrTools: [], tools: [], cantrips: [], level1Spell: '', spellList: 'Mago', spellAbility: 'cha' });
-    setLessonsOriginSubChoice({ featId: '', skillsOrTools: [], tools: [], cantrips: [], level1Spell: '', spellList: 'Mago', spellAbility: 'cha' });
+    setWarlockLessonsSubChoices({});
   }, [activeClassName]);
 
   // 7. Systematic Pending Class & Subclass Decisions (Four Elements, Totems, Runes, Kensei, Infusions, Magical Secrets, Warlock 2024 Invocations sub-decisions, etc.)
@@ -485,9 +538,21 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
     charEdition,
   ]);
 
-  const toggleClassDecision = (decisionId: string, optionName: string, maxCount: number) => {
+  const toggleClassDecision = (decisionId: string, optionName: string, maxCount: number, repeatable = false) => {
     setActiveClassDecisions((prev) => {
       const current = prev[decisionId] || [];
+      if (repeatable) {
+        if (current.length >= maxCount) {
+          setThemedAlert({
+            isOpen: true,
+            title: 'Límite de Opciones Alcanzado',
+            message: `Solo puedes elegir ${maxCount} opción(es) para esta característica en esta subida de nivel.`,
+            type: 'warning',
+          });
+          return prev;
+        }
+        return { ...prev, [decisionId]: [...current, optionName] };
+      }
       if (current.includes(optionName)) {
         return { ...prev, [decisionId]: current.filter((x) => x !== optionName) };
       }
@@ -504,6 +569,15 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
         return prev;
       }
       return { ...prev, [decisionId]: [...current, optionName] };
+    });
+  };
+
+  const removeOneClassDecision = (decisionId: string, optionName: string) => {
+    setActiveClassDecisions((prev) => {
+      const current = [...(prev[decisionId] || [])];
+      const idx = current.lastIndexOf(optionName);
+      if (idx >= 0) current.splice(idx, 1);
+      return { ...prev, [decisionId]: current };
     });
   };
 
@@ -591,10 +665,13 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
     ) {
       slotDict = FULL_CASTER_SLOTS_TABLE[newClassLevel] || FULL_CASTER_SLOTS_TABLE[1] || {};
     } else if (
-      ['paladin', 'paladín', 'explorador', 'ranger'].some((c) => className.includes(c))
+      ['paladin', 'paladín', 'explorador', 'ranger', 'artifice', 'artífice'].some((c) => className.includes(c))
     ) {
       const halfTable = getHalfCasterSlotsTable(charEdition);
       slotDict = halfTable[newClassLevel] || halfTable[1] || {};
+    } else if (isThirdCasterSub) {
+      const thirdLv = Math.ceil(newClassLevel / 3);
+      slotDict = FULL_CASTER_SLOTS_TABLE[thirdLv] || {};
     }
 
     keys.forEach((k) => {
@@ -607,12 +684,12 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
     });
 
     return result;
-  }, [projectedMulticlass, isCaster, activeClassName, newClassLevel, character.spellSlots, charEdition]);
+  }, [projectedMulticlass, isCaster, isThirdCasterSub, activeClassName, newClassLevel, character.spellSlots, charEdition]);
 
   // Max spell level accessible at new level
   const maxSpellLvl = useMemo(() => {
-    return getMaxSpellLevelForClass(activeClassName, newClassLevel, charEdition);
-  }, [activeClassName, newClassLevel, charEdition]);
+    return getMaxSpellLevelForClass(effectiveSpellClassName, newClassLevel, charEdition);
+  }, [effectiveSpellClassName, newClassLevel, charEdition]);
 
   // Current cantrips and leveled spells of character
   const currentCharacterCantrips = useMemo(() => {
@@ -640,6 +717,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
     const existingSpellNames = new Set(
       (character.spells || []).map((s) => s.name.toLowerCase())
     );
+    const matchTarget = isThirdCasterSub ? 'mago' : classNorm;
 
     return getCompendiumForEdition(charEdition).filter((sp) => {
       if (existingSpellNames.has(sp.name.toLowerCase())) return false;
@@ -648,10 +726,10 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       if (!sp.classes || sp.classes.length === 0) return true;
       return sp.classes.some((c) => {
         const cLower = c.toLowerCase();
-        return classNorm.includes(cLower) || cLower.includes(classNorm);
+        return matchTarget.includes(cLower) || cLower.includes(matchTarget);
       });
     });
-  }, [isCaster, character.spells, maxSpellLvl, classNorm, charEdition]);
+  }, [isCaster, isThirdCasterSub, character.spells, maxSpellLvl, classNorm, charEdition]);
 
   // Available new cantrips to learn (e.g. at lv 4 or 10)
   const availableCompendiumCantrips = useMemo(() => {
@@ -659,6 +737,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
     const existingSpellNames = new Set(
       (character.spells || []).map((s) => s.name.toLowerCase())
     );
+    const matchTarget = isThirdCasterSub ? 'mago' : classNorm;
 
     return getCompendiumForEdition(charEdition).filter((sp) => {
       if (existingSpellNames.has(sp.name.toLowerCase())) return false;
@@ -666,10 +745,10 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       if (!sp.classes || sp.classes.length === 0) return true;
       return sp.classes.some((c) => {
         const cLower = c.toLowerCase();
-        return classNorm.includes(cLower) || cLower.includes(classNorm);
+        return matchTarget.includes(cLower) || cLower.includes(matchTarget);
       });
     });
-  }, [isCaster, character.spells, classNorm, charEdition]);
+  }, [isCaster, isThirdCasterSub, character.spells, classNorm, charEdition]);
 
   // Filtered available spells
   const filteredAvailableSpells = useMemo(() => {
@@ -701,37 +780,48 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
     return calculateCharacterSpeed({
       baseSpeed: character.speed,
       characterClass: character.class,
+      subclass: character.subclass,
       level: currentLevel,
       equippedItems: character.equippedItems || character.inventory || [],
       notes: character.notes,
       raceName: character.race,
       strength: character.stats.str,
+      edition: charEdition,
+      exhaustion: character.exhaustion,
+      feats: character.feats,
     });
-  }, [character, currentLevel]);
+  }, [character, currentLevel, charEdition]);
 
   const newSpeedRes = useMemo(() => {
     return calculateCharacterSpeed({
       baseSpeed: character.speed,
       characterClass: character.class,
+      subclass: selectedSubclass || character.subclass,
       level: newLevel,
       equippedItems: character.equippedItems || character.inventory || [],
       notes: character.notes,
       raceName: character.race,
       strength: character.stats.str,
+      edition: charEdition,
+      exhaustion: character.exhaustion,
+      feats: selectedFeat
+        ? [...(character.feats || []), { id: selectedFeat.id, name: selectedFeat.name, nameEn: selectedFeat.nameEn }]
+        : character.feats,
     });
-  }, [character, newLevel]);
+  }, [character, newLevel, selectedSubclass, charEdition, selectedFeat]);
 
   const speedIncreased = newSpeedRes.speedFeet !== currentSpeedRes.speedFeet;
 
   const currentExtraAttack = useMemo(() => {
-    return getExtraAttackInfo(character.class, currentLevel, character.subclass);
-  }, [character.class, currentLevel, character.subclass]);
+    return getExtraAttackInfo(character.class, currentLevel, character.subclass, character.classDecisions);
+  }, [character.class, currentLevel, character.subclass, character.classDecisions]);
 
   const newExtraAttack = useMemo(() => {
+    const mergedDecs = { ...(character.classDecisions || {}), ...activeClassDecisions };
     if (projectedMulticlass.length > 1) {
       let best = { hasExtraAttack: false, attacksCount: 1, label: '' };
       for (const mc of projectedMulticlass) {
-        const info = getExtraAttackInfo(mc.className, mc.level, mc.subclass);
+        const info = getExtraAttackInfo(mc.className, mc.level, mc.subclass, mergedDecs);
         if (info.hasExtraAttack && info.attacksCount > (best.attacksCount || 1)) {
           best = info;
         }
@@ -741,9 +831,10 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
     return getExtraAttackInfo(
       activeClassName,
       newClassLevel,
-      selectedSubclass || character.subclass
+      selectedSubclass || character.subclass,
+      mergedDecs
     );
-  }, [projectedMulticlass, activeClassName, newClassLevel, selectedSubclass, character.subclass]);
+  }, [projectedMulticlass, activeClassName, newClassLevel, selectedSubclass, character.subclass, character.classDecisions, activeClassDecisions]);
   const unlocksExtraAttack = !currentExtraAttack.hasExtraAttack && newExtraAttack.hasExtraAttack;
 
   const currentResources = useMemo(() => {
@@ -935,6 +1026,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       if (hasDwarfHpPerLevel) hpReasons.push('+1 Aguante Enano');
       if (alreadyHasToughFeat) hpReasons.push('+2 Dote Duro');
       else if (pickingToughAsAsiFeat) hpReasons.push(`+${2 * newLevel} Dote Duro (retroactivo Nv ${newLevel})`);
+      if (draconicHpBonusThisLevel > 0) hpReasons.push(`+${draconicHpBonusThisLevel} Resiliencia Dracónica`);
       addedNotes += `\n[Nivel ${newLevel}] PG Adicionales: ${hpReasons.join(', ')}.`;
     }
 
@@ -962,7 +1054,11 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
         const spellNames: string[] = [];
         const abl = originData.spellAbility || 'cha';
         const listLabel = originData.spellList || 'Mago';
-        chosenSpellNames.forEach((spName: string) => {
+        const featLow = featObj.id.toLowerCase();
+        const extraFixedSpells: string[] = [];
+        if (featLow.includes('fey-touched')) extraFixedSpells.push('Paso Brumoso');
+        else if (featLow.includes('shadow-touched')) extraFixedSpells.push('Invisibilidad');
+        [...chosenSpellNames, ...extraFixedSpells].forEach((spName: string) => {
           const resolved = findSpellByNameOrAlias(spName, charEdition);
           const spellTitle = resolved?.name || spName;
           spellNames.push(spellTitle);
@@ -1017,23 +1113,31 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       if (asiType === 'ability') {
         if (abilityChoiceMode === '+2') {
           updatedStats[singleStatChoice] = Math.min(
-            20,
+            statCaps[singleStatChoice],
             (updatedStats[singleStatChoice] || 10) + 2
           );
           addedNotes += `\n[Nivel ${newLevel}] Mejora de Características: +2 a ${singleStatChoice.toUpperCase()}.`;
         } else {
           updatedStats[dualStatChoice1] = Math.min(
-            20,
+            statCaps[dualStatChoice1],
             (updatedStats[dualStatChoice1] || 10) + 1
           );
           updatedStats[dualStatChoice2] = Math.min(
-            20,
+            statCaps[dualStatChoice2],
             (updatedStats[dualStatChoice2] || 10) + 1
           );
           addedNotes += `\n[Nivel ${newLevel}] Mejora de Características: +1 a ${dualStatChoice1.toUpperCase()} y +1 a ${dualStatChoice2.toUpperCase()}.`;
         }
       } else if (selectedFeat) {
         let subChoiceArr: string[] = [...selectedFeatSubChoices];
+        const chosenStat1: keyof AbilityScores | undefined = selectedFeat.abilityBonus
+          ? ((selectedFeat.abilityBonus.flexible && selectedFeat.abilityBonus.stats?.includes(featHalfStatChoice as any))
+              ? featHalfStatChoice
+              : (selectedFeat.abilityBonus.stats?.[0] || 'str'))
+          : undefined;
+        const isSplit2 = selectedFeat.abilityBonus?.amount === 2 && featAsiSplitMode === '+1+1';
+        const chosenStat2: keyof AbilityScores | undefined = isSplit2 ? featHalfStatChoiceSecondary : undefined;
+
         if (isOriginFeatWithSubChoice(selectedFeat.id)) {
           subChoiceArr = applyOriginFeatGrants(selectedFeat, featOriginSubChoice, `Nivel ${newLevel} (${activeClassName})`);
         } else if (!updatedFeats.some((f) => f.id === selectedFeat.id || f.name.toLowerCase() === selectedFeat.name.toLowerCase())) {
@@ -1045,16 +1149,21 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
             category: selectedFeat.category,
             description: selectedFeat.description,
             benefits: selectedFeat.benefits,
+            abilityChoice: chosenStat1,
+            abilityChoiceSecondary: chosenStat2,
             subChoices: subChoiceArr.length > 0 ? subChoiceArr : undefined,
           });
         }
         const subChoiceStr = subChoiceArr.length > 0 ? ` [Elección: ${subChoiceArr.join(', ')}]` : '';
-        if (selectedFeat.abilityBonus) {
-          const chosenStat = (selectedFeat.abilityBonus.flexible && selectedFeat.abilityBonus.stats?.includes(featHalfStatChoice as any))
-            ? featHalfStatChoice
-            : (selectedFeat.abilityBonus.stats?.[0] || 'str');
-          updatedStats[chosenStat] = Math.min(20, (updatedStats[chosenStat] || 10) + selectedFeat.abilityBonus.amount);
-          addedNotes += `\n[Nivel ${newLevel}] Dote Adquirida: ${selectedFeat.name}${subChoiceStr} (+${selectedFeat.abilityBonus.amount} a ${chosenStat.toUpperCase()}) - ${selectedFeat.description}`;
+        if (selectedFeat.abilityBonus && chosenStat1) {
+          if (isSplit2 && chosenStat2) {
+            updatedStats[chosenStat1] = Math.min(statCaps[chosenStat1], (updatedStats[chosenStat1] || 10) + 1);
+            updatedStats[chosenStat2] = Math.min(statCaps[chosenStat2], (updatedStats[chosenStat2] || 10) + 1);
+            addedNotes += `\n[Nivel ${newLevel}] Dote Adquirida: ${selectedFeat.name}${subChoiceStr} (+1 a ${chosenStat1.toUpperCase()}, +1 a ${chosenStat2.toUpperCase()}) - ${selectedFeat.description}`;
+          } else {
+            updatedStats[chosenStat1] = Math.min(statCaps[chosenStat1], (updatedStats[chosenStat1] || 10) + selectedFeat.abilityBonus.amount);
+            addedNotes += `\n[Nivel ${newLevel}] Dote Adquirida: ${selectedFeat.name}${subChoiceStr} (+${selectedFeat.abilityBonus.amount} a ${chosenStat1.toUpperCase()}) - ${selectedFeat.description}`;
+          }
         } else {
           addedNotes += `\n[Nivel ${newLevel}] Dote Adquirida: ${selectedFeat.name}${subChoiceStr} - ${selectedFeat.description}`;
         }
@@ -1083,16 +1192,17 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       }
     });
 
-    // Lecciones de los Primeros (Brujo 5.5e Invocación -> Dote de Origen)
-    const lessonsPickedName = activeClassDecisions['warlockLessonsFeat']?.[0];
-    if (lessonsPickedName) {
+    // Lecciones de los Primeros (Brujo 5.5e Invocación -> una o varias Dotes de Origen)
+    const pickedLessonList = activeClassDecisions['warlockLessonsFeat'] || [];
+    pickedLessonList.forEach((lessonsPickedName, lIdx) => {
       const cleanLessonName = lessonsPickedName.split('(')[0].trim().toLowerCase();
       const matchedOriginFeat = DND_2024_AS_OFFICIAL_FEATS.find(
         (f) => f.id === lessonsPickedName || f.name.toLowerCase() === cleanLessonName || f.name.toLowerCase().includes(cleanLessonName)
       );
       if (matchedOriginFeat) {
         if (isOriginFeatWithSubChoice(matchedOriginFeat.id)) {
-          const subParts = applyOriginFeatGrants(matchedOriginFeat, lessonsOriginSubChoice, 'Invocación: Lecciones de los Primeros');
+          const subData = warlockLessonsSubChoices[lIdx] || { featId: matchedOriginFeat.id };
+          const subParts = applyOriginFeatGrants(matchedOriginFeat, subData, 'Invocación: Lecciones de los Primeros');
           if (subParts.length > 0) {
             updatedClassDecisions[`featChoice_${matchedOriginFeat.id}`] = subParts;
             addedNotes += `\n[Nivel ${newLevel}] Lecciones de los Primeros (${matchedOriginFeat.name}): ${subParts.join(', ')}.`;
@@ -1109,13 +1219,13 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
               benefits: matchedOriginFeat.benefits,
             });
           }
-          if (matchedOriginFeat.id === 'duro' && !alreadyHasToughFeat && !pickingToughAsAsiFeat) {
+          if ((matchedOriginFeat.id === 'duro' || matchedOriginFeat.id === 'feat-2024-tough') && !alreadyHasToughFeat && !pickingToughAsAsiFeat) {
             lessonsToughBonusHp = 2 * newLevel;
             addedNotes += `\n[Nivel ${newLevel}] Dote Duro por Lecciones de los Primeros: +${lessonsToughBonusHp} PG máximos.`;
           }
         }
       }
-    }
+    });
 
     if (swappedMetamagic.out && swappedMetamagic.in) {
       const mList = ((updatedClassDecisions['metamagic'] as string[]) || []).filter((m) => m !== swappedMetamagic.out);
@@ -1183,8 +1293,12 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       addedNotes += `\n[Nivel ${newLevel}] Reemplazo de Conjuro: Cambiado "${spellToSwapOut}" por "${spellToSwapIn.name}".`;
     }
 
-    // 4. Append new learned spells & cantrips (including decisions like Tome, Cleric, Magical Secrets)
+    // 4. Append new learned spells & cantrips (including decisions like Tome, Cleric, Magical Secrets, Wizard Savant)
     const decisionSpellKeys = [
+      'clericThaumaturgeCantrip',
+      'druidMagicianCantrip',
+      'paladinBlessedCantrips',
+      'rangerDruidicCantrips',
       'pactTomeCantrips',
       'pactTomeRituals',
       'clericNatureCantrip',
@@ -1197,6 +1311,14 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       'bardMagicalSecrets_14',
       'bardMagicalSecrets_18',
       'spiritsSpiritSession',
+      'wizardSavantSpells_3',
+      'wizardSavantSpell_5',
+      'wizardSavantSpell_7',
+      'wizardSavantSpell_9',
+      'wizardSavantSpell_11',
+      'wizardSavantSpell_13',
+      'wizardSavantSpell_15',
+      'wizardSavantSpell_17',
     ];
     decisionSpellKeys.forEach((key) => {
       const chosen = (updatedClassDecisions[key] as string[]) || (activeClassDecisions[key] as string[]) || [];
@@ -1233,7 +1355,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       ...selectedNewCantrips,
     ];
 
-    // Check if newLevel unlocks any racial innate spells (Reglas Oficiales 5e)
+    // Check if newLevel unlocks any racial innate spells (5e y 5.5e)
     const charRaceLower = (character.race || '').toLowerCase();
     const charSubraceLower = (character.subrace || '').toLowerCase();
     const raceObj = WIKIDOT_RACES.find((r) =>
@@ -1244,9 +1366,27 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       sr.id === charSubraceLower ||
       sr.name.toLowerCase() === charSubraceLower
     );
+    const sp2024 = is55e
+      ? DND_2024_SPECIES.find(
+          (sp) =>
+            sp.id.toLowerCase() === charRaceLower ||
+            sp.name.toLowerCase() === charRaceLower ||
+            sp.nameEn.toLowerCase() === charRaceLower
+        )
+      : undefined;
+    const lin2024 = sp2024?.lineages?.find((lin) => {
+      const linId = String((character.creatorState as any)?.speciesLineage2024 || '').toLowerCase();
+      return (
+        (linId && lin.id.toLowerCase() === linId) ||
+        lin.name.toLowerCase() === charSubraceLower ||
+        lin.nameEn.toLowerCase() === charSubraceLower
+      );
+    });
     const innateList = [
       ...(raceObj?.innateSpells || []),
       ...(subraceObj?.innateSpells || []),
+      ...(sp2024?.baseSpells || []).map((s) => ({ spellName: s.spellName, requiredLevel: s.minLevel, traitName: sp2024!.name, notes: '' })),
+      ...(lin2024?.spells || []).map((s) => ({ spellName: s.spellName, requiredLevel: s.minLevel, traitName: lin2024!.name, notes: '' })),
     ];
     for (const innate of innateList) {
       if (newLevel >= innate.requiredLevel) {
@@ -1259,7 +1399,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
               id: `char-spl-racial-${found.id || found.name.toLowerCase().replace(/\s+/g, '-')}-${character.race}`,
               prepared: true,
               isRacial: true,
-              racialOrigin: subraceObj?.name || raceObj?.name || character.race,
+              racialOrigin: lin2024?.name || subraceObj?.name || raceObj?.name || character.race,
               racialAbility: character.racialSpellcastingAbility || 'cha',
               notes: innate.notes || `Magia racial de linaje desbloqueada a nivel ${innate.requiredLevel}.`,
             });
@@ -1267,6 +1407,31 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
           }
         }
       }
+    }
+
+    // Conjuros siempre preparados automáticos de clase en 5.5e (Paladín Lv 2/5, Explorador Lv 1)
+    if (is55e) {
+      const autoClassGrants: { spellName: string; cond: boolean; label: string }[] = [
+        { spellName: 'Marca del Cazador', cond: (classNorm.includes('explorador') || classNorm.includes('ranger')) && newClassLevel >= 1, label: 'Enemigo Predilecto (Explorador 5.5e)' },
+        { spellName: 'Castigo Divino', cond: classNorm.includes('palad') && newClassLevel >= 2, label: 'Castigo de Paladín (5.5e)' },
+        { spellName: 'Encontrar Corcel', cond: classNorm.includes('palad') && newClassLevel >= 5, label: 'Corcel Fiel (Paladín 5.5e)' },
+      ];
+      autoClassGrants.forEach(({ spellName, cond, label }) => {
+        if (!cond) return;
+        if (!updatedSpells.some((s) => s.name.toLowerCase() === spellName.toLowerCase())) {
+          const found = findSpellByNameOrAlias(spellName, charEdition);
+          if (found) {
+            updatedSpells.push({
+              ...found,
+              id: `char-spl-auto-${found.id || found.name.toLowerCase().replace(/\s+/g, '-')}`,
+              prepared: true,
+              isFeatSpell: true,
+              featOrigin: label,
+              notes: `Siempre preparado por ${label}.`,
+            });
+          }
+        }
+      });
     }
 
     // 5. Final Subclass & Multiclass Assembly
@@ -1358,28 +1523,35 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       }
     }
 
-    // 5.2. Capstone de Bárbaro Nivel 20: Campeón Primitivo (Primal Champion)
+    // 5.2. Capstones de Nivel 20: Bárbaro (Campeón Primitivo) & Monje 5.5e (Cuerpo y Mente)
     const isBarbarianChar = activeClassName.toLowerCase().includes('barbaro') || activeClassName.toLowerCase().includes('bárbaro') || activeClassName.toLowerCase().includes('barbarian');
+    const isMonkChar = activeClassName.toLowerCase().includes('monje') || activeClassName.toLowerCase().includes('monk');
     let effectiveMaxHp = newMaxHp + lessonsToughBonusHp;
     let effectiveCurrentHp = newCurrentHp + lessonsToughBonusHp;
     if (isBarbarianChar && newClassLevel === 20) {
       const prevConMod = Math.floor(((updatedStats.con || 10) - 10) / 2);
-      updatedStats.str = Math.min(24, (updatedStats.str || 10) + 4);
-      updatedStats.con = Math.min(24, (updatedStats.con || 10) + 4);
+      const barbCap = Math.max(statCaps.str, is55e ? 25 : 24);
+      const barbConCap = Math.max(statCaps.con, is55e ? 25 : 24);
+      updatedStats.str = Math.min(barbCap, (updatedStats.str || 10) + 4);
+      updatedStats.con = Math.min(barbConCap, (updatedStats.con || 10) + 4);
       const newConMod = Math.floor(((updatedStats.con || 10) - 10) / 2);
       const conModDiff = newConMod - prevConMod;
       if (conModDiff > 0) {
-        // En 5e los puntos de golpe aumentan retroactivamente por cada nivel (+20 por cada +1 al mod de CON)
-        const retroactiveHp = 20 * conModDiff;
+        // Los puntos de golpe aumentan retroactivamente (+nivel total por cada +1 al mod de CON)
+        const retroactiveHp = newLevel * conModDiff;
         effectiveMaxHp += retroactiveHp;
         effectiveCurrentHp += retroactiveHp;
       }
-      addedNotes += `\n[Nivel 20] Campeón Primitivo (Primal Champion): +4 a Fuerza y +4 a Constitución (máximo aumentado a 24). Usos de Furia ilimitados.`;
+      addedNotes += `\n[Nivel 20] Campeón Primitivo (Primal Champion): +4 a Fuerza y +4 a Constitución (máximo ${is55e ? 25 : 24}). Usos de Furia ilimitados.`;
+    } else if (is55e && isMonkChar && newClassLevel === 20) {
+      updatedStats.dex = Math.min(Math.max(statCaps.dex, 25), (updatedStats.dex || 10) + 4);
+      updatedStats.wis = Math.min(Math.max(statCaps.wis, 25), (updatedStats.wis || 10) + 4);
+      addedNotes += `\n[Nivel 20] Cuerpo y Mente (Body and Mind): +4 a Destreza y +4 a Sabiduría (máximo aumentado a 25).`;
     }
 
-    // 5.3. Actualizar competencias de habilidad adquiridas por decisiones (Lore, Clérigo, Bárbaro, Dotes de Origen, etc.)
+    // 5.3. Actualizar competencias de habilidad, idiomas, salvaciones y maestrías
     const updatedSkills = [...(character.skills || [])];
-    const skillDecisionKeys = ['loreBonusSkills', 'totemTigerSkills6', 'clericKnowledgeSkills', 'clericNatureSkill', 'clericOrderSkill', 'clericPeaceSkill', 'primalKnowledge_3', 'primalKnowledge_10'];
+    const skillDecisionKeys = ['loreBonusSkills', 'totemTigerSkills6', 'clericKnowledgeSkills', 'clericNatureSkill', 'clericOrderSkill', 'clericPeaceSkill', 'primalKnowledge_3', 'primalKnowledge_10', 'battleMasterStudentSkill_3', 'feyWandererSkill_3'];
     skillDecisionKeys.forEach((k) => {
       const chosen = (updatedClassDecisions[k] as string[]) || (activeClassDecisions[k] as string[]) || [];
       chosen.forEach((skName) => {
@@ -1396,6 +1568,47 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       }
     });
 
+    const updatedLanguages = [...(character.languages || [])];
+    ['clericKnowledgeLanguages', 'rangerDeftLanguages_2', 'druidShepherdLanguage'].forEach((lk) => {
+      ((updatedClassDecisions[lk] as string[]) || (activeClassDecisions[lk] as string[]) || []).forEach((langName) => {
+        const cleanLang = langName.split('(')[0].trim();
+        if (cleanLang && !updatedLanguages.some((l) => l.toLowerCase() === cleanLang.toLowerCase())) {
+          updatedLanguages.push(cleanLang);
+        }
+      });
+    });
+
+    const updatedSavingThrows = [...(character.savingThrows || [])];
+    if (
+      isAsiLevel &&
+      asiType === 'feat' &&
+      selectedFeat &&
+      (selectedFeat.id === 'resiliente' || selectedFeat.id === 'feat-2024-resilient')
+    ) {
+      const resMap: Record<string, string> = { str: 'Fuerza', dex: 'Destreza', con: 'Constitución', int: 'Inteligencia', wis: 'Sabiduría', cha: 'Carisma' };
+      const stEs = resMap[featHalfStatChoice];
+      if (stEs && !updatedSavingThrows.includes(stEs)) updatedSavingThrows.push(stEs);
+    }
+    if (isMonkChar && newClassLevel >= 14) {
+      ['Fuerza', 'Destreza', 'Constitución', 'Inteligencia', 'Sabiduría', 'Carisma'].forEach((sv) => {
+        if (!updatedSavingThrows.includes(sv)) updatedSavingThrows.push(sv);
+      });
+    }
+    if (
+      (classNorm.includes('explorador') || classNorm.includes('ranger')) &&
+      newClassLevel >= 7 &&
+      (subNorm.includes('penumbra') || subNorm.includes('sombrío') || subNorm.includes('gloom')) &&
+      !updatedSavingThrows.includes('Sabiduría')
+    ) {
+      updatedSavingThrows.push('Sabiduría');
+    }
+
+    const updatedExpertise = Array.from(new Set([...(character.expertiseSkills || []), ...selectedExpertise]));
+    const updatedMasteries = is55e ? Array.from(new Set(updatedWeaponMasteriesState)) : character.weaponMasteries;
+    const effAbility = character.spellcastingAbility || (isCaster ? (classObj.spellcastingAbility || (isThirdCasterSub ? 'int' : undefined)) : undefined);
+    const effProf = getProficiencyBonus(newLevel);
+    const effSpellMod = effAbility ? Math.floor(((updatedStats[effAbility] || 10) - 10) / 2) : 0;
+
     // 6. Recalculate derived stats
     const effectiveEquipped = character.equippedItems || character.inventory || [];
     const recalculated = recalculateAllCharacterDerivedStats(
@@ -1409,6 +1622,11 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
         currentHp: effectiveCurrentHp,
         stats: updatedStats,
         skills: updatedSkills,
+        languages: updatedLanguages,
+        savingThrows: updatedSavingThrows,
+        expertiseSkills: updatedExpertise,
+        fightingStyle: updatedClassDecisions['fightingStyle'] || character.fightingStyle,
+        weaponMasteries: updatedMasteries,
         subclass: finalSubclass,
         notes: addedNotes.trim(),
         spells: updatedSpells,
@@ -1431,9 +1649,17 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       currentHp: effectiveCurrentHp,
       stats: updatedStats,
       skills: updatedSkills,
+      languages: updatedLanguages,
+      savingThrows: updatedSavingThrows,
+      expertiseSkills: updatedExpertise,
+      fightingStyle: updatedClassDecisions['fightingStyle'] || character.fightingStyle,
+      weaponMasteries: updatedMasteries,
       subclass: finalSubclass,
       spellSlots: finalSpellSlots,
       spells: updatedSpells,
+      spellcastingAbility: effAbility,
+      spellSaveDc: effAbility ? 8 + effProf + effSpellMod : character.spellSaveDc,
+      spellAttackBonus: effAbility ? effProf + effSpellMod : character.spellAttackBonus,
       notes: addedNotes.trim(),
       speed: recalculated.speed,
       ac: recalculated.ac,
@@ -1561,7 +1787,8 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const firstAvailable = WIKIDOT_CLASSES.find(
+                    const availableClasses = getWikidotClassesForEdition(charEdition);
+                    const firstAvailable = availableClasses.find(
                       (c) =>
                         !existingMulticlass.some(
                           (m) =>
@@ -1597,7 +1824,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                    {WIKIDOT_CLASSES.filter(
+                    {getWikidotClassesForEdition(charEdition).filter(
                       (c) =>
                         !existingMulticlass.some(
                           (m) =>
@@ -1995,7 +2222,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                               {statKey}
                             </span>
                             <span className="text-sm font-bold text-[#2c221a]">
-                              {currentVal} ➔ {Math.min(20, currentVal + 2)}
+                              {currentVal} ➔ {Math.min(statCaps[statKey], currentVal + 2)}
                             </span>
                           </button>
                         );
@@ -2084,8 +2311,10 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                           onClick={() => {
                             setSelectedFeat(feat);
                             setSelectedFeatSubChoices([]);
+                            setFeatAsiSplitMode('+2');
                             if (feat.abilityBonus?.stats && feat.abilityBonus.stats.length > 0) {
                               setFeatHalfStatChoice(feat.abilityBonus.stats[0]);
+                              setFeatHalfStatChoiceSecondary(feat.abilityBonus.stats[1] || feat.abilityBonus.stats[0]);
                             }
                           }}
                           className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex items-start justify-between gap-2 ${
@@ -2100,7 +2329,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                               <span className="text-[10px] text-[#786450] italic font-normal">({feat.category})</span>
                               {feat.abilityBonus && (
                                 <span className="text-[9px] bg-[#244227] text-[#c9efcc] px-1 rounded font-mono font-bold">
-                                  +1 Stat
+                                  +{feat.abilityBonus.amount} Stat
                                 </span>
                               )}
                               {feat.prerequisite && (
@@ -2167,15 +2396,37 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                         "{selectedFeat.description}"
                       </p>
 
-                      {/* Half-Feat Stat Selector if flexible */}
+                      {/* Half-Feat Stat Selector if flexible (+1 or +2 / +1+1 split) */}
                       {selectedFeat.abilityBonus && (
-                        <div className="p-2.5 bg-[#f5ede0] rounded-lg border border-[#cfbeaa] flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="font-fantasy font-bold text-[#8c672b] flex items-center gap-1">
-                            <Zap className="w-3.5 h-3.5" /> Aumento de Característica (+{selectedFeat.abilityBonus.amount}):
-                          </span>
+                        <div className="p-2.5 bg-[#f5ede0] rounded-lg border border-[#cfbeaa] space-y-2 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-fantasy font-bold text-[#8c672b] flex items-center gap-1">
+                              <Zap className="w-3.5 h-3.5" /> Aumento de Característica (+{selectedFeat.abilityBonus.amount}):
+                            </span>
+                            {selectedFeat.abilityBonus.amount === 2 && selectedFeat.abilityBonus.flexible && (
+                              <div className="flex gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setFeatAsiSplitMode('+2')}
+                                  className={`px-2 py-0.5 rounded border text-[10px] font-bold cursor-pointer ${featAsiSplitMode === '+2' ? 'bg-[#8c672b] text-white border-[#8c672b]' : 'bg-white text-[#6e5c4a] border-[#cfbeaa]'}`}
+                                >
+                                  +2 a Uno
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setFeatAsiSplitMode('+1+1')}
+                                  className={`px-2 py-0.5 rounded border text-[10px] font-bold cursor-pointer ${featAsiSplitMode === '+1+1' ? 'bg-[#8c672b] text-white border-[#8c672b]' : 'bg-white text-[#6e5c4a] border-[#cfbeaa]'}`}
+                                >
+                                  +1 / +1
+                                </button>
+                              </div>
+                            )}
+                          </div>
                           {selectedFeat.abilityBonus.flexible && selectedFeat.abilityBonus.stats ? (
-                            <div className="flex items-center gap-2">
-                              <span className="text-[11px] text-[#6e5c4a]">Elige atributo:</span>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[11px] text-[#6e5c4a]">
+                                {featAsiSplitMode === '+1+1' && selectedFeat.abilityBonus.amount === 2 ? 'Atributos (+1 y +1):' : 'Elige atributo:'}
+                              </span>
                               <select
                                 value={featHalfStatChoice}
                                 onChange={(e) => setFeatHalfStatChoice(e.target.value as keyof AbilityScores)}
@@ -2187,6 +2438,19 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                                   </option>
                                 ))}
                               </select>
+                              {featAsiSplitMode === '+1+1' && selectedFeat.abilityBonus.amount === 2 && (
+                                <select
+                                  value={featHalfStatChoiceSecondary}
+                                  onChange={(e) => setFeatHalfStatChoiceSecondary(e.target.value as keyof AbilityScores)}
+                                  className="bg-white border border-[#cfbeaa] rounded-md px-2 py-1 text-xs font-bold text-[#2c221a]"
+                                >
+                                  {selectedFeat.abilityBonus.stats.filter((st) => st !== featHalfStatChoice).map((st) => (
+                                    <option key={st} value={st}>
+                                      {st.toUpperCase()} (Actual: {character.stats[st as keyof AbilityScores]})
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
                             </div>
                           ) : (
                             <span className="font-mono font-bold text-[#2c221a]">
@@ -2797,8 +3061,10 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                       if (!term) return true;
                       return opt.name.toLowerCase().includes(term) || opt.desc.toLowerCase().includes(term);
                     }).map((opt) => {
-                      const isSelected = selectedList.includes(opt.name);
-                      const isAlreadyKnown = alreadyKnown.includes(opt.name);
+                      const selCount = selectedList.filter((x) => x === opt.name).length;
+                      const isSelected = selCount > 0;
+                      const isRepeatable = Boolean((opt as any).repeatable);
+                      const isAlreadyKnown = !isRepeatable && alreadyKnown.includes(opt.name);
                       const isBeingSwappedOut = swap.out === opt.name;
                       const isBeingSwappedIn = swap.in === opt.name;
                       const optKi = (opt as any).kiCost;
@@ -2821,7 +3087,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                                 type="button"
                                 onClick={() => {
                                   if (!isAlreadyKnown || isBeingSwappedOut) {
-                                    toggleClassDecision(dec.id, opt.name, dec.countNeeded);
+                                    toggleClassDecision(dec.id, opt.name, dec.countNeeded, isRepeatable);
                                   }
                                 }}
                                 disabled={isAlreadyKnown && !isBeingSwappedOut}
@@ -2830,10 +3096,26 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                                 {(isSelected || isBeingSwappedIn) && (
                                   <Check className="w-3.5 h-3.5 text-[#8c672b] shrink-0" />
                                 )}
-                                <span>{opt.name}</span>
+                                <span>
+                                  {opt.name}
+                                  {isRepeatable && selCount > 1 ? ` (×${selCount})` : ''}
+                                </span>
                               </button>
 
                               <div className="flex items-center gap-1 shrink-0">
+                                {isRepeatable && isSelected && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      removeOneClassDecision(dec.id, opt.name);
+                                    }}
+                                    title="Quitar 1 selección"
+                                    className="px-1.5 py-0.5 text-[10px] font-bold bg-white border border-[#d6c4aa] rounded text-[#7a311e] hover:bg-rose-50 cursor-pointer"
+                                  >
+                                    −
+                                  </button>
+                                )}
                                 {optKi !== undefined && (
                                   <span className="text-[10px] font-mono text-[#8c672b] bg-white/80 px-1.5 py-0.5 rounded border border-[#d6c4aa]">
                                     {optKi > 0 ? `${optKi} Ki` : '0 Ki'}
@@ -2906,28 +3188,59 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                       );
                     })}
                   </div>
-                  {dec.id === 'warlockLessonsFeat' && selectedList.length > 0 && (() => {
-                    const pickedLessonName = selectedList[0].split('(')[0].trim().toLowerCase();
-                    const pickedOriginFeat = DND_2024_AS_OFFICIAL_FEATS.find(
-                      (f) => f.id === selectedList[0] || f.name.toLowerCase() === pickedLessonName || f.name.toLowerCase().includes(pickedLessonName)
-                    );
-                    if (!pickedOriginFeat || !isOriginFeatWithSubChoice(pickedOriginFeat.id)) return null;
-                    return (
-                      <div className="mt-2 pt-2 border-t border-[#d8c8af]">
-                        <OriginFeatSubChoicePicker
-                          featId={pickedOriginFeat.id}
-                          featName={pickedOriginFeat.name}
-                          value={lessonsOriginSubChoice}
-                          onChange={setLessonsOriginSubChoice}
-                          edition={charEdition}
-                          onInspectSpell={(sp) => setInspectingSpell(sp)}
-                        />
-                      </div>
-                    );
-                  })()}
+                  {dec.id === 'warlockLessonsFeat' &&
+                    selectedList.map((chosenLessonName, lIdx) => {
+                      const pickedLessonName = chosenLessonName.split('(')[0].trim().toLowerCase();
+                      const pickedOriginFeat = DND_2024_AS_OFFICIAL_FEATS.find(
+                        (f) => f.id === chosenLessonName || f.name.toLowerCase() === pickedLessonName || f.name.toLowerCase().includes(pickedLessonName)
+                      );
+                      if (!pickedOriginFeat || !isOriginFeatWithSubChoice(pickedOriginFeat.id)) return null;
+                      return (
+                        <div key={`lvlup-lesson-sub-${lIdx}-${pickedOriginFeat.id}`} className="mt-2 pt-2 border-t border-[#d8c8af]">
+                          <OriginFeatSubChoicePicker
+                            featId={pickedOriginFeat.id}
+                            featName={pickedOriginFeat.name}
+                            value={warlockLessonsSubChoices[lIdx] || { featId: pickedOriginFeat.id }}
+                            onChange={(nextData) =>
+                              setWarlockLessonsSubChoices((prev) => ({ ...prev, [lIdx]: nextData }))
+                            }
+                            edition={charEdition}
+                            onInspectSpell={(sp) => setInspectingSpell(sp)}
+                          />
+                        </div>
+                      );
+                    })}
                 </div>
               );
             })}
+
+          {/* Weapon Mastery Progression (5.5e — e.g. Guerrero Nv 4/10, Bárbaro Nv 4/10 o Dote Maestro en Armas) */}
+          {is55e && (() => {
+            const hasWeaponMasterFeatNow =
+              (character.feats || []).some((f) => f.id === 'feat-2024-weapon-master') ||
+              (isAsiLevel && asiType === 'feat' && selectedFeat?.id === 'feat-2024-weapon-master');
+            const newLimit = getWeaponMasteryLimit2024(activeClassName, newClassLevel) + (hasWeaponMasterFeatNow ? 1 : 0);
+            const prevLimit = getWeaponMasteryLimit2024(activeClassName, currentClassLevel) +
+              ((character.feats || []).some((f) => f.id === 'feat-2024-weapon-master') ? 1 : 0);
+            if (newLimit <= prevLimit) return null;
+            return (
+              <div className="rounded-2xl overflow-hidden">
+                <Creator2024WeaponMasteryPicker
+                  classNameString={activeClassName}
+                  characterLevel={newClassLevel}
+                  extraMasteryCount={hasWeaponMasterFeatNow ? 1 : 0}
+                  selectedMasteries={updatedWeaponMasteriesState}
+                  onToggleMastery={(m) => {
+                    setUpdatedWeaponMasteriesState((prev) => {
+                      if (prev.includes(m)) return prev.filter((x) => x !== m);
+                      if (prev.length >= newLimit) return prev;
+                      return [...prev, m];
+                    });
+                  }}
+                />
+              </div>
+            );
+          })()}
 
           {/* Section 9: Cantrip Formulas (Wizard Level 3+) */}
           {unlocksCantripFormulas && (
@@ -2940,10 +3253,10 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-fantasy font-bold text-sm text-[#143654] uppercase tracking-wide">
-                        Fórmulas de Trucos (Cantrip Formulas - Regla Opcional Tasha)
+                        {is55e ? 'Truco Experto (Swap de Truco en Descanso Largo)' : 'Fórmulas de Trucos (Cantrip Formulas - Regla Opcional Tasha)'}
                       </h3>
                       <span className="text-[10px] bg-[#1e4e79] text-white px-2 py-0.5 rounded-full font-bold">
-                        Nv 3+ Mago
+                        {is55e ? 'Nv 1+ Mago' : 'Nv 3+ Mago'}
                       </span>
                     </div>
                     <p className="text-xs text-[#2b597e]">

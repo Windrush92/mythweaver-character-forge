@@ -533,7 +533,7 @@ export const RAW_DND_2024_CLASSES: Class2024[] = [
         "slug": "draconic-sorcery",
         "name": "Hechicería Dracónica",
         "nameEn": "Draconic Sorcery",
-        "description": "Resiliencia Dracónica (+1 PG/nivel y CA 10 + DES + CAR sin armadura), afinidad elemental y alas de dragón.",
+        "description": "Resiliencia Dracónica (+3 PG en Nv 3 y +1 PG/nivel adicional, CA 10 + DES + CAR sin armadura), afinidad elemental y alas de dragón.",
         "descriptionEn": "Draconic scales (AC 10+DEX+CHA), extra HP, elemental affinity, and dragon wings."
       },
       {

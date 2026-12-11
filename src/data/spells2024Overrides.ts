@@ -129,6 +129,7 @@ export const SPELLS_2024_OVERRIDES: Record<string, Spell2024RuleOverride> = {
       'Cantrip Upgrade. Range doubles at levels 5 (30 ft), 11 (60 ft), and 17 (120 ft).',
   },
   'spl-acid-splash': {
+    school: 'Evocación',
     description:
       'Creas una burbuja ácida en un punto dentro del alcance, donde explota en una Esfera de 5 pies de radio. Cada criatura en esa Esfera debe superar una salvación de Destreza o sufrir 1d6 de daño de ácido.',
     descriptionEn:
@@ -286,6 +287,7 @@ export const SPELLS_2024_OVERRIDES: Record<string, Spell2024RuleOverride> = {
       'Make a ranged spell attack against a creature within 60 feet. On a hit, it takes 2d8 Poison damage and automatically has the Poisoned condition until the end of your next turn.',
   },
   'spl-searing-smite': {
+    classes: ['Paladín'],
     castingTime: '1 acción adicional (justo tras impactar cuerpo a cuerpo o ataque desarmado)',
     castingTimeEn: 'Bonus Action (immediately after hitting)',
     duration: '1 minuto',
@@ -335,6 +337,8 @@ export const SPELLS_2024_OVERRIDES: Record<string, Spell2024RuleOverride> = {
       'Sin Concentración: el objetivo sufre 3d8 de daño radiante adicional y queda Cegado (puede realizar una salvación de Constitución al final de cada uno de sus turnos para terminar el efecto).',
     descriptionEn:
       'No Concentration. Extra 3d8 Radiant damage and Blinded (Constitution save at end of each turn ends effect).',
+    higherLevels: 'El daño aumenta en 1d8 por cada nivel de espacio por encima de 3.',
+    higherLevelsEn: 'Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 3.',
   },
   'spl-staggering-smite': {
     school: 'Encantamiento',
@@ -361,6 +365,8 @@ export const SPELLS_2024_OVERRIDES: Record<string, Spell2024RuleOverride> = {
       'El objetivo recibe 5d10 de daño de fuerza adicional. Si el impacto lo deja con 50 Puntos de Golpe o menos, debe superar una salvación de Carisma o ser desterrado a un semiplano inofensivo (Incapacitado) mientras dure la concentración.',
     descriptionEn:
       'Extra 5d10 Force damage. If reduced to 50 HP or fewer, Charisma save or banished to a harmless demiplane (Incapacitated) for the duration.',
+    higherLevels: 'El daño aumenta en 1d10 por cada nivel de espacio por encima de 5.',
+    higherLevelsEn: 'Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 5.',
   },
   'spl-branding-smite': {
     name: 'Castigo Brillante',
@@ -379,9 +385,13 @@ export const SPELLS_2024_OVERRIDES: Record<string, Spell2024RuleOverride> = {
       'El daño aumenta en 1d6 por cada nivel de espacio por encima de 2.',
   },
   'spl-sleep': {
+    range: '60 pies',
+    rangeEn: '60 feet',
     duration: 'Concentración, hasta 1 minuto',
     durationEn: 'Concentration, up to 1 minute',
     concentration: true,
+    higherLevels: '',
+    higherLevelsEn: '',
     description:
       'Sin tirada de puntos de golpe: cada criatura que elijas en una Esfera de 5 pies de radio dentro de 60 pies debe superar una salvación de Sabiduría o quedar Incapacitada hasta el final de su siguiente turno, momento en el que repite la salvación; si falla de nuevo, cae Inconsciente mientras dure el conjuro (despierta si recibe daño o alguien la sacude con una acción). Criaturas que no duermen o inmunes al Agotamiento tienen éxito automático.',
     descriptionEn:
@@ -408,6 +418,10 @@ export const SPELLS_2024_OVERRIDES: Record<string, Spell2024RuleOverride> = {
       'Sin Concentración: tocas un arma no mágica y se vuelve un arma mágica +1 a las tiradas de ataque y daño durante 1 hora (+2 con espacio de nivel 3-5, +3 con nivel 6+).',
     descriptionEn:
       'No Concentration. Touch a nonmagical weapon to give it +1 attack and damage for 1 hour (+2 at slot 3-5, +3 at slot 6+).',
+    higherLevels:
+      'El bonificador mágico pasa a +2 con espacios de nivel 3 a 5, y a +3 con espacios de nivel 6 o superior.',
+    higherLevelsEn:
+      'Using a Higher-Level Spell Slot. The bonus increases to +2 with a level 3–5 spell slot or +3 with a level 6+ spell slot.',
   },
   'spl-moonbeam': {
     description:
@@ -472,6 +486,8 @@ export const SPELLS_2024_OVERRIDES: Record<string, Spell2024RuleOverride> = {
       'The target gains Temporary Hit Points equal to the Beast’s Hit Points; the spell ends if those Temporary HP drop to 0, with excess damage carrying over.',
   },
   'spl-giant-insect': {
+    range: '60 pies',
+    rangeEn: '60 feet',
     description:
       'Invocas un insecto gigante usando el bloque de estadísticas oficial de Insecto Gigante (CA 11 + nivel de conjuro, PG 30 + 10 por nivel sobre 4, ataques Veneno/Telaraña que escalan con el espacio).',
     descriptionEn:
@@ -492,14 +508,22 @@ export const SPELLS_2024_OVERRIDES: Record<string, Spell2024RuleOverride> = {
     higherLevelsEn: '',
   },
   'spl-conjure-animals': {
+    duration: 'Concentración, hasta 10 minutos',
+    durationEn: 'Concentration, up to 10 minutes',
     description:
-      'Convocas espíritus naturales en forma de manada espectral en un espacio desocupado a 60 pies (radio de 10 pies). En vez de invocar criaturas individuales, fuerza una salvación de Destreza (3d10 de daño cortante si falla) a enemigos en el área, y puedes mover la manada 30 pies cada turno.',
+      'Convocas espíritus naturales en forma de manada espectral en un espacio desocupado a 60 pies (radio de 10 pies). En vez de invocar criaturas individuales, fuerza una salvación de Destreza (3d10 de daño cortante si falla) a enemigos en el área, otorga Ventaja en salvaciones de Fuerza a aliados en el área y puedes mover la manada 30 pies cada turno.',
     descriptionEn:
-      'Spectral pack in a 10-ft-radius Emanation (moved up to 30 ft/turn); forces a Dexterity save for 3d10 Slashing damage (no summoned stat blocks).',
+      'Spectral pack in a 10-ft-radius area (moved up to 30 ft/turn); grants allies Strength save Advantage and forces Dexterity saves for 3d10 Slashing damage.',
     higherLevels:
       'El daño aumenta en 1d10 por cada nivel de espacio por encima de 3.',
   },
   'spl-conjure-minor-elementals': {
+    castingTime: '1 acción',
+    castingTimeEn: '1 action',
+    range: 'Personal (Emanación de 15 pies)',
+    rangeEn: 'Self (15-foot Emanation)',
+    duration: 'Concentración, hasta 10 minutos',
+    durationEn: 'Concentration, up to 10 minutes',
     description:
       'Espíritus elementales orbitan en una Emanación de 15 pies a tu alrededor. Tus ataques que impacten a criaturas dentro de esa área infligen 2d8 de daño adicional (Ácido, Frío, Fuego o Relámpago).',
     descriptionEn:
@@ -508,6 +532,10 @@ export const SPELLS_2024_OVERRIDES: Record<string, Spell2024RuleOverride> = {
       'El daño adicional aumenta en 1d8 por cada nivel de espacio por encima de 4 (incluyendo errata oficial PHB 2024).',
   },
   'spl-conjure-woodland-beings': {
+    range: 'Personal (Emanación de 10 pies)',
+    rangeEn: 'Self (10-foot Emanation)',
+    duration: 'Concentración, hasta 10 minutos',
+    durationEn: 'Concentration, up to 10 minutes',
     description:
       'Espíritus feéricos crean una Emanación de 10 pies a tu alrededor. Fuerzan salvación de Sabiduría para infligir 5d8 de daño de fuerza (mitad si supera) y puedes usar Retirada como Acción Adicional mientras dure.',
     descriptionEn:
@@ -516,6 +544,10 @@ export const SPELLS_2024_OVERRIDES: Record<string, Spell2024RuleOverride> = {
       'El daño aumenta en 1d8 por cada nivel de espacio por encima de 4.',
   },
   'spl-conjure-celestial': {
+    castingTime: '1 acción',
+    castingTimeEn: '1 action',
+    duration: 'Concentración, hasta 10 minutos',
+    durationEn: 'Concentration, up to 10 minutes',
     description:
       'Cilindro de luz celestial de 10 pies de radio a 90 pies. Puedes hacer que sane 4d12 + modificador PG a aliados o que obligue a una salvación de Destreza por 6d12 de daño radiante (mitad si supera).',
     descriptionEn:
@@ -524,12 +556,107 @@ export const SPELLS_2024_OVERRIDES: Record<string, Spell2024RuleOverride> = {
       'Tanto la curación como el daño aumentan en 1d12 por cada nivel por encima de 7.',
   },
   'spl-conjure-fey': {
+    castingTime: '1 acción',
+    castingTimeEn: '1 action',
+    range: '60 pies',
+    rangeEn: '60 feet',
+    duration: 'Concentración, hasta 10 minutos',
+    durationEn: 'Concentration, up to 10 minutes',
+    classes: ['Druida'],
     description:
       'Invocas un espíritu feérico en un espacio desocupado a 60 pies. Realizas un ataque de conjuro cuerpo a cuerpo contra un enemigo cercano que inflige 3d12 + tu modificador por lanzamiento de conjuros de daño psíquico y lo deja Asustado.',
     descriptionEn:
       'Summon a spectral fey in a space within 60 ft. Make a melee spell attack for 3d12 + spell mod Psychic damage and apply Frightened.',
     higherLevels:
       'El daño aumenta en 1d12 por cada nivel de espacio por encima de 6.',
+  },
+  'spl-conjure-elemental': {
+    castingTime: '1 acción',
+    castingTimeEn: '1 action',
+    range: '60 pies',
+    rangeEn: '60 feet',
+    duration: 'Concentración, hasta 10 minutos',
+    durationEn: 'Concentration, up to 10 minutes',
+    description:
+      'Invocas un espíritu elemental incorpóreo e inofensivo para ti en un espacio desocupado (Espíritu Grande) que dura 10 min sin volverse hostil si pierdes Concentración. Cuando una criatura entra a 5 pies o empieza su turno allí, puedes forzar salvación de Destreza (CD conjuros) o sufre 8d8 de daño elemental (Relámpago, Trueno, Fuego o Frío) y queda Apresada mientras repita salvaciones al final de sus turnos.',
+    descriptionEn:
+      '1 Action, 60 ft, 10 min Concentration. Summons a Large incorporeal elemental spirit; creatures within 5 ft make a Dexterity save or take 8d8 elemental damage and become Restrained.',
+    higherLevels: 'El daño aumenta en 1d8 por cada nivel de espacio por encima de 5.',
+  },
+  'spl-conjure-barrage': {
+    description:
+      'Creas un cono de 60 pies de armas espectrales que ignoran cobertura y respetan aliados elegidos. Cada criatura afectada en el cono hace salvación de Destreza o sufre 5d8 de daño de fuerza (mitad si supera).',
+    descriptionEn:
+      '60-ft Cone dealing 5d8 Force damage (Dexterity save half) to chosen creatures.',
+    higherLevels: 'El daño aumenta en 1d8 por cada nivel de espacio por encima de 3.',
+  },
+  'spl-conjure-volley': {
+    description:
+      'Lanzas armas espectrales sobre un cilindro de 40 pies de radio y 20 pies de alto a 150 pies. Cada criatura elegida realiza salvación de Destreza o sufre 8d8 de daño de fuerza (mitad si supera).',
+    descriptionEn:
+      '40-ft-radius Cylinder dealing 8d8 Force damage (Dexterity save half) to chosen creatures.',
+  },
+  'spl-enhance-ability': {
+    description:
+      'Tocas a una criatura y eliges Fuerza, Destreza, Inteligencia, Sabiduría o Carisma (ya no incluye Constitución ni bonos de PG temporales ni doble carga). El objetivo tiene Ventaja en las pruebas de característica usando la aptitud elegida durante la duración.',
+    descriptionEn:
+      'Touch a creature and choose Strength, Dexterity, Intelligence, Wisdom, or Charisma. The target gains Advantage on ability checks using the chosen ability.',
+  },
+  'spl-pass-without-trace': {
+    range: 'Personal (Emanación de 30 pies)',
+    rangeEn: 'Self (30-foot Emanation)',
+    description:
+      'Emanación de 30 pies centrada en ti. Tú y cada criatura que elijas mientras permanezca en la emanación ganáis +10 a pruebas de Destreza (Sigilo) y no dejáis rastros ni huellas.',
+    descriptionEn:
+      '30-foot Emanation. You and chosen creatures within it gain +10 to Dexterity (Stealth) checks and leave no tracks or traces.',
+  },
+  'spl-invisibility': {
+    description:
+      'Una criatura que tocas adquiere la condición Invisible durante 1 hora (incluye Ventaja en Iniciativa si la lanza antes de combatir y Ventaja en ataques). Termina inmediatamente después de que el objetivo realice una tirada de ataque, inflija daño o lance un conjuro.',
+    descriptionEn:
+      'Target gains the Invisible condition for 1 hour (ends early if it makes an attack roll, deals damage, or casts a spell).',
+  },
+  'spl-greater-invisibility': {
+    description:
+      'Tú o una criatura que tocas adquiere la condición Invisible durante 1 minuto sin terminar por atacar ni lanzar conjuros.',
+    descriptionEn:
+      'Target gains the Invisible condition for 1 minute without ending early on attacks or spells.',
+  },
+  'spl-shapechange': {
+    description:
+      'Adoptas la forma de otra criatura (VD <= tu nivel, no Constructo ni Muerto Viviente), conservas tu personalidad, competencias, PG reales y recibes Puntos de Golpe Temporales iguales a los PG del nuevo bloque de estadísticas (mantiene rasgos especiales salvo Acciones Legendarias/de Guarida).',
+    descriptionEn:
+      'Transform into a creature (CR <= level, not Construct/Undead), keeping your own HP and gaining Temporary HP equal to the form’s Hit Points.',
+  },
+  'spl-true-polymorph': {
+    description:
+      'Transformas una criatura en otra criatura (VD <= objetivo) o en objeto. Si adopta forma de criatura, conserva su alineamiento/personalidad y gana Puntos de Golpe Temporales iguales a los PG de la nueva forma (en vez de reemplazar sus PG reales).',
+    descriptionEn:
+      'Transform a creature into another creature or object; creature-to-creature grants Temporary Hit Points equal to the new form’s HP.',
+  },
+  'spl-simulacrum': {
+    description:
+      'Esculpes un duplicado ilusorio con la mitad de tus PG máximos. En 5.5e el simulacro nunca puede recuperar espacios de conjuro gastados ni lanzar el conjuro Simulacro para crear otro duplicado.',
+    descriptionEn:
+      'Creates an illusory duplicate with half your max HP; in 2024 the simulacrum cannot regain expended spell slots or cast Simulacrum.',
+  },
+  'spl-power-word-heal': {
+    description:
+      'Tocas a una criatura: recupera todos sus Puntos de Golpe y terminan al instante las condiciones Hechizado, Asustado, Paralizado, Envenenado y Aturdido sobre ella. Si estaba Derribada, puede levantarse usando su Reacción.',
+    descriptionEn:
+      'Target regains all HP and ends Charmed, Frightened, Paralyzed, Poisoned, and Stunned; may use Reaction to stand up if Prone.',
+  },
+  'spl-power-word-stun': {
+    description:
+      'Si el objetivo tiene 150 PG o menos, queda Aturdido (salvación de Constitución al final de cada turno para terminar). Si tiene más de 150 PG, su Velocidad pasa a ser 0 hasta el comienzo de tu próximo turno.',
+    descriptionEn:
+      'If target has 150 HP or fewer, it is Stunned (CON save ends); otherwise its Speed becomes 0 until the start of your next turn.',
+  },
+  'spl-power-word-kill': {
+    description:
+      'Si la criatura objetivo tiene 100 PG o menos, muere instantáneamente. Si tiene más de 100 PG, sufre 12d12 de daño psíquico.',
+    descriptionEn:
+      'If the target has 100 HP or fewer, it dies instantaneously; otherwise it takes 12d12 Psychic damage.',
   },
   'spl-blade-barrier': {
     description:

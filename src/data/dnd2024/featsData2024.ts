@@ -458,13 +458,13 @@ export const DND_2024_FEATS: Feat2024[] = [
     "edition": "5.5e",
     "prerequisite": "Rasgo de clase Estilo de Combate",
     "prerequisiteEn": "Fighting Style feature",
-    "description": "Al atacar con un arma cuerpo a cuerpo con la propiedad Pesada o Versátil empuñada a dos manos, tratas cualquier 1 o 2 en los dados de daño como un 3.",
+    "description": "Al atacar con un arma cuerpo a cuerpo con la propiedad A Dos Manos o Versátil empuñada a dos manos, tratas cualquier 1 o 2 en los dados de daño como un 3.",
     "descriptionEn": "When rolling 1 or 2 on a damage die with a Two-Handed or Versatile melee weapon held in two hands, treat the roll as a 3.",
     "benefits": [
       {
         "name": "Armas a Dos Manos",
         "nameEn": "Great Weapon Fighting",
-        "desc": "Al atacar con un arma cuerpo a cuerpo con la propiedad Pesada o Versátil empuñada a dos manos, tratas cualquier 1 o 2 en los dados de daño como un 3.",
+        "desc": "Al atacar con un arma cuerpo a cuerpo con la propiedad A Dos Manos o Versátil empuñada a dos manos, tratas cualquier 1 o 2 en los dados de daño como un 3.",
         "descEn": "When rolling 1 or 2 on a damage die with a Two-Handed or Versatile melee weapon held in two hands, treat the roll as a 3."
       }
     ],
@@ -861,16 +861,20 @@ export const DND_2024_FEATS: Feat2024[] = [
       "amount": 1,
       "maxCap": 20
     },
-    "description": "Realizas un ataque extra con tu Acción Adicional usando un arma no pesada tras atacar con un arma Ligera.",
-    "descriptionEn": "Unleash enhanced off-hand strikes and draw two weapons at once.",
+    "description": "Realizas un ataque extra con tu Acción Adicional usando un arma sin la propiedad A Dos Manos tras atacar con un arma Ligera.",
+    "descriptionEn": "Unleash enhanced off-hand strikes and draw or stow two weapons at once.",
     "benefits": [
       {
         "name": "+1 FUE o DES",
-        "desc": "Aumentas Fuerza o Destreza en +1 (máximo 20)."
+        "nameEn": "+1 STR or DEX",
+        "desc": "Aumentas Fuerza o Destreza en +1 (máximo 20).",
+        "descEn": "Increase your Strength or Dexterity score by 1, to a maximum of 20."
       },
       {
         "name": "Acometida Doble y Desenfunde",
-        "desc": "Al atacar con un arma Ligera, puedes usar tu Acción Adicional para hacer un ataque extra con otra arma cuerpo a cuerpo sin la propiedad Pesada. Puedes desenfundar o guardar dos armas a la vez."
+        "nameEn": "Enhanced Dual Wielding",
+        "desc": "Al atacar con un arma Ligera, puedes usar tu Acción Adicional para hacer un ataque extra con otra arma cuerpo a cuerpo sin la propiedad A Dos Manos. Puedes desenfundar o guardar dos armas a la vez.",
+        "descEn": "When taking the Attack action with a Light weapon, use a Bonus Action to attack with another melee weapon lacking the Two-Handed property. Draw or stow two weapons instead of one."
       }
     ],
     "source": "Player's Handbook (2024)"
@@ -1260,7 +1264,7 @@ export const DND_2024_FEATS: Feat2024[] = [
       "amount": 1,
       "maxCap": 20
     },
-    "description": "Aprovechas hasta +3 de tu modificador de Destreza al llevar armadura media sin penalizarte al sigilo.",
+    "description": "Aprovechas hasta +3 de tu modificador de Destreza al llevar armadura media (en vez de un máximo de +2).",
     "descriptionEn": "Raise Dexterity AC cap in Medium Armor to +3.",
     "benefits": [
       {
@@ -1727,7 +1731,7 @@ export const DND_2024_FEATS: Feat2024[] = [
       "maxCap": 20
     },
     "description": "Te ocultas entre penumbras con Visión Ciega, mantienes el sigilo aunque falles y obtienes Ventaja para Esconderte.",
-    "descriptionEn": "Gains Blindsight 10 ft, Advantage on Hide, and stay hidden on missed attacks.",
+    "descriptionEn": "You gain Blindsight with a range of 10 ft, Advantage on Stealth checks to Hide in combat, and missed attacks don't reveal you.",
     "benefits": [
       {
         "name": "+1 Destreza",
@@ -2194,7 +2198,9 @@ export const DND_2024_FEATS: Feat2024[] = [
     "benefits": [
       {
         "name": "+1 Característica (Máx. 30)",
-        "desc": "Aumentas STR/DEX en +1, elevando el tope máximo a 30."
+        "nameEn": "+1 STR or DEX (Max 30)",
+        "desc": "Aumentas Fuerza o Destreza en +1, elevando el tope máximo a 30.",
+        "descEn": "Increase your Strength or Dexterity score by 1, to a maximum of 30."
       },
       {
         "name": "Bendición de la Ofensiva Imparable",
@@ -2347,7 +2353,9 @@ export const DND_2024_FEATS: Feat2024[] = [
     "benefits": [
       {
         "name": "+1 Característica (Máx. 30)",
-        "desc": "Aumentas INT/WIS/CHA en +1, elevando el tope máximo a 30."
+        "nameEn": "+1 INT, WIS, or CHA (Max 30)",
+        "desc": "Aumentas Inteligencia, Sabiduría o Carisma en +1, elevando el tope máximo a 30.",
+        "descEn": "Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 30."
       },
       {
         "name": "Bendición de la Memoria Arcana",

@@ -1,5 +1,5 @@
 import React from 'react';
-import { DND_2024_WEAPON_MASTERIES, DND_2024_WEAPONS, WeaponMasteryDefinition } from '../data/dnd2024';
+import { DND_2024_WEAPON_MASTERIES, DND_2024_WEAPONS, getWeaponMasteryLimit2024 } from '../data/dnd2024';
 import { useLanguageStore } from '../hooks/useLanguageStore';
 import { Sword, Star, Check, Info } from 'lucide-react';
 
@@ -8,6 +8,7 @@ interface Creator2024WeaponMasteryPickerProps {
   characterLevel: number;
   selectedMasteries: string[];
   onToggleMastery: (masteryName: string) => void;
+  extraMasteryCount?: number;
 }
 
 export const Creator2024WeaponMasteryPicker: React.FC<Creator2024WeaponMasteryPickerProps> = ({
@@ -15,28 +16,20 @@ export const Creator2024WeaponMasteryPicker: React.FC<Creator2024WeaponMasteryPi
   characterLevel,
   selectedMasteries,
   onToggleMastery,
+  extraMasteryCount = 0,
 }) => {
   const { isSpanish, t } = useLanguageStore();
 
-  const norm = classNameString.toLowerCase();
+  const norm = classNameString.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const isFighter = norm.includes('guerrero') || norm.includes('fighter');
-  const isBarbarian = norm.includes('bárbaro') || norm.includes('barbarian');
-  const isPaladin = norm.includes('paladín') || norm.includes('paladin');
+  const isBarbarian = norm.includes('barbaro') || norm.includes('barbarian');
+  const isPaladin = norm.includes('paladin');
   const isRanger = norm.includes('explorador') || norm.includes('ranger');
-  const isRogue = norm.includes('pícaro') || norm.includes('rogue');
+  const isRogue = norm.includes('picaro') || norm.includes('rogue');
 
-  const isMartial = isFighter || isBarbarian || isPaladin || isRanger || isRogue;
-
-  // Mastery limit calculation per PHB 2024 rules
-  let maxMasteries = 0;
-  if (isFighter) {
-    if (characterLevel >= 16) maxMasteries = 6;
-    else if (characterLevel >= 10) maxMasteries = 5;
-    else if (characterLevel >= 4) maxMasteries = 4;
-    else maxMasteries = 3;
-  } else if (isBarbarian || isPaladin || isRanger || isRogue) {
-    maxMasteries = 2;
-  }
+  const classMasteries = getWeaponMasteryLimit2024(classNameString, characterLevel);
+  const maxMasteries = classMasteries + extraMasteryCount;
+  const isMartial = isFighter || isBarbarian || isPaladin || isRanger || isRogue || extraMasteryCount > 0;
 
   if (!isMartial) {
     return (
@@ -88,14 +81,21 @@ export const Creator2024WeaponMasteryPicker: React.FC<Creator2024WeaponMasteryPi
             (w.masteryEn && w.masteryEn.toLowerCase().includes(m.nameEn.toLowerCase()))
           );
 
+          const limitReached = selectedMasteries.length >= maxMasteries && !isSelected;
+
           return (
             <div
               key={m.name}
-              onClick={() => onToggleMastery(m.name)}
-              className={`p-3 rounded-xl border-2 transition cursor-pointer flex flex-col justify-between text-xs ${
+              onClick={() => {
+                if (limitReached) return;
+                onToggleMastery(m.name);
+              }}
+              className={`p-3 rounded-xl border-2 transition flex flex-col justify-between text-xs ${
                 isSelected
-                  ? 'border-[#b45309] bg-[#fffbeb] shadow-sm ring-1 ring-amber-400'
-                  : 'border-[#d6c4aa] bg-white hover:border-[#b88c32] hover:bg-[#faf5ed]'
+                  ? 'border-[#b45309] bg-[#fffbeb] shadow-sm ring-1 ring-amber-400 cursor-pointer'
+                  : limitReached
+                  ? 'border-[#e4d9c8] bg-[#f8f4ec] opacity-55 cursor-not-allowed'
+                  : 'border-[#d6c4aa] bg-white hover:border-[#b88c32] hover:bg-[#faf5ed] cursor-pointer'
               }`}
             >
               <div>

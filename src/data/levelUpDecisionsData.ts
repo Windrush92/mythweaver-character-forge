@@ -390,6 +390,171 @@ export const DRUID_ELEMENTAL_FURY_2024: DecisionOption[] = [
   },
 ];
 
+export const BATTLE_MASTER_MANEUVERS_2024: DecisionOption[] = [
+  { id: 'ambush', name: 'Emboscada (Ambush)', desc: 'Al hacer una prueba de Sigilo o tirar Iniciativa (si no estás Incapacitado), gastas 1 Dado de Superioridad y lo sumas a la tirada.', badge: 'Iniciativa / Sigilo' },
+  { id: 'bait-and-switch', name: 'Cambiazo Táctico (Bait and Switch)', desc: 'A 5 pies de una criatura voluntaria en tu turno, gastas 1 Dado de Superioridad y 5 pies de movimiento para intercambiar posiciones sin provocar ataques de oportunidad; uno de los dos gana +dado a su CA hasta tu próximo turno.', badge: '+Dado CA y Posición' },
+  { id: 'commanders-strike', name: 'Golpe del Comandante (Commander\'s Strike)', desc: 'Al usar Atacar, sustituyes uno de tus ataques y gastas 1 Dado de Superioridad para que un aliado visible/audible use su Reacción y realice 1 ataque sumando el dado al daño.', badge: 'Ataque de Aliado' },
+  { id: 'commanding-presence', name: 'Presencia Autoritaria (Commanding Presence)', desc: 'Al realizar una prueba de Carisma (Intimidación, Interpretación o Persuasión), gastas 1 Dado de Superioridad y lo sumas a la tirada.', badge: 'Social (+Dado)' },
+  { id: 'disarming-attack', name: 'Ataque de Desarme (Disarming Attack)', desc: 'Al impactar sumas el Dado de Superioridad al daño y fuerzas salvación de Fuerza al objetivo o suelta un objeto que sostenga.', badge: '+Dado y Desarmar' },
+  { id: 'distracting-strike', name: 'Ataque de Distracción (Distracting Strike)', desc: 'Al impactar sumas el Dado de Superioridad al daño; el próximo ataque contra ese objetivo hecho por otro atacante antes de tu siguiente turno tiene Ventaja.', badge: '+Dado y Ventaja Aliado' },
+  { id: 'evasive-footwork', name: 'Paso de Evasión (Evasive Footwork)', desc: 'Acción Adicional (2024): gastas 1 Dado de Superioridad, tomas la acción de Destrabarse (Disengage) y sumas el dado a tu CA hasta el inicio de tu siguiente turno.', badge: 'Destrabarse + CA' },
+  { id: 'feinting-attack', name: 'Ataque con Finta (Feinting Attack)', desc: 'Acción Adicional: gastas 1 Dado de Superioridad eligiendo un objetivo a 5 pies para ganar Ventaja en tu próximo ataque este turno y sumar el dado al daño.', badge: 'Ventaja + Dado' },
+  { id: 'goading-attack', name: 'Ataque Provocador (Goading Attack)', desc: 'Al impactar sumas el dado al daño y fuerzas salvación de Sabiduría o el objetivo tiene Desventaja al atacar a objetivos distintos de ti hasta el final de tu próximo turno.', badge: '+Dado y Provocar' },
+  { id: 'lunging-attack', name: 'Ataque con Embestida (Lunging Attack)', desc: 'Acción Adicional (2024): gastas 1 Dado de Superioridad y tomas la acción de Correr (Dash); si te mueves al menos 5 pies en línea recta antes de impactar cuerpo a cuerpo este turno, sumas el dado al daño.', badge: 'Correr + Dado' },
+  { id: 'maneuvering-attack', name: 'Ataque de Maniobra (Maneuvering Attack)', desc: 'Al impactar sumas el dado al daño y un aliado usa su Reacción para moverse hasta la mitad de su velocidad sin provocar ataques de oportunidad del objetivo.', badge: '+Dado y Movimiento' },
+  { id: 'menacing-attack', name: 'Ataque Amenazante (Menacing Attack)', desc: 'Al impactar sumas el dado al daño y fuerzas salvación de Sabiduría o queda Asustado hasta el final de tu próximo turno.', badge: '+Dado y Asustar' },
+  { id: 'parry', name: 'Parada (Parry)', desc: 'Reacción cuando te dañan con un ataque cuerpo a cuerpo (2024): gastas 1 Dado de Superioridad y reduces el daño en el resultado del dado + tu mod. de Fuerza o Destreza.', badge: 'Reducir Daño' },
+  { id: 'precision-attack', name: 'Ataque de Precisión (Precision Attack)', desc: 'Cuando fallas una tirada de ataque, gastas 1 Dado de Superioridad y lo sumas al d20 para convertirlo en impacto.', badge: '+Dado al Ataque' },
+  { id: 'pushing-attack', name: 'Ataque de Empujón (Pushing Attack)', desc: 'Al impactar con arma o ataque desarmado sumas el dado al daño; si el objetivo es Grande o menor y falla salvación de Fuerza, lo empujas hasta 15 pies.', badge: '+Dado y Empujar 15p' },
+  { id: 'rally', name: 'Reagrupar (Rally)', desc: 'Acción Adicional (2024): gastas 1 Dado de Superioridad y un aliado a 30 pies gana PG temporales iguales al dado + mitad de tu nivel de Guerrero.', badge: 'PG Temporales' },
+  { id: 'riposte', name: 'Contraataque (Riposte)', desc: 'Reacción cuando un enemigo falla un ataque cuerpo a cuerpo contra ti: realizas un ataque cuerpo a cuerpo con arma o desarmado sumando el dado al daño.', badge: 'Contraataque + Dado' },
+  { id: 'sweeping-attack', name: 'Ataque Arrollador (Sweeping Attack)', desc: 'Al impactar cuerpo a cuerpo gastas 1 Dado de Superioridad: otra criatura a 5 pies de tu objetivo y dentro de tu alcance sufre el dado de daño si tu ataque también la habría golpeado.', badge: 'Daño Adyacente' },
+  { id: 'tactical-assessment', name: 'Evaluación Táctica (Tactical Assessment)', desc: 'Al hacer una prueba de Inteligencia (Historia o Investigación) o Sabiduría (Perspicacia), gastas 1 Dado de Superioridad y lo sumas a la prueba.', badge: 'Análisis (+Dado)' },
+  { id: 'trip-attack', name: 'Ataque de Derribo (Trip Attack)', desc: 'Al impactar con arma o desarmado sumas el dado al daño; si el objetivo es Grande o menor y falla salvación de Fuerza, cae Derribado.', badge: '+Dado y Derribar' },
+];
+
+export const BATTLE_MASTER_FIGHTER_SKILLS_2024: DecisionOption[] = [
+  { id: 'acrobacias', name: 'Acrobacias (Acrobatics)', desc: 'Equilibrio, giros tácticos y maniobras de agilidad en combate.' },
+  { id: 'atletismo', name: 'Atletismo (Athletics)', desc: 'Fuerza física aplicada a trepar, nadar, saltar y apresar.' },
+  { id: 'historia', name: 'Historia (History)', desc: 'Erudición militar sobre batallas antiguas, tácticas y linajes.' },
+  { id: 'intimidacion', name: 'Intimidación (Intimidation)', desc: 'Presencia marcial imponente para quebrar la moral rival.' },
+  { id: 'percepcion', name: 'Percepción (Perception)', desc: 'Vigilancia táctica para detectar emboscadas y peligros.' },
+  { id: 'perspicacia', name: 'Perspicacia (Insight)', desc: 'Leer fintas e intenciones de enemigos y comandantes.' },
+  { id: 'persuasion', name: 'Persuasión (Persuasion)', desc: 'Liderazgo marcial y diplomacia de campaña.' },
+  { id: 'supervivencia', name: 'Supervivencia (Survival)', desc: 'Orientación en campañas, rastreo y campamento.' },
+  { id: 'trato-con-animales', name: 'Trato con Animales (Animal Handling)', desc: 'Control de monturas de guerra y bestias entrenadas.' },
+];
+
+export const LAND_CIRCLE_BIOMES_2024: DecisionOption[] = [
+  { id: 'arido', name: 'Tierra Árida (Arid Land)', desc: 'Conjuros de Círculo: Nv 3 (Borrón, Manos Ardientes, Descarga de Fuego), Nv 5 (Bola de Fuego), Nv 7 (Marchitar), Nv 9 (Muro de Piedra). Resistencia en Nv 10: Fuego.', badge: 'Fuego' },
+  { id: 'polar', name: 'Tierra Polar (Polar Land)', desc: 'Conjuros de Círculo: Nv 3 (Nube de Oscurecimiento, Inmovilizar Persona, Rayo de Escarcha), Nv 5 (Tormenta de Aguanieve), Nv 7 (Tormenta de Hielo), Nv 9 (Cono de Frío). Resistencia en Nv 10: Frío.', badge: 'Frío' },
+  { id: 'templado', name: 'Tierra Templada (Temperate Land)', desc: 'Conjuros de Círculo: Nv 3 (Paso Brumoso, Agarre Electrizante, Dormir), Nv 5 (Relámpago), Nv 7 (Libertad de Movimiento), Nv 9 (Zancada Arbórea). Resistencia en Nv 10: Relámpago.', badge: 'Relámpago' },
+  { id: 'tropical', name: 'Tierra Tropical (Tropical Land)', desc: 'Conjuros de Círculo: Nv 3 (Salpicadura Ácida, Rayo de Enfermedad, Telaraña), Nv 5 (Nube Apestosa), Nv 7 (Polimorfismo), Nv 9 (Plaga de Insectos). Resistencia en Nv 10: Veneno.', badge: 'Veneno' },
+];
+
+export const HUNTER_PREY_2024: DecisionOption[] = [
+  { id: 'asesino-colosos', name: 'Asesino de Colosos (Colossus Slayer)', desc: 'Una vez por turno al impactar con un arma, infliges +1d8 de daño adicional si el objetivo no está al máximo de sus Puntos de Golpe.', badge: '+1d8 Daño (1/turno)' },
+  { id: 'cortador-hordas', name: 'Cortador de Hordas (Horde Breaker)', desc: 'Una vez por turno al hacer un ataque de arma, realizas otro ataque con la misma arma contra otra criatura situada a 5 pies de la original que no hayas atacado este turno.', badge: 'Ataque Extra Adyacente' },
+];
+
+export const HUNTER_DEFENSIVE_TACTICS_2024: DecisionOption[] = [
+  { id: 'escapar-horda', name: 'Escapar de la Horda (Escape the Horde)', desc: 'Los ataques de oportunidad realizados contra ti tienen Desventaja.', badge: 'Desventaja Oportunidad' },
+  { id: 'defensa-ataque-multiple', name: 'Defensa contra Ataques Múltiples (Multiattack Defense)', desc: 'En PHB 2024: cuando una criatura te impacta con una tirada de ataque, sufre Desventaja en todos sus demás ataques contra ti durante este turno.', badge: 'Desventaja Ataques Extra' },
+];
+
+export const FEY_WANDERER_SKILLS_2024: DecisionOption[] = [
+  { id: 'engano', name: 'Engaño (Deception)', desc: 'Fingir y ocultar intenciones con astucia feérica (+Sabiduría a Carisma).' },
+  { id: 'interpretacion', name: 'Interpretación (Performance)', desc: 'Cautivar audiencias con gracia feérica (+Sabiduría a Carisma).' },
+  { id: 'persuasion', name: 'Persuasión (Persuasion)', desc: 'Encantar y convencer diplomáticamente (+Sabiduría a Carisma).' },
+];
+
+export const ARMORER_MODEL_OPTIONS_2024: DecisionOption[] = [
+  {
+    id: 'modelo-guardian',
+    name: 'Modelo Guardián (Guardian Model)',
+    desc: 'Guanteletes Atronadores (1d8 Trueno con INT; impone Desventaja al atacar a otros) y Campo Defensivo (Acción Adicional: PG temporales = nivel Artífice).',
+    badge: '1d8 Trueno • Tanque',
+  },
+  {
+    id: 'modelo-infiltrador',
+    name: 'Modelo Infiltrador (Infiltrator Model)',
+    desc: 'Lanzarrayos a distancia (90/300 pies, 1d6 Relámpago con INT + 1d6 extra 1/turno), +5 pies de velocidad y Ventaja en Sigilo.',
+    badge: '1d6+1d6 Relámpago • Sigilo',
+  },
+  {
+    id: 'modelo-acorazado',
+    name: 'Modelo Acorazado (Dreadnaught Model — 2024)',
+    desc: 'Bola Demolidora de Fuerza (Fuerza Demolidora: arma cuerpo a cuerpo de 1d10 Fuerza con Alcance usando INT, empuja 10 pies a criaturas menores; 2d6 a Nv 15) y Estatura Gigante (Acción Adicional para crecer a Grande con Alcance ampliado).',
+    badge: '1d10 Fuerza • Alcance • Grande',
+  },
+];
+
+export const ARTIFICER_PLANS_2024: ArtificerInfusionOption[] = [
+  // Nivel 2+
+  { id: 'plan-alchemy-jug', name: 'Jarra de Alquimia (Alchemy Jug)', desc: 'Produce líquidos variados a diario (agua dulce, aceite, ácido, veneno básico, vino).', badge: 'Nv 2+ • Sin Sintonía', minLevel: 2, itemType: 'Objeto Maravilloso' },
+  { id: 'plan-bag-of-holding', name: 'Bolsa de Contención (Bag of Holding)', desc: 'Espacio extradimensional capaz de cargar hasta 500 lb pesando siempre 15 lb.', badge: 'Nv 2+ • Sin Sintonía', minLevel: 2, itemType: 'Objeto Maravilloso' },
+  { id: 'plan-cap-water-breathing', name: 'Gorro de Respiración Acuática (Cap of Water Breathing)', desc: 'Permite respirar bajo el agua creando una burbuja aérea alrededor de tu cabeza.', badge: 'Nv 2+ • Sin Sintonía', minLevel: 2, itemType: 'Objeto Maravilloso' },
+  { id: 'plan-common-item', name: 'Objeto Mágico Común (no poción/pergamino/maldito)', desc: 'Replicas un Objeto Mágico Común elegible a tu elección (puedes aprender este plano múltiples veces eligiendo un objeto distinto cada vez).', badge: 'Nv 2+ • Repetible', minLevel: 2, itemType: 'Común', repeatable: true },
+  { id: 'plan-goggles-of-night', name: 'Gafas de Noche (Goggles of Night)', desc: 'Otorga Visión en la Oscuridad 60 pies (o +60 pies si ya tienes).', badge: 'Nv 2+ • Sin Sintonía', minLevel: 2, itemType: 'Objeto Maravilloso' },
+  { id: 'plan-manifold-tool', name: 'Herramienta Multifunción (Manifold Tool)', desc: 'Herramienta mágica adaptable que funciona como cualquier tipo de Herramientas de Artesano con bonificador arcano.', badge: 'Nv 2+ • Requiere Sintonía', minLevel: 2, itemType: 'Herramienta' },
+  { id: 'plan-repeating-shot', name: 'Disparo Repetidor (Repeating Shot)', desc: 'Arma con munición: +1 ataque y daño, ignora Recarga y genera munición mágica propia.', badge: 'Nv 2+ • Requiere Sintonía', minLevel: 2, itemType: 'Arma a Distancia' },
+  { id: 'plan-returning-weapon', name: 'Arma Retornante (Returning Weapon)', desc: 'Arma arrojadiza: +1 ataque y daño y regresa de inmediato a tu mano tras el ataque.', badge: 'Nv 2+ • Sin Sintonía', minLevel: 2, itemType: 'Arma Arrojadiza' },
+  { id: 'plan-rope-of-climbing', name: 'Cuerda de Escalar (Rope of Climbing)', desc: 'Cuerda de 60 pies que se anuda, escala y obedece órdenes verbales.', badge: 'Nv 2+ • Sin Sintonía', minLevel: 2, itemType: 'Objeto Maravilloso' },
+  { id: 'plan-sending-stones', name: 'Piedras Mensajeras (Sending Stones)', desc: 'Par de piedras para lanzar Enviar a larga distancia entre portadores 1 vez al día.', badge: 'Nv 2+ • Sin Sintonía', minLevel: 2, itemType: 'Objeto Maravilloso' },
+  { id: 'plan-shield-plus1', name: 'Escudo +1 (Shield +1)', desc: 'Escudo mágico que suma +1 adicional a la Clase de Armadura (+3 CA total).', badge: 'Nv 2+ • Sin Sintonía', minLevel: 2, itemType: 'Escudo' },
+  { id: 'plan-wand-magic-detection', name: 'Varita de Detección Mágica (Wand of Magic Detection)', desc: 'Varita con 3 cargas para lanzar Detectar Magia.', badge: 'Nv 2+ • Sin Sintonía', minLevel: 2, itemType: 'Varita / Foco' },
+  { id: 'plan-wand-of-secrets', name: 'Varita de Secretos (Wand of Secrets)', desc: 'Varita con 3 cargas para detectar trampas y puertas ocultas a 30 pies.', badge: 'Nv 2+ • Sin Sintonía', minLevel: 2, itemType: 'Varita / Foco' },
+  { id: 'plan-wand-war-mage-1', name: 'Varita del Mago de Guerra +1 (Wand of the War Mage +1)', desc: '+1 a tiradas de ataque de conjuro e ignora cobertura media en ataques mágicos.', badge: 'Nv 2+ • Requiere Sintonía', minLevel: 2, itemType: 'Varita / Foco' },
+  { id: 'plan-weapon-plus1', name: 'Arma +1 (Weapon +1)', desc: 'Arma simple o marcial con +1 a tiradas de ataque y daño.', badge: 'Nv 2+ • Sin Sintonía', minLevel: 2, itemType: 'Arma' },
+  { id: 'plan-wraps-unarmed-1', name: 'Vendas de Poder Desarmado +1 (Wraps of Unarmed Power +1)', desc: '+1 a ataque y daño con Golpes Desarmados (cuentan como mágicos).', badge: 'Nv 2+ • Sin Sintonía', minLevel: 2, itemType: 'Objeto Maravilloso' },
+  // Nivel 6+
+  { id: 'plan-armor-plus1', name: 'Armadura +1 (Armor +1)', desc: 'Armadura mágica que concede +1 a tu Clase de Armadura.', badge: 'Nv 6+ • Armadura • Sin Sintonía', minLevel: 6, itemType: 'Armadura' },
+  { id: 'plan-boots-elvenkind', name: 'Botas élficas (Boots of Elvenkind)', desc: 'Ventaja en pruebas de Sigilo para moverte en silencio.', badge: 'Nv 6+ • Sin Sintonía', minLevel: 6, itemType: 'Objeto Maravilloso' },
+  { id: 'plan-boots-winding-path', name: 'Botas del Sendero Serpenteante (Boots of the Winding Path)', desc: 'Acción adicional para teletransportarte hasta 15 pies a un espacio ocupado previamente este turno.', badge: 'Nv 6+ • Requiere Sintonía', minLevel: 6, itemType: 'Objeto Maravilloso' },
+  { id: 'plan-cloak-elvenkind', name: 'Capa élfica (Cloak of Elvenkind)', desc: 'Ventaja en Sigilo para esconderte y desventaja al intentar percibirte.', badge: 'Nv 6+ • Requiere Sintonía', minLevel: 6, itemType: 'Objeto Maravilloso' },
+  { id: 'plan-cloak-manta-ray', name: 'Capa de Mantarraya (Cloak of the Manta Ray)', desc: 'Respiras bajo el agua y obtienes velocidad de nado de 60 pies.', badge: 'Nv 6+ • Sin Sintonía', minLevel: 6, itemType: 'Objeto Maravilloso' },
+  { id: 'plan-dazzling-weapon', name: 'Arma Deslumbrante (Dazzling Weapon)', desc: 'Arma +1 con iluminación y reacción cegadora.', badge: 'Nv 6+ • Requiere Sintonía', minLevel: 6, itemType: 'Arma' },
+  { id: 'plan-gloves-thievery', name: 'Guantes de Latrocinio (Gloves of Thievery)', desc: '+5 a Juego de Manos y a abrir cerraduras.', badge: 'Nv 6+ • Sin Sintonía', minLevel: 6, itemType: 'Objeto Maravilloso' },
+  { id: 'plan-helm-awareness', name: 'Yelmo de Alerta (Helm of Awareness)', desc: 'Ventaja en tiradas de Iniciativa y no puedes ser sorprendido consciente.', badge: 'Nv 6+ • Sin Sintonía', minLevel: 6, itemType: 'Objeto Maravilloso' },
+  { id: 'plan-mind-sharpener', name: 'Afilador Mental (Mind Sharpener)', desc: '4 cargas: como Reacción conviertes en éxito automático una salvación fallida de Concentración.', badge: 'Nv 6+ • Armadura • Requiere Sintonía', minLevel: 6, itemType: 'Armadura' },
+  { id: 'plan-pipes-haunting', name: 'Flautas del Espanto (Pipes of Haunting)', desc: 'Asusta a criaturas enemigas a 30 pies tocando melodías sobrenaturales.', badge: 'Nv 6+ • Sin Sintonía', minLevel: 6, itemType: 'Objeto Maravilloso' },
+  { id: 'plan-repulsion-shield', name: 'Escudo de Repulsión (Repulsion Shield)', desc: 'Escudo +1 con 4 cargas para empujar atacantes 15 pies como Reacción.', badge: 'Nv 6+ • Sin Sintonía', minLevel: 6, itemType: 'Escudo' },
+  { id: 'plan-sentinel-shield', name: 'Escudo Centinela (Sentinel Shield)', desc: 'Ventaja en Iniciativa y en pruebas de Percepción.', badge: 'Nv 6+ • Sin Sintonía', minLevel: 6, itemType: 'Escudo' },
+  { id: 'plan-spell-refueling-ring', name: 'Anillo Recargador de Conjuros (Spell-Refueling Ring)', desc: 'Acción para recuperar 1 espacio de conjuro gastado de nivel 1 a 3 (1/día).', badge: 'Nv 6+ • Requiere Sintonía', minLevel: 6, itemType: 'Anillo' },
+  { id: 'plan-wand-magic-missiles', name: 'Varita de Proyectiles Mágicos (Wand of Magic Missiles)', desc: 'Varita con 7 cargas para lanzar Proyectil Mágico.', badge: 'Nv 6+ • Sin Sintonía', minLevel: 6, itemType: 'Varita' },
+  { id: 'plan-wand-of-web', name: 'Varita de Telaraña (Wand of Web)', desc: 'Varita con 7 cargas para lanzar Telaraña.', badge: 'Nv 6+ • Requiere Sintonía', minLevel: 6, itemType: 'Varita' },
+  { id: 'plan-weapon-warning', name: 'Arma de Advertencia (Weapon of Warning)', desc: 'Ventaja en Iniciativa y el grupo no puede ser sorprendido ni emboscado mientras duerme.', badge: 'Nv 6+ • Requiere Sintonía', minLevel: 6, itemType: 'Arma' },
+  // Nivel 10+
+  { id: 'plan-armor-resistance', name: 'Armadura de Resistencia (Armor of Resistance)', desc: 'Armadura que otorga resistencia a un tipo de daño elegido.', badge: 'Nv 10+ • Armadura • Requiere Sintonía', minLevel: 10, itemType: 'Armadura' },
+  { id: 'plan-dagger-venom', name: 'Daga de Veneno (Dagger of Venom)', desc: 'Daga +1 que recubre la hoja de veneno (+2d10 veneno y estado Envenenado).', badge: 'Nv 10+ • Sin Sintonía', minLevel: 10, itemType: 'Arma' },
+  { id: 'plan-elven-chain', name: 'Cota Élfica (Elven Chain)', desc: 'Camisote de mallas +1 usable incluso sin competencia y sin penalización de Sigilo.', badge: 'Nv 10+ • Armadura • Sin Sintonía', minLevel: 10, itemType: 'Armadura' },
+  { id: 'plan-ring-feather-falling', name: 'Anillo de Caída de Pluma (Ring of Feather Falling)', desc: 'Desciendes lentamente (60 pies/asalto) sin sufrir daño por caída.', badge: 'Nv 10+ • Requiere Sintonía', minLevel: 10, itemType: 'Anillo' },
+  { id: 'plan-ring-mind-shielding', name: 'Anillo de Protección Mental (Ring of Mind Shielding)', desc: 'Inmune a lectura de mente, mentiras mágicas y cambio de alineamiento.', badge: 'Nv 10+ • Requiere Sintonía', minLevel: 10, itemType: 'Anillo' },
+  { id: 'plan-shield-plus2', name: 'Escudo +2 (Shield +2)', desc: 'Escudo mágico que suma +2 adicionales a la Clase de Armadura (+4 CA total).', badge: 'Nv 10+ • Sin Sintonía', minLevel: 10, itemType: 'Escudo' },
+  { id: 'plan-uncommon-item', name: 'Objeto Maravilloso Poco Común (no maldito)', desc: 'Replicas un Objeto Maravilloso Poco Común elegible a tu elección (repetible con distinto objeto).', badge: 'Nv 10+ • Repetible', minLevel: 10, itemType: 'Poco Común', repeatable: true },
+  { id: 'plan-wand-war-mage-2', name: 'Varita del Mago de Guerra +2 (Wand of the War Mage +2)', desc: '+2 a tiradas de ataque de conjuro e ignora cobertura media.', badge: 'Nv 10+ • Requiere Sintonía', minLevel: 10, itemType: 'Varita' },
+  { id: 'plan-weapon-plus2', name: 'Arma +2 (Weapon +2)', desc: 'Arma simple o marcial con +2 a tiradas de ataque y daño.', badge: 'Nv 10+ • Sin Sintonía', minLevel: 10, itemType: 'Arma' },
+  { id: 'plan-wraps-unarmed-2', name: 'Vendas de Poder Desarmado +2 (Wraps of Unarmed Power +2)', desc: '+2 a ataque y daño con Golpes Desarmados.', badge: 'Nv 10+ • Sin Sintonía', minLevel: 10, itemType: 'Objeto Maravilloso' },
+  // Nivel 14+
+  { id: 'plan-armor-plus2', name: 'Armadura +2 (Armor +2)', desc: 'Armadura mágica que concede +2 a tu Clase de Armadura.', badge: 'Nv 14+ • Armadura • Sin Sintonía', minLevel: 14, itemType: 'Armadura' },
+  { id: 'plan-arrow-catching-shield', name: 'Escudo Atrapaflechas (Arrow-Catching Shield)', desc: '+2 CA contra ataques a distancia y rediriges flechas disparadas a aliados a 5 pies.', badge: 'Nv 14+ • Requiere Sintonía', minLevel: 14, itemType: 'Escudo' },
+  { id: 'plan-flame-tongue', name: 'Lengua de Fuego (Flame Tongue)', desc: 'Espada envuelta en llamas que inflige +2d6 de daño de fuego adicional.', badge: 'Nv 14+ • Requiere Sintonía', minLevel: 14, itemType: 'Arma' },
+  { id: 'plan-rare-item', name: 'Objeto Maravilloso Raro (no maldito)', desc: 'Replicas un Objeto Maravilloso Raro elegible a tu elección (repetible con distinto objeto).', badge: 'Nv 14+ • Repetible', minLevel: 14, itemType: 'Raro', repeatable: true },
+  { id: 'plan-ring-free-action', name: 'Anillo de Libertad de Movimiento (Ring of Free Action)', desc: 'Ignoras terreno difícil y eres inmune a parálisis mágica y restricción mágica.', badge: 'Nv 14+ • Requiere Sintonía', minLevel: 14, itemType: 'Anillo' },
+  { id: 'plan-ring-protection', name: 'Anillo de Protección (Ring of Protection)', desc: '+1 a la Clase de Armadura y +1 a todas las tiradas de salvación.', badge: 'Nv 14+ • Requiere Sintonía', minLevel: 14, itemType: 'Anillo' },
+  { id: 'plan-ring-ram', name: 'Anillo del Ariete (Ring of the Ram)', desc: '3 cargas para golpear con fuerza telequinética (2d10-6d10 Fuerza y empuje) o derribar puertas.', badge: 'Nv 14+ • Requiere Sintonía', minLevel: 14, itemType: 'Anillo' },
+];
+
+export function getWizardSavantSchool2024(subclass?: string): { schoolEs: string; schoolTerms: string[]; label: string } | null {
+  const s = (subclass || '').toLowerCase();
+  if (s.includes('abjur')) return { schoolEs: 'Abjuración', schoolTerms: ['abjuración', 'abjuracion', 'abjuration'], label: 'Abjuración' };
+  if (s.includes('evoc')) return { schoolEs: 'Evocación', schoolTerms: ['evocación', 'evocacion', 'evocation'], label: 'Evocación' };
+  if (s.includes('adivin') || s.includes('divin')) return { schoolEs: 'Adivinación', schoolTerms: ['adivinación', 'adivinacion', 'divination'], label: 'Adivinación' };
+  if (s.includes('ilus') || s.includes('illus')) return { schoolEs: 'Ilusión', schoolTerms: ['ilusión', 'ilusion', 'illusion'], label: 'Ilusión' };
+  if (s.includes('conjur')) return { schoolEs: 'Conjuración', schoolTerms: ['conjuración', 'conjuracion', 'conjuration'], label: 'Conjuración' };
+  if (s.includes('encant') || s.includes('enchant')) return { schoolEs: 'Encantamiento', schoolTerms: ['encantamiento', 'enchantment'], label: 'Encantamiento' };
+  if (s.includes('nigro') || s.includes('necro')) return { schoolEs: 'Nigromancia', schoolTerms: ['nigromancia', 'necromancy'], label: 'Nigromancia' };
+  if (s.includes('transmut')) return { schoolEs: 'Transmutación', schoolTerms: ['transmutación', 'transmutacion', 'transmutation'], label: 'Transmutación' };
+  return null;
+}
+
+export function getWizardSavantSpellOptions2024(subclass: string | undefined, maxSpellLevel: number): DecisionOption[] {
+  const info = getWizardSavantSchool2024(subclass);
+  if (!info) return [];
+  return getAllSpellsForEdition(OFFICIAL_SPELLS_COMPENDIUM, '5.5e')
+    .filter((s) => {
+      const sch = (s.school || '').toLowerCase();
+      const isWizardSpell = (s.classes || []).some((c) => c.toLowerCase().includes('wizard') || c.toLowerCase().includes('mago'));
+      return s.level >= 1 && s.level <= maxSpellLevel && isWizardSpell && info.schoolTerms.some((t) => sch.includes(t));
+    })
+    .map((s) => ({
+      id: `savant-${s.id || s.name.toLowerCase().replace(/\s+/g, '-')}`,
+      name: `${s.name} (${s.nameEn || s.name})`,
+      desc: `[Nv ${s.level} • ${s.school}] ${s.description}`,
+      badge: `Nv ${s.level} • ${info.schoolEs}`,
+    }));
+}
+
 export const ORIGIN_FEATS_2024_OPTIONS: DecisionOption[] = DND_2024_FEATS
   .filter((f) => f.category === 'Origen (Nivel 1)')
   .map((f) => ({
@@ -1950,12 +2115,21 @@ export function getWizardSignatureSpellOptions(edition: '5e' | '5.5e' = '5e'): D
 
 export function getMagicalSecretsSpellOptions(maxLevel: number, edition: '5e' | '5.5e' = '5e'): DecisionOption[] {
   return getAllSpellsForEdition(OFFICIAL_SPELLS_COMPENDIUM, edition)
-    .filter((s) => s.level > 0 && s.level <= maxLevel)
+    .filter((s) => {
+      if (edition === '5.5e') {
+        const isCdw = (s.classes || []).some((c) => {
+          const lc = c.toLowerCase();
+          return lc.includes('cler') || lc.includes('clérigo') || lc.includes('druid') || lc.includes('druida') || lc.includes('wizard') || lc.includes('mago');
+        });
+        return s.level >= 0 && s.level <= maxLevel && isCdw;
+      }
+      return s.level > 0 && s.level <= maxLevel;
+    })
     .map((s) => ({
       id: `secret-${s.id || s.name.toLowerCase().replace(/\s+/g, '-')}`,
       name: `${s.name} (${s.nameEn || s.name})`,
-      desc: `[Nivel ${s.level} • ${s.school}] Alcance: ${s.range} • Lanzamiento: ${s.castingTime} • ${(s.classes || []).join(', ')}. ${s.description}`,
-      badge: `Nv ${s.level} • ${s.school}`,
+      desc: `[${s.level === 0 ? 'Truco' : `Nivel ${s.level}`} • ${s.school}] Alcance: ${s.range} • Lanzamiento: ${s.castingTime} • ${(s.classes || []).join(', ')}. ${s.description}`,
+      badge: `${s.level === 0 ? 'Truco' : `Nv ${s.level}`} • ${s.school}`,
     }));
 }
 
@@ -3144,6 +3318,15 @@ export function getClassDecisionsForLevel2024(
   const isWarlock = norm.includes('brujo') || norm.includes('warlock');
   const isBard = norm.includes('bardo') || norm.includes('bard');
   const isWizard = norm.includes('mago') || norm.includes('wizard');
+  const isBarbarian = norm.includes('barbaro') || norm.includes('bárbaro') || norm.includes('barbarian');
+  const isArtificer = norm.includes('artifice') || norm.includes('artífice');
+  const isBattleMaster = subNorm.includes('maestro de batalla') || subNorm.includes('battle master') || subNorm.includes('battlemaster');
+  const isWildHeart = subNorm.includes('corazón salvaje') || subNorm.includes('corazon salvaje') || subNorm.includes('wild heart');
+  const isLandDruid = subNorm.includes('tierra') || subNorm.includes('land');
+  const isHunter = subNorm.includes('cazador') || subNorm.includes('hunter');
+  const isFeyWanderer = subNorm.includes('caminante feer') || subNorm.includes('caminante feér') || subNorm.includes('fey wanderer');
+  const isDraconic = subNorm.includes('dracon') || subNorm.includes('dracón');
+  const isArmorer = subNorm.includes('armero') || subNorm.includes('armorer');
 
   // Reutilizar decisiones de subclases compatibles de 5e filtrando reglas base reemplazadas en 5.5e
   const raw5e = getClassDecisionsForLevel(className, subclass, currentLevel, newLevel, existingDecisions, '5e');
@@ -3159,14 +3342,14 @@ export function getClassDecisionsForLevel2024(
   if (isDruid && newLevel === 3 && subclass) {
     shiftedSubclassDecisions.push(
       ...getClassDecisionsForLevel(className, subclass, 1, 2, existingDecisions, '5e').filter((d) =>
-        ['druidLandCantrip', 'landBiome', 'druidShepherdLanguage'].includes(d.id)
+        d.id === 'druidShepherdLanguage'
       )
     );
   }
   if (isSorcerer && newLevel === 3 && subclass) {
     shiftedSubclassDecisions.push(
       ...getClassDecisionsForLevel(className, subclass, 0, 1, existingDecisions, '5e').filter((d) =>
-        ['draconicAncestry', 'divineSoulAffinity_1', 'lunarSorceryPhase_1'].includes(d.id)
+        ['divineSoulAffinity_1', 'lunarSorceryPhase_1'].includes(d.id)
       )
     );
   }
@@ -3180,18 +3363,39 @@ export function getClassDecisionsForLevel2024(
 
   const skippedIds = new Set<string>([
     'elementalDisciplines',
+    'kenseiWeapons',
+    'kenseiTool_3',
+    'ascendantDragonLanguage_3',
+    'primalKnowledge_10',
+    'zealotDivineFury',
     'fighterFightingStyle_1',
     'championSecondFightingStyle',
     'paladinFightingStyle_2',
     'rangerFightingStyle_2',
+    'battleMasterManeuvers',
     'metamagic',
     'metamagicVersatility',
+    'draconicAncestry',
     'invocations',
     'pactBoon',
     'pactTomeCantrips',
     'pactChainFamiliar',
     'bardExpertise_3',
     'bardExpertise_10',
+    'bardMagicalSecrets_10',
+    'bardMagicalSecrets_14',
+    'bardMagicalSecrets_18',
+    'rogueExpertise_1',
+    'rogueExpertise_6',
+    'hunterPrey_3',
+    'hunterDefense_7',
+    'hunterMultiattack_11',
+    'hunterSuperiorDefense_15',
+    'landBiome',
+    'druidLandCantrip',
+    'artificerInfusions',
+    'armorerModel',
+    'armorerModifications',
   ]);
 
   const results: PendingClassDecision[] = [];
@@ -3251,6 +3455,48 @@ export function getClassDecisionsForLevel2024(
         alreadyChosen: allKnownFightingStyles,
       });
     }
+    if (isBattleMaster && (newLevel === 3 || newLevel === 7 || newLevel === 10 || newLevel === 15)) {
+      const chosenBM = toArr(existingDecisions['battleMasterManeuvers']);
+      results.push({
+        id: 'battleMasterManeuvers',
+        title: `Maniobras de Combate (Maestro de Batalla 5.5e • Nivel ${newLevel})`,
+        description:
+          newLevel === 3
+            ? 'Elige 3 maniobras del repertorio oficial de PHB 2024 (incluidas Emboscada, Cambiazo Táctico y Evaluación Táctica).'
+            : `A nivel ${newLevel} aprendes 2 maniobras adicionales y puedes reemplazar 1 conocida.`,
+        countNeeded: newLevel === 3 ? 3 : 2,
+        options: BATTLE_MASTER_MANEUVERS_2024,
+        canSwap: currentLevel > 0 && newLevel > 3 && chosenBM.length > 0,
+        swapLabel: 'Reemplazar 1 maniobra conocida por otra',
+        alreadyChosen: chosenBM,
+      });
+    }
+    if (isBattleMaster && newLevel === 3) {
+      results.push({
+        id: 'battleMasterStudentSkill_3',
+        title: 'Estudiante de la Guerra — Habilidad (Maestro de Batalla 5.5e • Nv 3)',
+        description: 'En PHB 2024 Estudiante de la Guerra otorga competencia en 1 Herramienta de Artesano Y en 1 habilidad de la lista de Guerrero.',
+        countNeeded: 1,
+        options: BATTLE_MASTER_FIGHTER_SKILLS_2024,
+        alreadyChosen: toArr(existingDecisions['battleMasterStudentSkill_3']),
+      });
+    }
+  }
+
+  // 1B. Bárbaro 5.5e (Corazón Salvaje Nv 6)
+  if (isBarbarian && isWildHeart && newLevel === 6) {
+    results.push({
+      id: 'wildHeartAspect_6',
+      title: 'Aspecto de lo Salvaje (Corazón Salvaje 5.5e • Nivel 6)',
+      description: 'Elige tu aspecto animal (puedes cambiarlo tras cada Descanso Largo): Búho (Visión en la Oscuridad 60/+60 pies), Pantera (velocidad de escalada) o Salmón (velocidad de nado).',
+      countNeeded: 1,
+      options: [
+        { id: 'buho', name: 'Búho (Owl)', desc: 'Obtienes Visión en la Oscuridad de 60 pies (o aumenta en +60 pies si ya la tienes).', badge: 'Visión Oscura' },
+        { id: 'pantera', name: 'Pantera (Panther)', desc: 'Obtienes velocidad de escalada igual a tu velocidad terrestre.', badge: 'Escalar' },
+        { id: 'salmon', name: 'Salmón (Salmon)', desc: 'Obtienes velocidad de nado igual a tu velocidad terrestre.', badge: 'Nadar' },
+      ],
+      alreadyChosen: toArr(existingDecisions['wildHeartAspect_6']),
+    });
   }
 
   // 2. Paladín 5.5e (Estilo de Combate Lv 2 incl. Guerrero Bendito)
@@ -3295,21 +3541,11 @@ export function getClassDecisionsForLevel2024(
       results.push({
         id: 'rangerDeftLanguages_2',
         title: 'Explorador Hábil — Idiomas (Explorador 5.5e • Nivel 2)',
-        description: 'Aprendes 2 idiomas adicionales gracias a Explorador Hábil (Deft Explorer). Además ganas Pericia en 1 habilidad.',
+        description: 'Aprendes 2 idiomas adicionales gracias a Explorador Hábil (Deft Explorer). Además ganas Pericia en 1 habilidad (seleccionada en la sección de Pericia).',
         countNeeded: 2,
         options: ALL_5E_LANGUAGES_OPTIONS,
         alreadyChosen: toArr(existingDecisions['rangerDeftLanguages_2']),
       });
-      if (currentLevel > 0) {
-        results.push({
-          id: 'rangerDeftExpertise_2',
-          title: 'Explorador Hábil — Pericia (Explorador 5.5e • Nivel 2)',
-          description: 'Elige 1 de tus habilidades con competencia para ganar Pericia (bonificador de competencia duplicado).',
-          countNeeded: 1,
-          options: ALL_5E_SKILLS_OPTIONS,
-          alreadyChosen: toArr(existingDecisions['rangerDeftExpertise_2']),
-        });
-      }
     }
     if (hasTerm('rangerFightingStyle_2', 'druidico', 'druídico', 'druidic') && (newLevel === 2 || existingCount('rangerDruidicCantrips') < 2)) {
       results.push({
@@ -3321,14 +3557,34 @@ export function getClassDecisionsForLevel2024(
         alreadyChosen: toArr(existingDecisions['rangerDruidicCantrips']),
       });
     }
-    if (newLevel === 9 && currentLevel > 0) {
+    if (isHunter && newLevel === 3) {
       results.push({
-        id: 'rangerDeftExpertise_9',
-        title: 'Vagabundo Experto — Pericia Adicional (Explorador 5.5e • Nivel 9)',
-        description: 'Elige otras 2 habilidades con competencia para obtener Pericia (duplicar bonificador de competencia).',
-        countNeeded: 2,
-        options: ALL_5E_SKILLS_OPTIONS,
-        alreadyChosen: toArr(existingDecisions['rangerDeftExpertise_9']),
+        id: 'hunterPrey_3',
+        title: 'Presa del Cazador (Cazador 5.5e • Nivel 3)',
+        description: 'Elige tu táctica ofensiva de 5.5e (intercambiable tras Descanso Corto o Largo): Asesino de Colosos (+1d8) o Cortador de Hordas (ataque extra a objetivo adyacente).',
+        countNeeded: 1,
+        options: HUNTER_PREY_2024,
+        alreadyChosen: toArr(existingDecisions['hunterPrey_3']),
+      });
+    }
+    if (isHunter && newLevel === 7) {
+      results.push({
+        id: 'hunterDefense_7',
+        title: 'Tácticas Defensivas (Cazador 5.5e • Nivel 7)',
+        description: 'Elige tu táctica defensiva de 5.5e (intercambiable tras Descanso Corto o Largo): Escapar de la Horda o Defensa contra Ataques Múltiples.',
+        countNeeded: 1,
+        options: HUNTER_DEFENSIVE_TACTICS_2024,
+        alreadyChosen: toArr(existingDecisions['hunterDefense_7']),
+      });
+    }
+    if (isFeyWanderer && newLevel === 3) {
+      results.push({
+        id: 'feyWandererSkill_3',
+        title: 'Glamour de Otro Mundo — Habilidad (Caminante Feérico 5.5e • Nv 3)',
+        description: 'Ganas competencia en Engaño, Interpretación o Persuasión a tu elección.',
+        countNeeded: 1,
+        options: FEY_WANDERER_SKILLS_2024,
+        alreadyChosen: toArr(existingDecisions['feyWandererSkill_3']),
       });
     }
   }
@@ -3389,6 +3645,16 @@ export function getClassDecisionsForLevel2024(
         alreadyChosen: toArr(existingDecisions['druidMagicianCantrip']),
       });
     }
+    if (isLandDruid && newLevel === 3) {
+      results.push({
+        id: 'landBiome',
+        title: 'Conjuros de la Tierra — Bioma Inicial (Druida 5.5e • Nivel 3)',
+        description: 'En PHB 2024 eliges entre Árido, Polar, Templado o Tropical (puedes cambiarlo tras cada Descanso Largo).',
+        countNeeded: 1,
+        options: LAND_CIRCLE_BIOMES_2024,
+        alreadyChosen: toArr(existingDecisions['landBiome']),
+      });
+    }
     if (newLevel === 7) {
       results.push({
         id: 'druidElementalFury',
@@ -3401,7 +3667,7 @@ export function getClassDecisionsForLevel2024(
     }
   }
 
-  // 6. Hechicero 5.5e (Metamagia se desbloquea en Nivel 2 en PHB 2024)
+  // 6. Hechicero 5.5e (Metamagia se desbloquea en Nivel 2 en PHB 2024: +2 en Nv 2, +2 en Nv 10, +2 en Nv 17)
   if (isSorcerer) {
     if (newLevel === 2 || newLevel === 10 || newLevel === 17) {
       results.push({
@@ -3410,8 +3676,8 @@ export function getClassDecisionsForLevel2024(
         description:
           newLevel === 2
             ? 'En 5.5e la Metamagia se desbloquea al Nivel 2. Elige 2 opciones de Metamagia de tu repertorio innato.'
-            : 'Aprendes 1 nueva opción de Metamagia adicional.',
-        countNeeded: newLevel === 2 ? 2 : 1,
+            : 'En 5.5e aprendes 2 nuevas opciones de Metamagia adicionales.',
+        countNeeded: 2,
         options: METAMAGIC_2024,
         alreadyChosen: toArr(existingDecisions['metamagic']),
         canSwap: currentLevel > 0 && newLevel > 2,
@@ -3426,6 +3692,16 @@ export function getClassDecisionsForLevel2024(
         options: METAMAGIC_2024,
         alreadyChosen: toArr(existingDecisions['metamagic']),
         canSwap: true,
+      });
+    }
+    if (isDraconic && newLevel === 6) {
+      results.push({
+        id: 'draconicAncestry',
+        title: 'Afinidad Elemental Dracónica (Hechicero 5.5e • Nivel 6)',
+        description: 'Elige tu tipo de daño elemental dracónico (Ácido, Frío, Fuego, Relámpago o Veneno): ganas Resistencia y sumas tu Carisma al daño con ese elemento.',
+        countNeeded: 1,
+        options: DRACONIC_ANCESTRY_OPTIONS,
+        alreadyChosen: toArr(existingDecisions['draconicAncestry']),
       });
     }
   }
@@ -3498,37 +3774,55 @@ export function getClassDecisionsForLevel2024(
       });
     }
 
-    if (hasTerm('invocations', 'agonica', 'agónica', 'agonizing') && (newLevel === 1 || existingCount('warlockAgonizingCantrip') < 1)) {
-      results.push({
-        id: 'warlockAgonizingCantrip',
-        title: 'Descarga Agónica — Truco Potenciado (+CAR al daño)',
-        description: 'Elige el truco de brujo de daño al que sumas tu modificador de Carisma en cada tirada de daño (en 5.5e aplica a cualquier truco de daño, no solo Descarga Sobrenatural).',
-        countNeeded: 1,
-        options: getWarlockDamageCantripOptions('5.5e'),
-        alreadyChosen: toArr(existingDecisions['warlockAgonizingCantrip']),
-      });
+    if (hasTerm('invocations', 'agonica', 'agónica', 'agonizing')) {
+      const agInstances = Math.max(
+        1,
+        toArr(existingDecisions['invocations']).filter((v) => /agonica|agónica|agonizing/i.test(v)).length
+      );
+      if (newLevel === 1 || existingCount('warlockAgonizingCantrip') < agInstances) {
+        results.push({
+          id: 'warlockAgonizingCantrip',
+          title: 'Descarga Agónica — Truco(s) Potenciado(s) (+CAR al daño)',
+          description: `Elige ${agInstances} truco(s) de brujo de daño al(los) que sumas tu modificador de Carisma (repetible con otro truco si tomas la invocación varias veces).`,
+          countNeeded: agInstances,
+          options: getWarlockDamageCantripOptions('5.5e'),
+          alreadyChosen: toArr(existingDecisions['warlockAgonizingCantrip']),
+        });
+      }
     }
 
-    if (hasTerm('invocations', 'lanza sobrenatural', 'eldritch spear') && (newLevel === 1 || existingCount('warlockSpearCantrip') < 1)) {
-      results.push({
-        id: 'warlockSpearCantrip',
-        title: 'Lanza Sobrenatural — Truco con Alcance Extendido',
-        description: 'Elige el truco de brujo de daño cuyo alcance aumenta en +30 pies × nivel de brujo.',
-        countNeeded: 1,
-        options: getWarlockDamageCantripOptions('5.5e'),
-        alreadyChosen: toArr(existingDecisions['warlockSpearCantrip']),
-      });
+    if (hasTerm('invocations', 'lanza sobrenatural', 'eldritch spear')) {
+      const spearInstances = Math.max(
+        1,
+        toArr(existingDecisions['invocations']).filter((v) => /lanza sobrenatural|eldritch spear/i.test(v)).length
+      );
+      if (newLevel === 1 || existingCount('warlockSpearCantrip') < spearInstances) {
+        results.push({
+          id: 'warlockSpearCantrip',
+          title: 'Lanza Sobrenatural — Truco(s) con Alcance Extendido',
+          description: `Elige ${spearInstances} truco(s) de brujo de daño cuyo alcance aumenta en +30 pies × nivel de brujo.`,
+          countNeeded: spearInstances,
+          options: getWarlockDamageCantripOptions('5.5e'),
+          alreadyChosen: toArr(existingDecisions['warlockSpearCantrip']),
+        });
+      }
     }
 
-    if (hasTerm('invocations', 'repelente', 'repelling') && (newLevel === 1 || existingCount('warlockRepellingCantrip') < 1)) {
-      results.push({
-        id: 'warlockRepellingCantrip',
-        title: 'Explosión Repelente — Truco Empujador',
-        description: 'Elige el truco de brujo con tirada de ataque que empujará objetivos hasta 10 pies al impactar.',
-        countNeeded: 1,
-        options: getWarlockDamageCantripOptions('5.5e'),
-        alreadyChosen: toArr(existingDecisions['warlockRepellingCantrip']),
-      });
+    if (hasTerm('invocations', 'repelente', 'repelling')) {
+      const repellingInstances = Math.max(
+        1,
+        toArr(existingDecisions['invocations']).filter((v) => /repelente|repelling/i.test(v)).length
+      );
+      if (newLevel === 1 || existingCount('warlockRepellingCantrip') < repellingInstances) {
+        results.push({
+          id: 'warlockRepellingCantrip',
+          title: 'Explosión Repelente — Truco(s) Empujador(es)',
+          description: `Elige ${repellingInstances} truco(s) de brujo con tirada de ataque que empujará objetivos hasta 10 pies al impactar.`,
+          countNeeded: repellingInstances,
+          options: getWarlockDamageCantripOptions('5.5e'),
+          alreadyChosen: toArr(existingDecisions['warlockRepellingCantrip']),
+        });
+      }
     }
 
     if (hasTerm('invocations', 'lecciones', 'lessons')) {
@@ -3549,44 +3843,79 @@ export function getClassDecisionsForLevel2024(
     }
   }
 
-  // 8. Bardo 5.5e (Pericia en Nv 2 y Nv 9 en lugar de 3 y 10 — solo en subida de nivel)
-  if (isBard && currentLevel > 0) {
-    if (newLevel === 2) {
-      results.push({
-        id: 'bardExpertise_2',
-        title: 'Pericia (Bardo 5.5e • Nivel 2)',
-        description: 'Elige 2 habilidades en las que seas competente para duplicar tu bonificador por competencia.',
-        countNeeded: 2,
-        options: ALL_5E_SKILLS_OPTIONS,
-        alreadyChosen: toArr(existingDecisions['bardExpertise_2']),
-      });
-    }
-    if (newLevel === 9) {
-      results.push({
-        id: 'bardExpertise_9',
-        title: 'Pericia Adicional (Bardo 5.5e • Nivel 9)',
-        description: 'Elige otras 2 habilidades con competencia para duplicar tu bonificador por competencia.',
-        countNeeded: 2,
-        options: ALL_5E_SKILLS_OPTIONS,
-        alreadyChosen: toArr(existingDecisions['bardExpertise_9']),
-      });
+  // 8. Mago 5.5e — Sabio de Escuela (Savant: +2 conjuros Nv 1-2 en Nv 3 y +1 por nuevo nivel de ranura en Nv 5,7,9,11,13,15,17)
+  if (isWizard) {
+    const savantInfo = getWizardSavantSchool2024(subclass);
+    if (savantInfo) {
+      if (newLevel === 3) {
+        const opts3 = getWizardSavantSpellOptions2024(subclass, 2);
+        if (opts3.length > 0) {
+          results.push({
+            id: 'wizardSavantSpells_3',
+            title: `Sabio de ${savantInfo.schoolEs} (Mago 5.5e • Nivel 3)`,
+            description: `Agregas gratis 2 conjuros de Mago de ${savantInfo.schoolEs} (Nivel 1 o 2) a tu libro de conjuros.`,
+            countNeeded: 2,
+            options: opts3,
+            alreadyChosen: toArr(existingDecisions['wizardSavantSpells_3']),
+          });
+        }
+      } else if ([5, 7, 9, 11, 13, 15, 17].includes(newLevel)) {
+        const maxSlotLvl = Math.ceil(newLevel / 2);
+        const savantKey = `wizardSavantSpell_${newLevel}`;
+        const optsN = getWizardSavantSpellOptions2024(subclass, maxSlotLvl);
+        if (optsN.length > 0) {
+          results.push({
+            id: savantKey,
+            title: `Sabio de ${savantInfo.schoolEs} — Nuevo Nivel de Ranura (Nv ${newLevel})`,
+            description: `Al desbloquear ranuras de Nivel ${maxSlotLvl}, agregas gratis 1 conjuro de Mago de ${savantInfo.schoolEs} (hasta Nv ${maxSlotLvl}) a tu libro.`,
+            countNeeded: 1,
+            options: optsN,
+            alreadyChosen: toArr(existingDecisions[savantKey]),
+          });
+        }
+      }
     }
   }
 
-  // 9. Mago 5.5e (Erudito en Nv 2 — solo en subida de nivel, creador usa expertiseConfig)
-  if (isWizard && currentLevel > 0 && newLevel === 2) {
-    results.push({
-      id: 'wizardScholar_2',
-      title: 'Erudito (Mago 5.5e • Nivel 2)',
-      description: 'Elige 1 habilidad académica o de erudición en la que seas competente (Arcanos, Historia, Investigación, Medicina, Naturaleza o Religión) para ganar Pericia.',
-      countNeeded: 1,
-      options: ALL_5E_SKILLS_OPTIONS.filter((s) =>
-        ['arcanos', 'historia', 'investigacion', 'medicina', 'naturaleza', 'religion'].some((k) =>
-          s.id.toLowerCase().includes(k)
-        )
-      ),
-      alreadyChosen: toArr(existingDecisions['wizardScholar_2']),
-    });
+  // 9. Artífice 5.5e / Eberron 2024 (Planos de Objeto Mágico + Armero Acorazado)
+  if (isArtificer) {
+    if ([2, 6, 10, 14, 18].includes(newLevel)) {
+      const allowedPlans = ARTIFICER_PLANS_2024.filter((pl) => pl.minLevel <= newLevel);
+      const chosenPlans = toArr(existingDecisions['artificerPlans2024']);
+      results.push({
+        id: 'artificerPlans2024',
+        title: `Planos de Replicar Objeto Mágico (Artífice 2024 • Nivel ${newLevel})`,
+        description:
+          newLevel === 2
+            ? 'Aprendes 4 Planos de Objeto Mágico (puedes mantener hasta 2 objetos creados simultáneamente).'
+            : `Aprendes +1 Plano adicional permitidos hasta Nivel ${newLevel} (y puedes reemplazar 1 plano anterior al subir).`,
+        countNeeded: newLevel === 2 ? 4 : 1,
+        options: allowedPlans,
+        canSwap: currentLevel > 0 && newLevel > 2 && chosenPlans.length > 0,
+        swapLabel: 'Reemplazar 1 plano conocido por otro',
+        alreadyChosen: chosenPlans,
+      });
+    }
+    if (isArmorer && newLevel === 3) {
+      results.push({
+        id: 'armorerModel',
+        title: 'Modelo de Armadura Arcana (Armero 2024 • Nivel 3)',
+        description: 'Elige tu modelo (Guardián, Infiltrador o Acorazado / Dreadnaught); puedes cambiarlo tras cada Descanso Corto o Largo.',
+        countNeeded: 1,
+        options: ARMORER_MODEL_OPTIONS_2024,
+        alreadyChosen: toArr(existingDecisions['armorerModel']),
+      });
+    }
+    if (isArmorer && newLevel === 9) {
+      results.push({
+        id: 'armorerModifications',
+        title: 'Armero Mejorado — Plano Adicional de Armadura (Nivel 9)',
+        description: 'En 2024 aprendes +1 Plano adicional obligatorio de categoría Armadura y puedes mantener +1 armadura replicada extra.',
+        countNeeded: 1,
+        options: ARTIFICER_PLANS_2024.filter((pl) => pl.minLevel <= newLevel && pl.itemType === 'Armadura'),
+        alreadyChosen: toArr(existingDecisions['armorerModifications']),
+      });
+    }
   }
 
   return results;
@@ -3596,6 +3925,7 @@ const CUMULATIVE_DECISION_IDS = new Set([
   'invocations',
   'metamagic',
   'artificerInfusions',
+  'artificerPlans2024',
   'battleMasterManeuvers',
   'runeKnightRunes',
   'arcaneArcherShots',
@@ -3614,10 +3944,13 @@ export function getAllClassDecisionsForCreation(
   for (let lvl = 1; lvl <= level; lvl++) {
     const decs = getClassDecisionsForLevel(className, subclass, lvl - 1, lvl, existingDecisions, edition);
     for (const d of decs) {
+      if (d.countNeeded <= 0) continue;
       const existing = all.find((x) => x.id === d.id);
       if (existing) {
         if (CUMULATIVE_DECISION_IDS.has(d.id)) {
           existing.countNeeded += d.countNeeded;
+        } else {
+          existing.countNeeded = d.countNeeded;
         }
         if (d.options) {
           existing.options = d.options;
@@ -3743,11 +4076,25 @@ export function getSpellcastingLevelUpRules2024(
     };
   }
 
-  // Caballero Arcano / Embaucador Arcano 5.5e (sin restricción de escuelas en PHB 2024)
-  if (subNorm.includes('arcano') || subNorm.includes('eldritch') || subNorm.includes('arcane')) {
+  // Artífice 5.5e / Eberron 2024 (Semiconjurador desde Nv 1, prepara de lista completa)
+  if (norm.includes('artifice') || norm.includes('artífice')) {
+    const artTable = [2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15];
+    const newCantrips = newLevel === 10 || newLevel === 14 ? 1 : 0;
+    return {
+      newSpellsToLearn: 0,
+      newCantripsToLearn: newCantrips,
+      canSwapSpell: false,
+      canUseCantripFormulas: false,
+      canUseCantripVersatility: true,
+      explanation: `Regla Oficial 2024 (Artífice): Preparas ${artTable[newIdx]} conjuros diarios de la lista de artífice tras cada Descanso Largo (+1 truco en Niveles 10 y 14) y aprendes Planos en las decisiones de clase.`,
+    };
+  }
+
+  // Caballero Arcano / Caballero Sobrenatural / Embaucador Arcano 5.5e (sin restricción de escuelas en PHB 2024)
+  if (subNorm.includes('caballero arcano') || subNorm.includes('caballero sobrenatural') || subNorm.includes('eldritch knight') || subNorm.includes('embaucador arcano') || subNorm.includes('arcane trickster') || subNorm.includes('bribón arcano') || subNorm.includes('bribon arcano')) {
     const thirdTable = [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13];
     const diff = Math.max(0, thirdTable[newIdx] - (currentLevel > 0 ? thirdTable[curIdx] : 0));
-    const isTrickster = subNorm.includes('embaucador') || subNorm.includes('trickster');
+    const isTrickster = subNorm.includes('embaucador') || subNorm.includes('trickster') || subNorm.includes('bribon') || subNorm.includes('bribón');
     const cantrips = newLevel === 3 ? (isTrickster ? 3 : 2) : newLevel === 10 ? 1 : 0;
     return {
       newSpellsToLearn: diff,

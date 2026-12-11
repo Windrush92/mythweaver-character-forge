@@ -1579,15 +1579,15 @@ export const CLASS_STARTING_EQUIPMENT_2024: Record<string, ClassStartingEquipmen
         options: [
           {
             id: 'opt-a',
-            name: 'Opción A: Cota de Malla, Espadón, Mangual, 8 Jabalinas + 4 po',
-            description: 'Equipamiento pesado de primera línea: Cota de Malla, Espadón, Mangual, 8 Jabalinas, Paquete de Explorador de Mazmorras y 4 po.',
-            items: ['Cota de Malla', 'Espadón', 'Mangual', 'Jabalina (x8)', 'Paquete de Explorador de Mazmorras'],
+            name: 'Opción A: Cota de Malla, Espadón, Mayal, 8 Jabalinas + 4 po',
+            description: 'Equipamiento pesado de primera línea: Cota de Malla, Espadón, Mayal, 8 Jabalinas, Paquete de Explorador de Mazmorras y 4 po.',
+            items: ['Cota de Malla', 'Espadón', 'Mayal', 'Jabalina (x8)', 'Paquete de Explorador de Mazmorras'],
             armorAcBase: 16,
             armorType: 'heavy',
             goldCoins: 4,
             attacks: [
               { id: 'espadon-2024', name: 'Espadón', bonus: '+5', damage: '2d6 + 3', type: 'Cortante (Pesada, A dos manos)' },
-              { id: 'mangual-2024', name: 'Mangual', bonus: '+5', damage: '1d8 + 3', type: 'Contundente' },
+              { id: 'mayal-2024', name: 'Mayal', bonus: '+5', damage: '1d8 + 3', type: 'Contundente' },
               { id: 'jabalina-2024', name: 'Jabalina', bonus: '+5', damage: '1d6 + 3', type: 'Perforante (Arrojadiza)' },
             ],
           },

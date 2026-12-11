@@ -66,7 +66,7 @@ export const CLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[]> 
     },
     {
       level: 7,
-      name: 'Instinto Salvaje e Asalto Instintivo',
+      name: 'Instinto Salvaje y Asalto Instintivo',
       desc: 'Obtienes ventaja en las tiradas de Iniciativa. Además, como parte de la Acción Adicional que usas para activar tu Furia, puedes moverte hasta la mitad de tu velocidad.',
     },
     {
@@ -139,7 +139,7 @@ export const CLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[]> 
   bardo: [
     {
       level: 1,
-      name: 'Lanzamiento de Conjuros y Inspiración Bárdica',
+      name: 'Lanzamiento de Conjuros e Inspiración Bárdica',
       desc: 'Lanzas conjuros con Carisma preparando conjuros de Bardo tras cada descanso largo. Además, como Acción Adicional otorgas un dado de Inspiración Bárdica (1d6 a nivel 1, 1d8 a nivel 5, 1d10 a nivel 10, 1d12 a nivel 15) a una criatura a 60 pies durante 1 hora; puede sumarlo tras fallar una prueba d20.',
     },
     {
@@ -169,7 +169,7 @@ export const CLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[]> 
     },
     {
       level: 7,
-      name: 'Contrencanto (Countercharm)',
+      name: 'Contraencanto (Countercharm)',
       desc: 'Como Reacción cuando tú o un aliado a 30 pies falléis una tirada de salvación contra un efecto que aplique Hechizado o Asustado, permites repetir la salvación con ventaja.',
     },
     {
@@ -301,7 +301,7 @@ export const CLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[]> 
     {
       level: 1,
       name: 'Lanzamiento de Conjuros, Druídico y Orden Primigenio',
-      desc: 'Preparas conjuros de Druida con Sabiduría y tienes Hablar con los Animales siempre preparado. Eliges Orden Primigenio: Guardián (competencia en armas marciales y armadura media, y sumas Sabiduría a Naturaleza) o Mago (+1 truco de Druida adicional y sumas Sabiduría a Arcano y Naturaleza).',
+      desc: 'Preparas conjuros de Druida con Sabiduría y tienes Hablar con los Animales siempre preparado. Eliges Orden Primigenio: Guardián (competencia en armas marciales y armadura media) o Mago (+1 truco de Druida adicional y sumas Sabiduría a Arcano y Naturaleza).',
     },
     {
       level: 2,
@@ -576,7 +576,7 @@ export const CLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[]> 
     },
     {
       level: 15,
-      name: 'Defensa Perfecta (Perfect Focus)',
+      name: 'Enfoque Perfecto (Perfect Focus)',
       desc: 'Siempre que tires Iniciativa sin activar Metabolismo Sobrenatural y tengas menos de 4 Puntos de Concentración, recuperas puntos hasta llegar a 4.',
     },
     {
@@ -1168,12 +1168,12 @@ export const CLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[]> 
     {
       level: 1,
       name: 'Magia Chapucera (Tinker Magic) y Lanzamiento de Conjuros',
-      desc: 'Conoces el truco Reparar y creas pequeños objetos mundanos con herramientas de manitas usando Inteligencia para conjurar desde nivel 1 (redondeando niveles de multiclase hacia arriba).',
+      desc: 'Conoces el truco Remendar (Mending) y creas pequeños objetos mundanos con herramientas de manitas usando Inteligencia para conjurar desde nivel 1 (redondeando niveles de multiclase hacia arriba).',
     },
     {
       level: 2,
-      name: 'Replicar Objeto Mágico (Infusiones 2024)',
-      desc: 'Aprendes Planos de Artífice para crear objetos mágicos reales tras cada descanso largo.',
+      name: 'Replicar Objeto Mágico (Planos 2024)',
+      desc: 'Aprendes 4 Planos de Artífice para crear hasta 2 objetos mágicos reales tras cada descanso largo (escala en niveles superiores).',
     },
     {
       level: 3,
@@ -1181,14 +1181,19 @@ export const CLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[]> 
       desc: 'Eliges tu especialidad (Alquimista, Armero, Artillero o Herrero de Batalla), ganando conjuros de especialista siempre preparados y rasgos a niveles 3, 5, 9 y 15.',
     },
     {
+      level: 4,
+      name: 'Mejora de Puntuación de Característica o Dote',
+      desc: 'Aumentas tus características (+2/+1+1) o eliges una Dote General para la que cumplas los requisitos.',
+    },
+    {
       level: 5,
-      name: 'Rasgo de Especialista',
+      name: 'Rasgo de Especialización de Artífice',
       desc: 'Obtienes tu mejora principal de especialidad en nivel 5.',
     },
     {
       level: 6,
-      name: 'Pericia con Herramientas y Carga Mágica',
-      desc: 'Duplicas tu competencia con todas las herramientas con las que tengas competencia y mejoras tus planos de objetos mágicos.',
+      name: 'Manipulador de Objetos Mágicos (Magic Item Tinker)',
+      desc: 'Aprendes 5 Planos (hasta 3 objetos activos) y desbloqueas nuevas opciones para recargar, drenar energía o transmutar tus objetos mágicos replicados.',
     },
     {
       level: 7,
@@ -1196,24 +1201,49 @@ export const CLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[]> 
       desc: 'Como Reacción sumas tu modificador de Inteligencia (mínimo +1) a una prueba o tirada de salvación realizada por ti o un aliado a 30 pies (usos = Inteligencia por descanso largo).',
     },
     {
+      level: 8,
+      name: 'Mejora de Puntuación de Característica o Dote',
+      desc: 'Aumentas tus características (+2/+1+1) o eliges una Dote General para la que cumplas los requisitos.',
+    },
+    {
+      level: 9,
+      name: 'Rasgo de Especialización de Artífice',
+      desc: 'Obtienes tu mejora avanzada de especialidad de nivel 9.',
+    },
+    {
       level: 10,
       name: 'Adepto de Objetos Mágicos',
-      desc: 'Puedes sintonizar hasta 4 objetos mágicos simultáneamente y fabricar objetos comunes o poco comunes más rápido.',
+      desc: 'Puedes sintonizar hasta 4 objetos mágicos simultáneamente, conoces 6 Planos (hasta 4 objetos activos) y reduces el coste/tiempo de creación mágica.',
     },
     {
       level: 11,
       name: 'Objeto Almacén de Conjuros',
-      desc: 'Almacenas un conjuro de nivel 1 o 2 (tiempo de 1 acción) en un objeto para activarlo tantas veces como el doble de tu modificador de Inteligencia.',
+      desc: 'Almacenas un conjuro de nivel 1 a 3 (tiempo de 1 acción) en un objeto para activarlo tantas veces como el doble de tu modificador de Inteligencia.',
+    },
+    {
+      level: 12,
+      name: 'Mejora de Puntuación de Característica o Dote',
+      desc: 'Aumentas tus características (+2/+1+1) o eliges una Dote General para la que cumplas los requisitos.',
     },
     {
       level: 14,
-      name: 'Erudito de Objetos Mágicos',
-      desc: 'Puedes sintonizar hasta 5 objetos mágicos e ignorar todos los requisitos de clase, especie, alineamiento o nivel de tus objetos mágicos.',
+      name: 'Artífice Avanzado (Advanced Artifice)',
+      desc: 'Puedes sintonizar hasta 5 objetos mágicos simultáneamente, conoces 7 Planos (hasta 5 objetos activos) y repones cargas/usos de artificio al finalizar descansos cortos.',
+    },
+    {
+      level: 15,
+      name: 'Rasgo de Especialización de Artífice',
+      desc: 'Obtienes la mejora cumbre de tu especialidad de Artífice en nivel 15.',
+    },
+    {
+      level: 16,
+      name: 'Mejora de Puntuación de Característica o Dote',
+      desc: 'Aumentas tus características (+2/+1+1) o eliges una Dote General para la que cumplas los requisitos.',
     },
     {
       level: 18,
       name: 'Maestro de Objetos Mágicos',
-      desc: 'Puedes sintonizar hasta 6 objetos mágicos simultáneamente.',
+      desc: 'Puedes sintonizar hasta 6 objetos mágicos simultáneamente, conoces 8 Planos y mantienes hasta 6 objetos mágicos activos.',
     },
     {
       level: 19,
@@ -1298,7 +1328,7 @@ export const SUBCLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[
     {
       level: 17,
       name: 'Capa de Sombras (Cloak of Shadows)',
-      desc: 'Como Acción Adicional en luz tenue u oscuridad gastas 3 Puntos de Concentración para volverte Invisible y poder atravesar criaturas y objetos ocupados durante 1 minuto (o hasta luz brillante). Además puedes usar Ráfaga de Golpes sin gastar puntos mientras dure.',
+      desc: 'Como Acción de Magia en luz tenue u oscuridad gastas 3 Puntos de Concentración para volverte Invisible y poder atravesar criaturas y objetos ocupados durante 1 minuto (o hasta luz brillante). Además puedes usar Ráfaga de Golpes sin gastar puntos mientras dure.',
     },
   ],
   'subclass-2024-warrior-of-mercy': [
@@ -1335,11 +1365,11 @@ export const SUBCLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[
     { level: 3, name: 'Habla Animal y Furia de lo Salvaje', desc: 'Tienes Hablar con Animales y Sentido de la Bestia como rituales. Al activar Furia eliges espíritu: Oso (resistencia a todo daño excepto Fuerza, Necrótico, Psíquico y Radiante), Águila (Destrabarse y Correr como Acción Adicional) o Lobo (aliados ganan ventaja cuerpo a cuerpo contra enemigos a 5 pies de ti).' },
     { level: 6, name: 'Aspecto de lo Salvaje', desc: 'Eliges aspecto permanente tras cada descanso largo: Búho (Visión Oscura 60/+60 pies), Pantera (velocidad de escalar igual a terrestre) o Salmón (velocidad de nadar igual a terrestre).' },
     { level: 10, name: 'Hablar con la Naturaleza', desc: 'Aprendes el conjuro Comulgar con la Naturaleza como ritual usando Sabiduría.' },
-    { level: 14, name: 'Poder de lo Salvaje', desc: 'En Furia eliges poder: Halcón (velocidad de vuelo igual a terrestre en tu turno), León (enemigos a 5 pies tienen desventaja atacando a tus aliados) o Carnero (al impactar cuerpo a cuerpo derribas a objetivos Grandes o menores).' },
+    { level: 14, name: 'Poder de lo Salvaje', desc: 'En Furia eliges poder: Halcón (mientras estés en Furia y no lleves armadura, obtienes velocidad de vuelo igual a tu velocidad terrestre), León (enemigos a 5 pies tienen desventaja atacando a tus aliados) o Carnero (al impactar cuerpo a cuerpo derribas a objetivos Grandes o menores).' },
   ],
   'subclass-2024-world-tree': [
     { level: 3, name: 'Vitalidad del Árbol del Mundo', desc: 'Al entrar en Furia ganas PG temporales iguales a tu nivel de Bárbaro. Además, al inicio de cada uno de tus turnos en Furia puedes otorgar a un aliado a 10 pies 1d6 PG temporales por cada punto de tu bono de Furia (2d6 a nivel 3, 3d6 a nivel 9, 4d6 a nivel 16).' },
-    { level: 6, name: 'Ramas del Árbol del Mundo', desc: 'En Furia, cuando una criatura que puedas ver termina su turno a 30 pies o menos, puedes usar tu Reacción para forzarla a superar una salvación de Fuerza o teletransportarla a un espacio vacío a 5 pies de ti reduciendo su velocidad a 0 hasta el final del turno.' },
+    { level: 6, name: 'Ramas del Árbol del Mundo', desc: 'En Furia, cuando una criatura que puedas ver inicia su turno a 30 pies o menos, puedes usar tu Reacción para forzarla a superar una salvación de Fuerza o teletransportarla a un espacio vacío a 5 pies de ti reduciendo su velocidad a 0 hasta el final del turno.' },
     { level: 10, name: 'Raíces Agitadoras del Árbol', desc: 'Tu alcance con armas cuerpo a cuerpo pesadas o versátiles aumenta en +10 pies en tu turno y puedes aplicarles las maestrías Empujar (Push) o Derribar (Topple) al impactar.' },
     { level: 14, name: 'Viaje por el Árbol del Mundo', desc: 'Al iniciar Furia y como Acción Adicional en cada turno puedes teletransportarte hasta 60 pies. Una vez por Furia puedes ampliar el teletransporte a 150 pies y llevar contigo hasta 6 aliados situados a 10 pies de ti.' },
   ],
@@ -1347,19 +1377,19 @@ export const SUBCLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[
     { level: 3, name: 'Furia Divina y Guerrero de los Dioses', desc: 'El primer impacto en tu turno en Furia inflige 1d6 + mitad de nivel de Bárbaro de daño Radiante o Necrótico. Además tienes una reserva de curación de 4d12 (sube a 7d12 en nivel 17) que puedes usar como Acción Adicional para curarte.' },
     { level: 6, name: 'Concentración Fanática', desc: 'Una vez por Furia, si fallas una tirada de salvación puedes repetirla sumando tu bonificador de Furia al resultado.' },
     { level: 10, name: 'Presencia Fanática', desc: 'Como Acción Adicional lanzas un grito de guerra otorgando ventaja en tiradas de ataque y salvaciones a hasta 10 aliados a 60 pies hasta el inicio de tu siguiente turno (1 vez por descanso largo o gastando 1 uso de Furia).' },
-    { level: 14, name: 'Furia de los Dioses', desc: 'Como Acción Adicional en Furia obtienes velocidad de vuelo, resistencia a Radiante, Necrótico y Psíquico, y como Reacción puedes evitar que un aliado a 30 pies caiga a 0 PG restaurándole PG iguales a tu nivel.' },
+    { level: 14, name: 'Furia de los Dioses', desc: 'Al activar tu Furia puedes asumir una forma divina durante 1 minuto (1 vez por descanso largo): obtienes velocidad de vuelo con levitación, resistencia a daño Necrótico, Psíquico y Radiante, y como Reacción cuando tú o una criatura a 30 pies vaya a caer a 0 PG puedes gastar 1 uso de Furia para fijar sus PG en tu nivel de Bárbaro.' },
   ],
 
   // ---------------- BARDO (PHB 2024) ----------------
   'subclass-2024-college-of-dance': [
     { level: 3, name: 'Elegancia Deslumbrante', desc: 'Mientras no lleves armadura ni escudo, tu CA es 10 + Destreza + Carisma. Además, siempre que gastes un uso de Inspiración Bárdica puedes realizar un golpe desarmado como parte de esa misma acción usando Destreza y tu dado de Inspiración Bárdica como daño.' },
-    { level: 6, name: 'Movimiento Inspirador y Evasión en Tándem', desc: 'Cuando tú o un aliado a 5 pies supera o realiza una salvación de Destreza para mitad de daño, todos ganan los beneficios de Evasión. Con Movimiento Inspirador, como Reacción cuando un enemigo acaba su movimiento a 5 pies de ti, gastas Inspiración Bárdica para que tú y un aliado a 30 pies os mováis mitad de velocidad sin ataques de oportunidad.' },
-    { level: 14, name: 'Danza Principal', desc: 'Ganas ventaja en Iniciativa (pudiendo compartirla con aliados) y al tirar tu dado de Inspiración Bárdica para ataques o Movimiento Inspirador tiras dos veces y eliges o conservas el mayor.' },
+    { level: 6, name: 'Movimiento Inspirador y Juego de Pies en Tándem', desc: 'Movimiento Inspirador: como Reacción cuando un enemigo termina su movimiento a 5 pies de ti, gastas Inspiración Bárdica para que tú y un aliado a 30 pies os mováis mitad de velocidad sin ataques de oportunidad. Juego de Pies en Tándem: al tirar Iniciativa puedes gastar un uso de Inspiración Bárdica para sumar el resultado del dado a tu Iniciativa y a la de tus aliados a 30 pies que puedan verte u oírte.' },
+    { level: 14, name: 'Evasión Líder (Leading Evasion)', desc: 'Cuando realizas una salvación de Destreza para mitad de daño, no sufres daño si tienes éxito y solo sufres mitad si fallas; además puedes compartir este beneficio con cualquier criatura a 5 pies de ti que realice esa misma salvación (requiere no estar Incapacitado).' },
   ],
   'subclass-2024-college-of-glamour': [
     { level: 3, name: 'Seducción de los Fey y Manto de Inspiración', desc: 'Siempre preparas Encantar Persona e Imagen Espejada; cuando lances Encantamiento o Ilusión fuerzas salvación de Sabiduría o Hechizas/Asustas 1 min. Manto de Inspiración: Acción Adicional gastando Inspiración para otorgar 2 dados de Inspiración en PG temporales a aliados y que puedan moverse su velocidad como Reacción sin oportunidad.' },
     { level: 6, name: 'Manto de Majestad', desc: 'Tienes preparado Orden Imperiosa y puedes lanzarlo sin ranura como Acción Adicional cada turno durante 1 minuto (1 vez por descanso largo o gastando ranura Nv 3+).' },
-    { level: 14, name: 'Inquebrantable Majestad', desc: 'Como Acción Adicional durante 1 minuto (1 vez por descanso largo), cualquier atacante debe superar salvación de Carisma antes de golpearte o su ataque falla y no puede atacarte ese turno.' },
+    { level: 14, name: 'Inquebrantable Majestad', desc: 'Como Acción Adicional durante 1 minuto (1 vez por descanso corto o largo), la primera vez en un turno que una criatura te impacte con una tirada de ataque debe superar una salvación de Carisma contra tu CD de conjuros o el ataque falla en su lugar.' },
   ],
   'subclass-2024-college-of-lore': [
     { level: 3, name: 'Competencias Adicionales y Palabras Cortantes', desc: 'Ganas competencia en tres habilidades cualesquiera. Palabras Cortantes: Reacción a 60 pies restando tu dado de Inspiración Bárdica a un ataque, prueba de característica o tirada de daño enemiga.' },
@@ -1374,14 +1404,14 @@ export const SUBCLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[
 
   // ---------------- CLÉRIGO (PHB 2024) ----------------
   'subclass-2024-life-domain': [
-    { level: 3, name: 'Discípulo de la Vida y Preservar la Vida', desc: 'Conjuros de Dominio siempre preparados (Bendición, Curar Heridas, Auxilio, Restablecimiento Menor, Palabra de Curación Masiva, Revivir, Aura de Pureza, Guarda contra la Muerte, Curar Heridas en Masa y Restablecimiento Mayor según nivel). Al curar con una ranura añades 2 + nivel de conjuro PG extra. Preservar la Vida (Canalizar Divinidad): repartes 5 veces tu nivel de Clérigo en curación hasta la mitad de los PG máximos.' },
+    { level: 3, name: 'Discípulo de la Vida y Preservar la Vida', desc: 'Conjuros de Dominio siempre preparados (Bendición, Curar Heridas, Auxilio, Restablecimiento Menor, Palabra de Curación Masiva, Revivir, Aura de Vida, Guarda contra la Muerte, Curar Heridas en Masa y Restablecimiento Mayor según nivel). Al curar con una ranura añades 2 + nivel de conjuro PG extra. Preservar la Vida (Canalizar Divinidad): repartes 5 veces tu nivel de Clérigo en curación hasta la mitad de los PG máximos.' },
     { level: 6, name: 'Sanador Bendito', desc: 'Cuando lanzas un conjuro de curación de nivel 1+ sobre otra criatura, tú mismo recuperas 2 + nivel de conjuro puntos de golpe.' },
-    { level: 17, name: 'Curación Suprema', desc: 'En lugar de tirar dados para curar con tus conjuros de Clérigo, siempre aplicas el valor máximo posible de cada dado.' },
+    { level: 17, name: 'Curación Suprema', desc: 'En lugar de tirar dados para curar con tus conjuros o con Canalizar Divinidad (como Preservar la Vida), siempre aplicas el valor máximo posible de cada dado.' },
   ],
   'subclass-2024-light-domain': [
-    { level: 3, name: 'Destello Protector y Resplandor del Alba', desc: 'Destello Protector (Reacción a 30 pies, usos = Sabiduría): impones desventaja a un ataque contra ti o un aliado. Resplandor del Alba (Canalizar Divinidad): esfera de 30 pies que disipa oscuridad mágica e inflige 2d10 + nivel de Clérigo de daño Radiante (salvación CON mitad). Conjuros de Dominio incluyen Manos Ardientes, Fuego Feérico, Esfera Flamígera y Bola de Fuego.' },
+    { level: 3, name: 'Destello Protector y Resplandor del Alba', desc: 'Destello Protector (Reacción a 30 pies, usos = Sabiduría): impones desventaja a un ataque contra ti o un aliado. Resplandor del Alba (Canalizar Divinidad): esfera de 30 pies que disipa oscuridad mágica e inflige 2d10 + nivel de Clérigo de daño Radiante (salvación CON mitad). Conjuros de Dominio incluyen Manos Ardientes, Fuego Feérico, Rayo Abrasador, Ver Invisibilidad, Luz del Día y Bola de Fuego.' },
     { level: 6, name: 'Destello Protector Mejorado', desc: 'Recuperas usos de Destello Protector también en descansos cortos, y el objetivo protegido gana 2d6 + Sabiduría en puntos de golpe temporales.' },
-    { level: 17, name: 'Corona de Luz', desc: 'Como Acción Adicional emanas luz solar brillante de 60 pies durante 1 minuto: tú y tus aliados tienen ventaja en salvaciones contra conjuros y los enemigos tienen desventaja contra tus conjuros de Fuego y Radiante.' },
+    { level: 17, name: 'Corona de Luz', desc: 'Como Acción de Magia emanas luz solar brillante en un radio de 60 pies durante 1 minuto (y luz tenue 30 pies más; usos = Mod. Sabiduría por descanso largo): los enemigos dentro de la luz brillante tienen desventaja en salvaciones contra Resplandor del Alba y cualquier conjuro que inflija daño de Fuego o Radiante.' },
   ],
   'subclass-2024-trickery-domain': [
     { level: 3, name: 'Bendición del Embaucador e Invocar Duplicidad', desc: 'Bendición del Embaucador (sin uso limitado): otorgas ventaja en Sigilo a ti o a un aliado a 30 pies hasta tu próximo descanso largo. Invocar Duplicidad (Acción Adicional con Canalizar Divinidad, sin requerir concentración en 2024): creas un doble ilusorio de 1 min para lanzar conjuros desde él y ganar ventaja cuerpo a cuerpo.' },
@@ -1396,10 +1426,10 @@ export const SUBCLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[
 
   // ---------------- DRUIDA (PHB 2024) ----------------
   'subclass-2024-circle-of-the-land': [
-    { level: 3, name: 'Conjuros de Tierra y Ayuda de la Tierra', desc: 'Eliges un bioma tras cada descanso largo (Árido, Polar, Templado o Tropical) con su lista preparada. Ayuda de la Tierra (Canalizar Forma Salvaje): esfera de 10 pies a 60 pies inflige 2d6 daño elemental o cura 2d6 PG a aliados (escala a 3d6 en Nv 10 y 4d6 en Nv 14).' },
-    { level: 6, name: 'Recuperación Natural', desc: 'Lanzas 1 conjuro de tu círculo gratis 1 vez al día sin ranura, y en un descanso corto recuperas ranuras de nivel combinado igual o inferior a la mitad de tu nivel de Druida.' },
+    { level: 3, name: 'Conjuros de Tierra y Ayuda de la Tierra', desc: 'Eliges un bioma tras cada descanso largo (Árido, Polar, Templado o Tropical) con su lista preparada. Ayuda de la Tierra (Canalizar Forma Salvaje): esfera de 10 pies a 60 pies donde cada criatura elegida supera salvación de Constitución o sufre 2d6 de daño Necrótico (mitad si supera) y una criatura elegida recupera 2d6 PG (escala a 3d6 en Nv 10 y 4d6 en Nv 14).' },
+    { level: 6, name: 'Recuperación Natural', desc: 'Lanzas 1 conjuro de nivel 1+ de tu círculo gratis (1 vez por descanso largo) sin ranura, y tras un descanso corto recuperas ranuras de nivel combinado igual o inferior a la mitad de tu nivel de Druida (ninguna de nivel 6+).' },
     { level: 10, name: 'Custodio de la Naturaleza', desc: 'Eres inmune a Envenenado y ganas resistencia al tipo de daño asociado a tu tierra elegida (Fuego, Frío, Relámpago o Veneno).' },
-    { level: 14, name: 'Santuario de la Naturaleza', desc: 'Gastas 1 Forma Salvaje para invocar un santuario portátil de 15 pies donde aliados tienen Cobertura Media y la resistencia elemental de tu tierra.' },
+    { level: 14, name: 'Santuario de la Naturaleza', desc: 'Gastas 1 Forma Salvaje (como Acción de Magia a hasta 120 pies, reubicable 60 pies como Acción Adicional) para invocar un santuario de 15 pies donde aliados tienen Cobertura Media y la resistencia elemental de tu tierra.' },
   ],
   'subclass-2024-circle-of-the-moon': [
     { level: 3, name: 'Formas del Círculo y Conjuros de la Luna', desc: 'Adoptas bestias de VD hasta tu nivel de Druida dividido entre 3 (mínimo VD 1). En Forma Salvaje tu CA mínima es 13 + Sabiduría y ganas 3 veces tu nivel de Druida en PG temporales. Además preparas conjuros lunares (Curar Heridas, Rayo Lunar, Conjurar Animales) lanzables transformado.' },
@@ -1454,11 +1484,11 @@ export const SUBCLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[
   'subclass-2024-devotion': [
     { level: 3, name: 'Arma Sagrada y Conjuros de Devoción', desc: 'Arma Sagrada (Canalizar Divinidad al realizar Atacar, sin consumir acción): tu arma añade tu modificador de Carisma al ataque durante 10 min, emite luz brillante de 20 pies y puede hacer daño Radiante. Conjuros: Protección contra el Bien y el Mal, Escudo de Fe.' },
     { level: 7, name: 'Aura de Devoción', desc: 'Tú y tus aliados dentro de tu Aura de Protección tenéis inmunidad al estado Hechizado.' },
-    { level: 15, name: 'Castigo de Protección', desc: 'Cuando usas Castigo Divino tú y los aliados a 30 pies ganáis Cobertura Media hasta el inicio de tu siguiente turno.' },
-    { level: 20, name: 'Nimbus Sagrado', desc: 'Como Acción Adicional emanas luz solar de 30 pies por 10 minutos: ventaja en salvaciones contra diablos/no muertos y 1d10 + Carisma de daño Radiante automático al inicio del turno enemigo.' },
+    { level: 15, name: 'Castigo de Protección', desc: 'Cuando usas Castigo Divino tú y los aliados dentro de tu Aura de Protección ganáis Cobertura Media hasta el inicio de tu siguiente turno.' },
+    { level: 20, name: 'Nimbus Sagrado', desc: 'Como Acción Adicional emanas luz solar en tu Aura de Protección por 10 minutos: ventaja en salvaciones contra diablos/no muertos y tu modificador de Carisma + tu Bono de Competencia de daño Radiante automático al inicio del turno enemigo.' },
   ],
   'subclass-2024-ancients': [
-    { level: 3, name: 'Ira de la Naturaleza y Conjuros de los Antiguos', desc: 'Ira de la Naturaleza (Acción de Magia con Canalizar Divinidad): enredaderas a 15 pies apresan enemigos durante 1 minuto (salvación de Fuerza). Conjuros: Enredar, Hablar con los Animales, Paso Brumoso, Piel de Corteza.' },
+    { level: 3, name: 'Ira de la Naturaleza y Conjuros de los Antiguos', desc: 'Ira de la Naturaleza (Acción de Magia con Canalizar Divinidad): enredaderas a 15 pies apresan enemigos durante 1 minuto (salvación de Fuerza). Conjuros: Impacto Atrapador (Ensnaring Strike), Hablar con los Animales, Paso Brumoso, Rayo Lunar (Moonbeam).' },
     { level: 7, name: 'Aura de Custodia', desc: 'Tú y tus aliados dentro de tu Aura de Protección obtenéis resistencia al daño Necrótico, Psíquico y Radiante.' },
     { level: 15, name: 'Centinela Inmortal', desc: 'Cuando caes a 0 PG quedas en su lugar con tres veces tu nivel de Paladín en puntos de golpe (1 vez por descanso largo).' },
     { level: 20, name: 'Campeón Anciano', desc: 'Acción Adicional por 1 minuto: regeneras 10 PG por turno, lanzas conjuros de Paladín como Acción Adicional y los enemigos tienen desventaja en salvaciones dentro de tu aura.' },
@@ -1511,7 +1541,7 @@ export const SUBCLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[
   ],
   'subclass-2024-assassin': [
     { level: 3, name: 'Asesinar y Herramientas de Asesino', desc: 'Ganas ventaja en Iniciativa y en todas las tiradas de ataque contra enemigos que aún no hayan actuado en combate, infligiendo daño adicional igual a tu nivel de Pícaro en el primer impacto de la ronda inicial. Ganas Kits de Disfraz y Veneno.' },
-    { level: 9, name: 'Maestría de Infiltración', desc: 'En el primer turno o al preparar una emboscada ignoras el coste de movimientos al entrar en cobertura y tu Movimiento de Retirada de Golpe Astuto no resta dados de Ataque Furtivo cuando usas veneno.' },
+    { level: 9, name: 'Maestría de Infiltración (Mímica Magistral y Puntería Móvil)', desc: 'Puedes imitar con total fidelidad el habla, la escritura o ambas de otra persona tras estudiarla al menos 1 hora, y usar Apuntar con Firmeza (Steady Aim) ya no reduce tu velocidad a 0.' },
     { level: 13, name: 'Armas Envenenadas', desc: 'Cuando usas la opción de Golpe Astuto de Veneno, inflige automáticamente 2d6 daño de Veneno adicional e ignora resistencia al veneno.' },
     { level: 17, name: 'Golpe Letal (Death Strike)', desc: 'En tu primer turno contra un enemigo que no ha actuado, el objetivo supera salvación de Constitución o sufre el doble de todo el daño infligido por ese ataque.' },
   ],
@@ -1542,7 +1572,7 @@ export const SUBCLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[
     { level: 18, name: 'Cabalgata Mecánica', desc: 'Acción de Magia en cubo de 30 pies: curas 100 PG repartidos, reparas objetos dañados y terminas conjuros de nivel 6 o inferior.' },
   ],
   'subclass-2024-draconic-sorcery': [
-    { level: 3, name: 'Resiliencia Dracónica y Conjuros Dracónicos', desc: '+1 PG máximo por nivel de Hechicero y tu CA sin armadura es 10 + Destreza + Carisma. Conjuros siempre preparados (Alterar el Propio Aspecto, Aliento de Dragón, Manos Ardientes, Orden Imperiosa, Miedo, Volar, Encantar Monstruo, Escudo de Fuego e Invocar Dragón) y hablas Dracónico.' },
+    { level: 3, name: 'Resiliencia Dracónica y Conjuros Dracónicos', desc: '+3 PG máximos al nivel 3 y +1 PG adicional por cada nivel de Hechicero superior, y tu CA sin armadura es 10 + Destreza + Carisma. Conjuros siempre preparados (Alterar el Propio Aspecto, Orbe Cromático, Orden Imperiosa, Aliento de Dragón, Miedo, Volar, Ojo Arcano, Encantar Monstruo, Conocimiento de Leyendas e Invocar Dragón) y hablas Dracónico.' },
     { level: 6, name: 'Afinidad Elemental', desc: 'Ganas resistencia permanente al daño elemental de tu ancestro dracónico y sumas tu Carisma al daño de cualquier conjuro de ese mismo elemento.' },
     { level: 14, name: 'Alas de Dragón', desc: 'Como Acción Adicional manifiestas alas dracónicas durante 1 hora ganando velocidad de vuelo de 60 pies (1 vez al día gratis o gastando 3 Puntos de Hechicería).' },
     { level: 18, name: 'Compañero Dragón', desc: 'Tienes Invocar Dragón (Summon Dragon) siempre preparado, puedes lanzarlo sin componentes ni concentración (1 minuto) y una vez gratis por descanso largo.' },
@@ -1556,9 +1586,9 @@ export const SUBCLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[
 
   // ---------------- BRUJO (PHB 2024) ----------------
   'subclass-2024-archfey-patron': [
-    { level: 3, name: 'Pasos de los Fey y Conjuros Archifey', desc: 'Siempre preparas Paso Brumoso y puedes lanzarlo sin ranura tantas veces como tu Carisma por descanso largo. Al lanzarlo eliges un efecto extra: Paso Refrescante (+1d10 PG temp), Paso Provocador (desventaja enemiga al atacar a otros) o Paso Desaparecido (Invisible hasta inicio siguiente turno).' },
-    { level: 6, name: 'Escape Brumoso', desc: 'Eres inmune a Hechizado y cuando recibes daño puedes lanzar Paso Brumoso como Reacción sin gastar ranura.' },
-    { level: 10, name: 'Defensas Seductoras', desc: 'Cuando otra criatura te obliga a hacer salvación de Sabiduría o Carisma, lanzas tu Paso Brumoso gratis añadiendo Paso Temible (2d10 Psíquico).' },
+    { level: 3, name: 'Pasos de los Fey y Conjuros Archifey', desc: 'Siempre preparas Paso Brumoso y puedes lanzarlo sin ranura tantas veces como tu Carisma por descanso largo. Al lanzarlo eliges un efecto extra: Paso Refrescante (+1d10 PG temp a ti o a una criatura a 10 pies) o Paso Provocador (salvación SAB o desventaja enemiga al atacar a otros).' },
+    { level: 6, name: 'Escape Brumoso', desc: 'Puedes lanzar Paso Brumoso como Reacción sin gastar ranura cuando sufres daño, y desbloqueas dos nuevas opciones para Pasos de los Fey: Paso Desaparecido (Invisible hasta inicio del siguiente turno o ataque/daño/conjuro) y Paso Temible (salvación SAB o 2d10 daño Psíquico al salir o aparecer).' },
+    { level: 10, name: 'Defensas Seductoras', desc: 'Eres inmune al estado Hechizado. Además, cuando una criatura visible te impacta con un ataque puedes usar tu Reacción para reducir ese daño a la mitad y forzar salvación de Sabiduría o infligirle ese mismo daño Psíquico (1 vez por descanso largo o gastando ranura de Pacto).' },
     { level: 14, name: 'Magia Embrujadora', desc: 'Siempre que lances un conjuro de Encantamiento o Ilusión con una ranura puedes lanzar Paso Brumoso gratis como parte del mismo lanzamiento.' },
   ],
   'subclass-2024-celestial-patron': [
@@ -1575,16 +1605,16 @@ export const SUBCLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[
   ],
   'subclass-2024-great-old-one-patron': [
     { level: 3, name: 'Mente Despierta y Conjuros Psíquicos', desc: 'Telepatía bidireccional a 30 pies. Conjuros siempre preparados incluyen Susurros Disonantes, Detectar Pensamientos, Hambre de Hadar. Además puedes lanzar tus conjuros de Encantamiento e Ilusión sin componentes verbales ni somáticos.' },
-    { level: 6, name: 'Maldición Clarividente y Custodio Entrópico', desc: 'Acción Adicional: maldices a un objetivo a 30 pies otorgándole desventaja en salvaciones contra ti y dándote ventaja en tus ataques cuando fallan contra ti.' },
-    { level: 10, name: 'Escudo de Pensamiento Arcano', desc: 'Ganas resistencia al daño Psíquico, inmunidad a la lectura mental y tienes Invocar Aberración (Summon Aberration) preparado gratis 1 vez al día sin concentración.' },
-    { level: 14, name: 'Crear Siervo / Terror de lo Desconocido', desc: 'Cuando un objetivo falla contra tus conjuros puedes someter su mente o causar daño Psíquico adicional con tu invocación aberrante.' },
+    { level: 6, name: 'Combate Clarividente (Clairvoyant Combatant)', desc: 'Al formar un vínculo telepático con Mente Despierta puedes forzar salvación de Sabiduría: si falla, la criatura tiene desventaja al atacarte y tú tienes ventaja al atacarla mientras dure el vínculo (1 vez por descanso corto o largo, o gastando ranura de Pacto).' },
+    { level: 10, name: 'Maleficio Sobrenatural y Escudo de Pensamiento', desc: 'Tienes Maleficio (Hex) siempre preparado y el objetivo sufre desventaja en salvaciones de la característica elegida. Además eres inmune a la lectura mental, tienes resistencia a daño Psíquico y quien te inflige daño Psíquico sufre ese mismo daño.' },
+    { level: 14, name: 'Crear Siervo (Create Thrall)', desc: 'Cuando lanzas Invocar Aberración puedes eliminar su Concentración (dura 1 minuto) otorgándole PG temporales iguales a tu nivel de Brujo + Carisma y haciendo que su primer impacto por turno contra tu objetivo bajo Maleficio inflija daño Psíquico adicional.' },
   ],
 
   // ---------------- MAGO (PHB 2024) ----------------
   'subclass-2024-abjurer': [
     { level: 3, name: 'Sabio de la Abjuración y Guardián Arcano', desc: 'Copias gratis conjuros de Abjuración al subir nivel. Guardián Arcano: al lanzar Abjuración de nivel 1+ creas un escudo mágico con PG iguales al doble de tu nivel + Inteligencia que absorbe daño antes que tú.' },
     { level: 6, name: 'Guardián Proyectado', desc: 'Como Reacción cuando un aliado a 30 pies recibe daño, tu Guardián Arcano absorbe todo ese daño en su lugar.' },
-    { level: 10, name: 'Rompedor de Conjuros', desc: 'Tienes Contrahechizo y Disipar Magia siempre preparados, añades tu bono de competencia a la prueba y no consumes ranura si Contrahechizo falla o el enemigo supera salvación.' },
+    { level: 10, name: 'Rompedor de Conjuros', desc: 'Tienes Contrahechizo y Disipar Magia siempre preparados, puedes lanzar Disipar Magia como Acción Adicional, añades tu bono de competencia a la prueba y no consumes ranura si el conjuro falla en detener otro conjuro.' },
     { level: 14, name: 'Resistencia a Conjuros', desc: 'Tienes ventaja en todas las tiradas de salvación contra conjuros y resistencia al daño infligido por conjuros.' },
   ],
   'subclass-2024-evoker': [
@@ -1601,7 +1631,7 @@ export const SUBCLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[
   ],
   'subclass-2024-illusionist': [
     { level: 3, name: 'Sabio de la Ilusión e Ilusión Menor Mejorada', desc: 'Copias gratis conjuros de Ilusión al subir nivel. Aprendes Ilusión Menor (Acción Adicional!) pudiendo crear imagen y sonido simultáneos.' },
-    { level: 6, name: 'Criaturas Fantasmales', desc: 'Tienes Invocar Bestia e Invocar Fey siempre preparados, puedes lanzarlos como Ilusión sin concentración (con la mitad de PG) y 1 vez gratis cada uno por descanso largo.' },
+    { level: 6, name: 'Criaturas Fantasmales', desc: 'Tienes Invocar Bestia e Invocar Fey siempre preparados, puedes lanzarlos como conjuros de Ilusión sin gastar ranura (manteniendo Concentración, con la mitad de PG) y 1 vez gratis cada uno por descanso largo.' },
     { level: 10, name: 'Ser Ilusorio (Illusory Self)', desc: 'Como Reacción cuando un ataque te impacte, haces que falle automáticamente creando un doble ilusorio (1 vez por descanso corto o largo o gastando ranura nivel 2+).' },
     { level: 14, name: 'Realidad Ilusoria', desc: 'Como Acción Adicional vuelves real y sólido un objeto inanimado de una ilusión de Mago nivel 1+ durante 1 minuto.' },
   ],
@@ -1609,15 +1639,15 @@ export const SUBCLASS_FEATURES_2024_BY_ID: Record<string, ClassFeature2024Entry[
   // ---------------- ARTÍFICE (EBERRON / 2024) ----------------
   'subclass-2024-alchemist': [
     { level: 3, name: 'Elixir Experimental y Conjuros de Alquimista', desc: 'Fabricación gratuita tras descanso largo (o gastando ranuras) de elixires mágicos curativos, de agilidad, vuelo, resiliencia, audacia o transformación.' },
-    { level: 5, name: 'Reactivos Alquímicos', desc: 'Al lanzar conjuros con herramientas de alquimista sumas tu modificador de Inteligencia a tiradas de curación o daño de ácido, fuego, necrótico o veneno.' },
-    { level: 9, name: 'Reactivos Restauradores', desc: 'Quien bebe tus elixires gana además 2d6 + Inteligencia en puntos de golpe temporales; lanzas Restablecimiento Menor gratis sin ranura.' },
-    { level: 15, name: 'Maestría Química', desc: 'Resistencia a Ácido y Veneno, inmunidad a Envenenado, y lanzas Restablecimiento Mayor o Sanar 1 vez al día gratis.' },
+    { level: 5, name: 'Reactivos Alquímicos', desc: 'Al lanzar conjuros con herramientas de alquimista sumas tu modificador de Inteligencia a tiradas de curación o daño de ácido, fuego o veneno.' },
+    { level: 9, name: 'Reactivos Restauradores', desc: 'Quien bebe tus elixires gana además 2d6 + Inteligencia en puntos de golpe temporales; lanzas Restablecimiento Menor gratis sin ranura (usos = Inteligencia por descanso largo).' },
+    { level: 15, name: 'Maestría Química', desc: 'Al lanzar un conjuro de Artífice de ácido, fuego o veneno infliges +2d8 de Fuerza extra (1/turno), ganas resistencia a Ácido y Veneno más inmunidad a Envenenado, y lanzas Caldero Burbujeante de Tasha gratis 1 vez por descanso largo.' },
   ],
   'subclass-2024-armorer': [
-    { level: 3, name: 'Armadura Arcana (Guardián / Infiltrador / Acorazado)', desc: 'Transformas una armadura pesada o ligera en armadura mágica sin requisito de Fuerza y usas Inteligencia para ataques con sus armas integradas (Guanteletes de Trueno o Lanzarrayos).' },
+    { level: 3, name: 'Armadura Arcana (Guardián / Infiltrador / Acorazado)', desc: 'Transformas una armadura pesada o ligera en armadura mágica sin requisito de Fuerza y usas Inteligencia para ataques con sus armas integradas (Guanteletes de Trueno, Lanzarrayos o Bola Demolidora 1d10 de Fuerza con Alcance).' },
     { level: 5, name: 'Ataque Adicional', desc: 'Atacas dos veces cuando realizas la acción de Atacar.' },
-    { level: 9, name: 'Modificaciones de Armadura', desc: 'Tu Armadura Arcana cuenta como piezas separadas (torso, botas, guantes, yelmo) pudiendo portar +2 planos mágicos adicionales.' },
-    { level: 15, name: 'Armadura Perfeccionada', desc: 'Desbloqueas mejoras definitivas según tu modelo de armadura para atraer, inmovilizar o sobrecargar enemigos.' },
+    { level: 9, name: 'Armero Mejorado (Improved Armorer)', desc: 'Aprendes +1 plano adicional de Replicar Objeto Mágico obligatorio de categoría Armadura y puedes crear +1 armadura mágica adicional; además ganas +1 a ataque y daño con el arma especial de tu Armadura Arcana.' },
+    { level: 15, name: 'Armadura Perfeccionada', desc: 'Desbloqueas mejoras definitivas según tu modelo de armadura (Guardián atrae enemigos, Infiltrador ilumina objetivos con ventaja, o Acorazado sube su Demolidor a 2d6 Fuerza y +5 pies de Alcance).' },
   ],
   'subclass-2024-artillerist': [
     { level: 3, name: 'Cañón Sobrenatural', desc: 'Despliegas cañón portátil o con patas (Lanzallamas 2d8 fuego en cono, Balista de Fuerza 2d8 empujando 5 pies o Protector 1d8 + INT PG temporales) disparándolo como Acción Adicional.' },
