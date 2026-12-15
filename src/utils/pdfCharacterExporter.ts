@@ -297,7 +297,8 @@ const SPELL_CHECKBOX_PAIRS: Record<string, string> = {
  */
 export async function exportCharacterToOfficialPdf(
   character: Character,
-  templateUrl?: string
+  templateUrl?: string,
+  backup = false
 ): Promise<void> {
   // 1. Fetch template binary data
   const resolvedTemplateUrl = templateUrl || getAssetUrl('templates/Hoja_de_Personaje_Editable.pdf');
@@ -596,6 +597,7 @@ export async function exportCharacterToOfficialPdf(
   }
 
   // Set Equipment
+  if (character.inventory?.length) equipmentText = character.inventory.join("\n");
   if (equipmentText.trim()) {
     setField('Equipment', equipmentText.trim());
   }
@@ -679,15 +681,21 @@ export async function exportCharacterToOfficialPdf(
 
   // 4. Save and generate PDF binary output
   const pdfBytes = await doc.saveDocument();
-
-  // 5. Trigger browser download
-  const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+  let blob = new Blob([pdfBytes], { type: 'application/pdf' });
+  if (backup) {
+    const { zipSync, strToU8 } = await import('fflate');
+    const bundle = zipSync({
+      'Hoja.pdf': [pdfBytes, { level: 0 }],
+      'Personaje.json': strToU8(JSON.stringify(character, null, 2)),
+    });
+    blob = new Blob([new Uint8Array(bundle)], { type: 'application/zip' });
+  }
   const blobUrl = URL.createObjectURL(blob);
   const sanitizedName = (character.name || 'Personaje')
     .replace(/[^a-zA-Z0-9_\-áéíóúÁÉÍÓÚñÑ ]/g, '')
     .trim()
     .replace(/\s+/g, '_');
-  const filename = `${sanitizedName}_Hoja_Oficial_5e.pdf`;
+  const filename = `${sanitizedName}_Hoja_Oficial_5e${backup ? "_con_respaldo.zip" : ".pdf"}`;
 
   const downloadLink = document.createElement('a');
   downloadLink.href = blobUrl;

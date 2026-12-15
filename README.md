@@ -10,6 +10,12 @@
 
 ---
 
+## Versión 2.6.0
+
+- [Web](https://windrush92.github.io/mythweaver-character-forge/) y [Windows x64 portable](https://github.com/Windrush92/mythweaver-character-forge/releases/tag/v2.6.0).
+- [Auditoría de integridad y reglas de 2014 y 2024](docs/AUDITORIA-2.6.0.md). Incluye pruebas, límites y recuperación de partidas.
+- Antes de actualizar, exportá todas las fichas en JSON y cerrá la versión anterior. La colección es local a cada perfil. Para compartir solo la hoja elegí PDF. El ZIP de cada personaje también incluye notas privadas en su respaldo JSON.
+
 ## 🚀 Acceso Inmediato (Sin Node.js ni instalaciones previas)
 
 * 🌐 **Usar Online en el Navegador:** [https://windrush92.github.io/mythweaver-character-forge/](https://windrush92.github.io/mythweaver-character-forge/) *(Funciona en PC, tablet o celular al instante)*
@@ -21,7 +27,7 @@
 
 **MythWeaver Character Forge** es una aplicación web independiente de código abierto diseñada para crear, gestionar y jugar personajes de **D&D 5ª Edición**.
 
-A diferencia de otras plataformas comerciales, **no requiere registro, no pide email, no almacena tus datos en servidores externos y no tiene límites de personajes**. Todo se ejecuta en el navegador del usuario y se almacena en su propio almacenamiento local (`localStorage`).
+A diferencia de otras plataformas comerciales, **no requiere registro, no pide email, no almacena tus datos en servidores externos y la capacidad depende del espacio disponible en tu navegador**. Todo se ejecuta en el navegador del usuario y se almacena en su propio almacenamiento local (`localStorage`).
 
 ---
 
@@ -73,7 +79,7 @@ A diferencia de otras plataformas comerciales, **no requiere registro, no pide e
 
 ## 🚀 Inicio Rápido (Local)
 
-Requisitos previos: [Node.js](https://nodejs.org/) (versión 18 o superior).
+Requisitos previos: [Node.js](https://nodejs.org/) (versión 20.19.x o 22.12 en adelante).
 
 ```bash
 # 1. Clonar el repositorio

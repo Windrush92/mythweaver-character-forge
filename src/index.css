@@ -111,3 +111,5 @@
   background-color: #f3eae0;
   border: 1px solid #cfbeaa;
 }
+
+.mw-parchment { background-image: var(--mw-parchment); }

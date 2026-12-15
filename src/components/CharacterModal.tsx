@@ -1,3 +1,4 @@
+import { slotCounts, isThirdCaster } from '../data/wikidotData';
 import React, { useState, useEffect } from 'react';
 import { Character, CharacterAttack, Spell } from '../types';
 import {
@@ -138,31 +139,14 @@ export const CharacterModal: React.FC<CharacterModalProps> = ({
 
   const isThirdCasterSub =
     (formData.level || 1) >= 3 &&
-    ['sobrenatural', 'arcano', 'eldritch', 'trickster'].some((k) => (formData.subclass || '').toLowerCase().includes(k));
+    isThirdCaster(formData.subclass || '');
   const isCaster = isSpellcasterClass(formData.class) || isThirdCasterSub;
   const effectiveSpellClassName = isSpellcasterClass(formData.class) ? formData.class : (isThirdCasterSub ? formData.subclass! : formData.class);
 
   // Auto-calculate spell slots when class or level changes
   const updateSpellSlotsForClassAndLevel = (className: string, lvl: number, subclassName: string = formData.subclass || '') => {
-    const norm = className.toLowerCase();
-    const subLow = subclassName.toLowerCase();
-    let newSlots = {};
-    if (norm.includes('mago') || norm.includes('hechicero') || norm.includes('cler') || norm.includes('dru') || norm.includes('bard')) {
-      const row = FULL_CASTER_SLOTS_TABLE[lvl] || {};
-      newSlots = Object.fromEntries(Object.entries(row).map(([k, max]) => [k, { max, used: 0 }]));
-    } else if (norm.includes('palad') || norm.includes('explorador') || norm.includes('ranger') || norm.includes('artifice') || norm.includes('artífice')) {
-      const row = getHalfCasterSlotsTable(charEdition)[lvl] || {};
-      newSlots = Object.fromEntries(Object.entries(row).map(([k, max]) => [k, { max, used: 0 }]));
-    } else if (norm.includes('brujo') || norm.includes('warlock')) {
-      const pact = WARLOCK_PACT_SLOTS_TABLE[lvl] || { count: 1, slotLevel: 1 };
-      newSlots = {
-        [`lvl${pact.slotLevel}`]: { max: pact.count, used: 0 },
-      };
-    } else if (lvl >= 3 && (subLow.includes('sobrenatural') || subLow.includes('arcano') || subLow.includes('eldritch') || subLow.includes('trickster'))) {
-      const row = FULL_CASTER_SLOTS_TABLE[Math.ceil(lvl / 3)] || {};
-      newSlots = Object.fromEntries(Object.entries(row).map(([k, max]) => [k, { max, used: 0 }]));
-    }
-    return newSlots;
+    const slots = slotCounts(className, lvl, charEdition, subclassName);
+    return Object.fromEntries(Object.entries(slots).map(([k, max]) => [k, { max, used: 0 }]));
   };
 
   const updateField = <K extends keyof Character>(field: K, value: Character[K]) => {

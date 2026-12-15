@@ -33,7 +33,7 @@ export async function parsePdfCharacterSheet(
   const doc = await loadingTask.promise;
 
   const fields: Record<string, string> = {};
-  const allTextLines: string[] = [];
+
 
   for (let pageNum = 1; pageNum <= doc.numPages; pageNum++) {
     const page = await doc.getPage(pageNum);
@@ -49,15 +49,8 @@ export async function parsePdfCharacterSheet(
       }
     }
 
-    // 2. Collect visible text
-    const textContent = await page.getTextContent();
-    for (const item of textContent.items) {
-      if ('str' in item && typeof item.str === 'string') {
-        const clean = item.str.trim();
-        if (clean) allTextLines.push(clean);
-      }
-    }
   }
+  await loadingTask.destroy();
 
   const getF = (...keys: string[]): string => {
     for (const k of keys) {
@@ -80,13 +73,12 @@ export async function parsePdfCharacterSheet(
 
   // Name
   let name = getF('CharacterName', 'CharacterName 2', 'NOMBRE DEL PERSONAJE', 'Nombre', 'Name');
-  if (!name) {
-    name = 'Héroe Desconocido';
-  }
+  if (!name) throw new Error('La hoja necesita un nombre y campos editables. No se leen escaneos.');
 
   // Class and Level
   const classLevelStr = getF('ClassLevel', 'CLASE Y NIVEL', 'Class', 'Clase');
-  let className = 'Guerrero';
+  if (!classLevelStr) throw new Error('Faltan la clase y el nivel de la ficha.');
+  let className = '';
   let level = 1;
   if (classLevelStr) {
     const match = classLevelStr.match(/^(.*?)\s*(\d+)$/);
@@ -224,6 +216,10 @@ export async function parsePdfCharacterSheet(
     speed,
     passivePerception,
     stats,
+    background,
+    gold: getNum(0, 'GP'), silver: getNum(0, 'SP'), copper: getNum(0, 'CP'), platinum: getNum(0, 'PP'),
+    inventory: equipment ? equipment.split(/\r?\n/).map(x => x.trim()).filter(Boolean) : [],
+    personalityTraits: personality, ideals, bonds, flaws,
     savingThrows,
     attacks,
     notes: noteParts.join('\n\n'),

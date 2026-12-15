@@ -4,7 +4,7 @@
 
 import { Character, AbilityScores, CharacterAttack, ClassResource, MulticlassEntry, CharacterSpellSlots } from '../types';
 import { findArmorByName, ArmorDef, calculateEquippedAc, findWeaponByName, generateAttackFromWeapon } from './weaponsAndArmorData';
-import { WIKIDOT_RACES, FULL_CASTER_SLOTS_TABLE, WARLOCK_PACT_SLOTS_TABLE } from './wikidotData';
+import { slotCounts, WIKIDOT_RACES, FULL_CASTER_SLOTS_TABLE, WARLOCK_PACT_SLOTS_TABLE } from './wikidotData';
 import { DND_2024_SPECIES } from './dnd2024/speciesData2024';
 
 // 1. Bono de Competencia Oficial 5e
@@ -40,6 +40,7 @@ export function calculateCharacterSpeed(params: {
   equippedItems?: string[];
   notes?: string;
   raceName?: string;
+  subrace?: string;
   strength?: number;
   edition?: '5e' | '5.5e';
   exhaustion?: number;
@@ -53,6 +54,7 @@ export function calculateCharacterSpeed(params: {
     equippedItems = [],
     notes = '',
     raceName = '',
+    subrace = '',
     strength = 10,
     edition = '5e',
     exhaustion = 0,
@@ -62,6 +64,7 @@ export function calculateCharacterSpeed(params: {
   // 1. Obtener la velocidad racial base verdadera (no inflada por cálculos previos o guardados)
   let baseFeet = 30;
   const rLower = (raceName || '').toLowerCase().trim();
+  const subraceLower = (subrace || '').toLowerCase().trim();
   const notesLowerForRace = notes.toLowerCase();
 
   const species2024Entry = edition === '5.5e'
@@ -82,10 +85,15 @@ export function calculateCharacterSpeed(params: {
   );
 
   if (edition === '5.5e') {
+    const baseSpeedMatch = baseSpeed.match(/(\d+)\s*(pies|ft)/i);
+    const parsedBaseFeet = baseSpeedMatch ? parseInt(baseSpeedMatch[1], 10) : 0;
     if (
       rLower.includes('elfo de los bosques') ||
       rLower.includes('wood elf') ||
-      ((rLower.includes('elfo') || rLower.includes('elf')) && (notesLowerForRace.includes('bosques') || notesLowerForRace.includes('wood elf')))
+      subraceLower.includes('bosques') ||
+      subraceLower.includes('wood') ||
+      ((rLower.includes('elfo') || rLower.includes('elf')) && (notesLowerForRace.includes('bosques') || notesLowerForRace.includes('wood elf'))) ||
+      (species2024Entry?.id === 'species-2024-elf' && parsedBaseFeet === 35)
     ) {
       baseFeet = 35;
     } else if (species2024Entry) {
@@ -97,13 +105,11 @@ export function calculateCharacterSpeed(params: {
       baseFeet = 30;
     } else if (rLower.includes('centauro') || rLower.includes('centaur')) {
       baseFeet = 40;
-    } else {
-      const matchFeet = baseSpeed.match(/(\d+)\s*(pies|ft)/i);
-      if (matchFeet) {
-        const parsed = parseInt(matchFeet[1], 10);
-        baseFeet = parsed <= 35 ? parsed : 30;
-      }
+    } else if (baseSpeedMatch) {
+      baseFeet = parsedBaseFeet <= 35 ? parsedBaseFeet : 30;
     }
+  } else if (/wood elf|elfo de los bosques/.test(rLower) || (/elf/.test(rLower) && /bosques|wood/.test(subraceLower))) {
+    baseFeet = 35;
   } else if (raceEntry && raceEntry.speed) {
     const match = raceEntry.speed.match(/(\d+)\s*(pies|ft)/i);
     if (match) {
@@ -267,7 +273,12 @@ export function calculateCharacterSpeed(params: {
     breakdown.push(`Agotamiento 5.5e (Nv ${exLevel}): -${exPenalty} pies`);
   }
 
-  const finalFeet = edition === '5.5e' && exLevel > 0 ? Math.max(0, baseFeet + bonusFeet) : Math.max(5, baseFeet + bonusFeet);
+  let finalFeet = Math.max(0, baseFeet + bonusFeet);
+  if (edition === '5e' && exLevel >= 2) {
+    finalFeet = exLevel >= 5 ? 0 : Math.floor(finalFeet / 2);
+    breakdown.push(exLevel >= 5 ? 'Agotamiento 2014 · velocidad 0' : 'Agotamiento 2014 · velocidad a la mitad');
+  }
+  if (exLevel >= 6) finalFeet = 0;
 
   // Reensamblar string preservando otros modos de movimiento (vuelo, trepar, nado)
   let speedStr = `${finalFeet} pies`;
@@ -372,8 +383,8 @@ export function getBarbarianRageDamageBonus(level: number): number {
 }
 
 // 6. Usos Máximos de Furia del Bárbaro
-export function getBarbarianMaxRages(level: number): number {
-  if (level >= 20) return 999; // Ilimitada
+export function getBarbarianMaxRages(level: number, edition: Character['edition'] = '5e'): number {
+  if (level >= 20 && edition === '5e') return 999; // Solo 2014
   if (level >= 17) return 6;
   if (level >= 12) return 5;
   if (level >= 6) return 4;
@@ -514,7 +525,7 @@ export function getDruidWildShapeLimits(level: number, isMoonCircle: boolean = f
   const canSwim = edition === '5.5e' ? level >= 2 : level >= 4;
   const canFly = level >= 8;
 
-  if (isMoonCircle) {
+  if (isMoonCircle && (edition === '5e' || level >= 3)) {
     const canElemental = edition === '5.5e' ? false : level >= 10;
     if (level >= 6) {
       const moonCr = Math.floor(level / 3);
@@ -549,7 +560,7 @@ export function generateClassResourcesForCharacter(
 
   // BÁRBARO
   if (cLower.includes('bárbaro') || cLower.includes('barbaro') || cLower.includes('barbarian')) {
-    const maxRages = getBarbarianMaxRages(level);
+    const maxRages = getBarbarianMaxRages(level, edition);
     const rageDmg = getBarbarianRageDamageBonus(level);
     result.push({
       id: 'res-furia',
@@ -558,7 +569,7 @@ export function generateClassResourcesForCharacter(
       max: maxRages,
       resetOn: 'long',
       recoverAmount: edition === '5.5e' ? 1 : undefined,
-      description: `+${rageDmg} al daño cuerpo a cuerpo con FUE, ventaja en pruebas y salvaciones de Fuerza y resistencia a daño contundente, cortante y perforante.${edition === '5.5e' ? ' En 5.5e recuperas 1 uso en descanso corto y todos en descanso largo, y puedes mantener la Furia usando acción adicional.' : ''}${level >= 20 ? ' (Furia ilimitada a Nivel 20)' : ''}`,
+      description: `+${rageDmg} al daño cuerpo a cuerpo con FUE, ventaja en pruebas y salvaciones de Fuerza y resistencia a daño contundente, cortante y perforante.${edition === '5.5e' ? ' En 5.5e recuperas 1 uso en descanso corto y todos en descanso largo, y puedes mantener la Furia usando acción adicional.' : ''}${maxRages === 999 ? ' (Furia ilimitada a Nivel 20)' : ''}`,
     });
 
     const subLower = (subclassName || '').toLowerCase();
@@ -1819,7 +1830,8 @@ export function generateClassResourcesForCharacter(
       result.push({
         id: 'res-sorcery-pts',
         name: 'Puntos de Hechicería (Sorcery Points)',
-        current: currentPts,
+        current: Math.min(level, currentPts),
+        recoverAmount: edition === '5e' && level === 20 ? 4 : undefined,
         max: level,
         resetOn: 'long',
         description: `Puntos arcanos (${level} máx) para moldear conjuros con Metamagia o crear/convertir ranuras de conjuro.${edition === '5.5e' && level >= 5 ? ` Tras descanso corto recuperas hasta ${Math.floor(level / 2)} puntos (1/día).` : level >= 20 ? ' A nivel 20 recuperas 4 puntos en cada descanso corto (Restauración Hechicera).' : ''}`,
@@ -3812,6 +3824,7 @@ export function recalculateAllCharacterDerivedStats(
     equippedItems,
     notes: character.notes,
     raceName: character.race,
+    subrace: character.subrace,
     strength: stats.str,
     edition,
     exhaustion: character.exhaustion,
@@ -3843,6 +3856,7 @@ export function recalculateAllCharacterDerivedStats(
     '';
 
   const fightingStyle =
+    character.fightingStyle ||
     character.notes?.match(/Estilo de Combate:\s*([^\n]+)/i)?.[1] ||
     fightingStyleFromDecisions ||
     '';
@@ -3954,7 +3968,9 @@ export function recalculateAllCharacterDerivedStats(
 
   // F. Recursos de Clase (Soporte Monoclase y Multiclase)
   let classResources: ClassResource[] = [];
-  let extraAttack = getExtraAttackInfo(charClass, level, character.subclass, character.classDecisions);
+  let extraAttack = character.multiclass && character.multiclass.length > 1
+    ? getExtraAttackInfo('', 1)
+    : getExtraAttackInfo(charClass, level, character.subclass, character.classDecisions);
 
   if (character.multiclass && character.multiclass.length > 1) {
     const combinedRes: ClassResource[] = [];
@@ -4072,7 +4088,12 @@ export function calculateMulticlassSpellSlots(
   }
 
   const effectiveCasterLevel = Math.min(20, casterLevels);
-  const slotsRecord = effectiveCasterLevel > 0 ? (FULL_CASTER_SLOTS_TABLE[effectiveCasterLevel] || {}) : {};
+  // With only one Spellcasting class use its own table, even alongside Pact Magic.
+  const casters = classes.filter(c => !/brujo|warlock/i.test(c.className) &&
+    Object.keys(slotCounts(c.className, c.level, edition, c.subclass)).length > 0);
+  const slotsRecord = casters.length === 1
+    ? slotCounts(casters[0].className, casters[0].level, edition, casters[0].subclass)
+    : effectiveCasterLevel > 0 ? (FULL_CASTER_SLOTS_TABLE[effectiveCasterLevel] || {}) : {};
 
   const slots: Partial<CharacterSpellSlots> = {};
   for (let i = 1; i <= 9; i++) {
@@ -4109,7 +4130,12 @@ export function checkMulticlassPrerequisites(
   className: string,
   stats: AbilityScores
 ): MulticlassPrereqResult {
-  const cLower = className.toLowerCase();
+  const aliases: Record<string, string> = {
+    barbarian:'bárbaro', bard:'bardo', cleric:'clérigo', druid:'druida', fighter:'guerrero', monk:'monje',
+    paladin:'paladín', ranger:'explorador', rogue:'pícaro', sorcerer:'hechicero', warlock:'brujo', wizard:'mago',
+  };
+  const rawName = className.trim().toLowerCase();
+  const cLower = aliases[rawName] || rawName;
   let requiredAbility = 'Fuerza 13';
   let meets = true;
   let score = stats.str;

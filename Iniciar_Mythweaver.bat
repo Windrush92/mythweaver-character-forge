@@ -9,7 +9,7 @@ echo             ⚔️  MYTHWEAVER - HERO FORGE 5E ^& 5.5E  ⚔️
 echo  ===================================================================
 echo.
 
-cd /d "C:\Users\natal\.gemini\antigravity\scratch\dnd-character-forge"
+cd /d "%~dp0"
 
 netstat -ano | findstr /R /C:":5175 .*LISTENING" >nul 2>&1
 if %errorlevel% == 0 (

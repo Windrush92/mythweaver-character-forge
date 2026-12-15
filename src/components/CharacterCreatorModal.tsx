@@ -1,3 +1,5 @@
+import { slotCounts, isThirdCaster } from '../data/wikidotData';
+import { mergeCreatorEdit } from '../utils/creatorEdit';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Character, AbilityScores, CharacterAttack, Spell, AvatarFrameStyle } from '../types';
 import {
@@ -366,7 +368,7 @@ function getInitialCreatorState(initialChar?: Character | null): InitialCreatorS
 
   // Determine initial step
   let step: CreatorStep = 'identity';
-  if (cs.currentStep) {
+  if (initialChar.isDraft && cs.currentStep) {
     step = cs.currentStep as CreatorStep;
   } else if (initialChar.isDraft && initialChar.draftStep) {
     step = initialChar.draftStep as CreatorStep;
@@ -694,7 +696,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
   const [bonds, setBonds] = useState<string>(initState?.bonds || '');
   const [flaws, setFlaws] = useState<string>(initState?.flaws || '');
   const [backstoryBrief, setBackstoryBrief] = useState<string>(initState?.backstoryBrief || '');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.innerWidth >= 920);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [showExitConfirmModal, setShowExitConfirmModal] = useState(false);
 
@@ -1367,7 +1369,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     if (!isBaseCaster) {
       const sub = `${selectedSubclassId || ''} ${activeSubclass?.name || ''}`.toLowerCase();
       if (
-        (sub.includes('arcano') || sub.includes('sobrenatural') || sub.includes('eldritch') || sub.includes('trickster')) &&
+        isThirdCaster(sub) &&
         characterLevel >= 3
       ) {
         return true;
@@ -2067,6 +2069,11 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     );
     const hasBoonSpeed = chosenFeats.some((f) => f.id === 'feat-2024-boon-of-speed');
 
+    const lineageName2024 =
+      selectedEdition === '5.5e' && activeSpecies2024?.lineages?.length
+        ? (activeSpecies2024.lineages.find((l) => l.id === speciesLineage2024 || l.name === speciesLineage2024) || activeSpecies2024.lineages[0])?.name || ''
+        : '';
+
     return calculateCharacterSpeed({
       baseSpeed: activeRace?.speed || '30 pies',
       characterClass: activeClass?.name || '',
@@ -2075,11 +2082,12 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       equippedItems: activeEquippedList,
       notes: `${hasSpeedFeat ? 'Dote Móvil' : ''} ${hasBoonSpeed ? 'Bendición de la Velocidad' : ''}`.trim(),
       raceName: activeRace?.name || '',
+      subrace: activeSubrace?.name || lineageName2024,
       strength: finalStats.str,
       edition: selectedEdition,
       feats: chosenFeats.map((f) => ({ id: f.id, name: f.name, nameEn: f.nameEn })),
     });
-  }, [activeRace, activeClass, activeSubclass, characterLevel, activeEquippedList, asiChoices, allFeatsCatalog, finalStats.str, selectedEdition]);
+  }, [activeRace, activeSubrace, activeSpecies2024, speciesLineage2024, activeClass, activeSubclass, characterLevel, activeEquippedList, asiChoices, allFeatsCatalog, finalStats.str, selectedEdition]);
 
   // Initiative Bonus (Dex mod + Alert feat (+5 in 5e, +PB in 5.5e) + War Magic wizard)
   const calculatedInitiative = useMemo(() => {
@@ -2842,22 +2850,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     const saveDc = 8 + profBonus + abilityMod;
     const attackBonus = profBonus + abilityMod;
     const attackStr = attackBonus >= 0 ? `+${attackBonus}` : `${attackBonus}`;
-    const cId = (activeClass?.id || '').toLowerCase();
-    let slots: Record<number, number> = {};
-    if (isCaster) {
-      if (cId === 'brujo') {
-        const pact = WARLOCK_PACT_SLOTS_TABLE[characterLevel];
-        if (pact) slots = { [pact.slotLevel]: pact.count };
-      } else if (cId === 'paladin' || cId === 'explorador' || cId === 'artifice') {
-        slots = getHalfCasterSlotsTable(selectedEdition)[characterLevel] || {};
-      } else if (!isSpellcasterClass(activeClass.name)) {
-        const thirdLvl = Math.ceil(characterLevel / 3);
-        slots = FULL_CASTER_SLOTS_TABLE[thirdLvl] || {};
-      } else {
-        slots = FULL_CASTER_SLOTS_TABLE[characterLevel] || {};
-      }
-    }
-
+    const slots = isCaster ? slotCounts(activeClass.name, characterLevel, selectedEdition, activeSubclass?.name) : {};
     return {
       ability,
       abilityName: ABILITY_SCORE_EXPLANATIONS[ability]?.name || ability,
@@ -2867,7 +2860,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       attackStr,
       slots,
     };
-  }, [activeClass, isCaster, selectedSpells.length, spellLimits, finalStats, profBonus, characterLevel]);
+  }, [activeClass, activeSubclass, selectedEdition, isCaster, selectedSpells.length, spellLimits, finalStats, profBonus, characterLevel]);
 
   const buildFinalCharacterObject = (): Character => {
     // Build descriptive notes
@@ -2916,24 +2909,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       equipmentNotes,
     ].filter(Boolean).join('\n\n');
 
-    let casterSlots: any = {};
-    if (isCaster && activeClass) {
-      const norm = activeClass.name.toLowerCase();
-      if (norm.includes('mago') || norm.includes('hechicero') || norm.includes('cler') || norm.includes('dru') || norm.includes('bard')) {
-        const row = FULL_CASTER_SLOTS_TABLE[characterLevel] || {};
-        casterSlots = Object.fromEntries(Object.entries(row).map(([k, max]) => [k, { max, used: 0 }]));
-      } else if (norm.includes('palad') || norm.includes('explorador') || norm.includes('ranger') || norm.includes('artif')) {
-        const row = getHalfCasterSlotsTable(selectedEdition)[characterLevel] || {};
-        casterSlots = Object.fromEntries(Object.entries(row).map(([k, max]) => [k, { max, used: 0 }]));
-      } else if (norm.includes('brujo') || norm.includes('warlock')) {
-        const pact = WARLOCK_PACT_SLOTS_TABLE[characterLevel] || { count: 1, slotLevel: 1 };
-        casterSlots = { [`lvl${pact.slotLevel}`]: { max: pact.count, used: 0 } };
-      } else {
-        const thirdLvl = Math.ceil(characterLevel / 3);
-        const row = FULL_CASTER_SLOTS_TABLE[thirdLvl] || {};
-        casterSlots = Object.fromEntries(Object.entries(row).map(([k, max]) => [k, { max, used: 0 }]));
-      }
-    }
+    const casterSlots = Object.fromEntries(Object.entries(spellcastingDetails?.slots || {}).map(([k, max]) => [k, { max, used: 0 }]));
 
     const spellAbility = activeClass?.spellcastingAbility || (isCaster ? 'int' : undefined);
     const effectiveSpellAbility = spellAbility || (grantedRacialSpells.length > 0 ? effectiveRacialSpellAbility : (selectedSpells.length > 0 ? (
@@ -3050,7 +3026,12 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       name: characterName.trim() || (initialCharacter?.name || 'Héroe sin Nombre'),
       playerName: playerName.trim() || (initialCharacter?.playerName || 'Jugador'),
       race: activeRace?.name || (initialCharacter?.race || 'Sin Raza'),
-      subrace: activeSubrace?.name || (initialCharacter?.subrace || ''),
+      subrace:
+        activeSubrace?.name ||
+        (selectedEdition === '5.5e' && activeSpecies2024?.lineages?.length
+          ? (activeSpecies2024.lineages.find((l) => l.id === speciesLineage2024 || l.name === speciesLineage2024) || activeSpecies2024.lineages[0])?.name || ''
+          : '') ||
+        (initialCharacter?.subrace || ''),
       class: activeClass?.name || (initialCharacter?.class || 'Aventurero'),
       subclass: activeSubclass?.name || (initialCharacter?.subclass || ''),
       multiclass: initialCharacter?.multiclass && initialCharacter.multiclass.length > 1
@@ -3208,16 +3189,41 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     };
   };
 
+  const initialProjection = useRef<Character | null>(null);
+  const rememberProjection = () => {
+    if (initialCharacter && !initialCharacter.isDraft && !initialProjection.current) {
+      initialProjection.current = buildFinalCharacterObject();
+    }
+  };
+  const projectForSave = () => {
+    const next = buildFinalCharacterObject();
+    if (!initialCharacter || initialCharacter.isDraft) return next;
+    return mergeCreatorEdit(initialCharacter, initialProjection.current || next, next);
+  };
   const handleFinalSave = () => {
-    const finalCharacter = buildFinalCharacterObject();
+    if ((!initialCharacter || initialCharacter.isDraft) && !readyToFinish) {
+      handleSaveDraft();
+      return;
+    }
+    const finalCharacter = projectForSave();
+    if (initialCharacter && !initialCharacter.isDraft) {
+      const names: Partial<Record<keyof Character, string>> = {
+        maxHp: 'PG máximos', classResources: 'recursos', spellSlots: 'espacios de conjuro', stats: 'atributos',
+        inventory: 'inventario', equippedItems: 'equipo', class: 'clase', level: 'nivel', spells: 'conjuros', attacks: 'ataques',
+      };
+      const fields = (Object.keys(names) as (keyof Character)[]).filter(k =>
+        JSON.stringify(initialCharacter[k]) !== JSON.stringify(finalCharacter[k])).map(k => names[k]);
+      if (fields.length && !window.confirm('Se modificarán estos datos de la partida: ' + fields.join(', ') + '. ¿Guardar los cambios?')) return;
+    }
     onSave(finalCharacter);
     onClose();
   };
 
   const handleSaveDraft = () => {
-    const finalCharacter = buildFinalCharacterObject();
+    const finalCharacter = projectForSave();
     const draftChar: Character = {
       ...finalCharacter,
+      ...(initialCharacter && !initialCharacter.isDraft ? { id: 'char-' + crypto.randomUUID() } : {}),
       name: characterName.trim() || (initialCharacter?.name || 'Borrador sin Nombre'),
       isDraft: true,
       draftStep: currentStep,
@@ -3249,7 +3255,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
   const handleExportOfficialPdfFromCreator = async () => {
     setIsExportingPdf(true);
     try {
-      const char = buildFinalCharacterObject();
+      const char = projectForSave();
       await exportCharacterToOfficialPdf(char);
     } catch (err) {
       console.error('Error exportando PDF oficial:', err);
@@ -3331,6 +3337,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
     score += roleplayScore;
 
     return {
+      pendingRequired: pendingItems.filter(item => item !== 'Alineamiento' && item !== 'Alignment'),
       percentage: Math.min(100, Math.max(0, score)),
       pendingSummary: pendingItems.length > 0 ? `${isSpanish ? 'Falta: ' : 'Missing: '}${pendingItems.slice(0, 3).join(', ')}${pendingItems.length > 3 ? '...' : ''}` : (isSpanish ? '¡Héroe listo para la batalla!' : 'Hero ready for battle!'),
     };
@@ -3497,12 +3504,14 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
       case 'equipment':
         return chosenEquipmentList.length > 0 || (initialCharacter?.inventory?.length || 0) > 0;
       case 'review':
-        return completionMetrics.percentage >= 95;
+        return !completionMetrics.pendingRequired.length;
       default:
         return false;
     }
   };
 
+  const readyToFinish = !!characterName.trim() && !!selectedRaceId && !!selectedClassId &&
+    !!selectedBackgroundId && isStepCompleted('abilities') && !completionMetrics.pendingRequired.length;
   const currentStepIndex = useMemo(() => {
     const idx = STEPS.findIndex((s) => s.id === currentStep);
     return idx >= 0 ? idx : 0;
@@ -3573,7 +3582,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
   };
 
   return localizeReactNode(
-    <div className="fixed inset-0 z-50 flex flex-col w-screen h-screen overflow-hidden bg-[#100905] animate-fadeIn font-serif text-[#2c241b]">
+    <div onPointerDownCapture={rememberProjection} onKeyDownCapture={rememberProjection} onChangeCapture={rememberProjection} className="fixed inset-0 z-50 flex flex-col w-full h-[100dvh] overflow-hidden bg-[#100905] animate-fadeIn font-serif text-[#2c241b]">
       {/* Outer Container Filling Full Screen */}
       <div className="relative w-full h-full flex flex-col overflow-hidden bg-[#100905] text-[#2c241b]">
         
@@ -3957,11 +3966,11 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
             </nav>
 
             {/* THE PARCHMENT SHEET BODY (Creation Step Content & Forms) */}
-            <div className="relative flex-1 h-full flex flex-col rounded-2xl overflow-hidden shadow-[0_18px_40px_rgba(0,0,0,0.75),0_6px_16px_rgba(0,0,0,0.5)] border border-[#a67c3b]/50 bg-[#fbf7ee] bg-[url('./assets/ui/parchment_clean_texture.png')] bg-repeat z-10">
+            <div className="relative flex-1 h-full flex flex-col rounded-2xl overflow-hidden shadow-[0_18px_40px_rgba(0,0,0,0.75),0_6px_16px_rgba(0,0,0,0.5)] border border-[#a67c3b]/50 bg-[#fbf7ee] mw-parchment bg-repeat z-10">
             {/* Mini-HUD moved to top bar to maximize parchment space */}
 
             {/* Step Body (Scrollable Parchment Folio) */}
-            <div ref={stepContentContainerRef} className="flex-1 overflow-y-auto p-1.5 sm:p-2 pl-6 sm:pl-8 space-y-1.5 bg-[#fbf7ee] bg-[url('./assets/ui/parchment_clean_texture.png')] bg-repeat shadow-inner">
+            <div ref={stepContentContainerRef} className="flex-1 overflow-y-auto p-1.5 sm:p-2 pl-6 sm:pl-8 space-y-1.5 bg-[#fbf7ee] mw-parchment bg-repeat shadow-inner">
 
               {/* ----------------------------------------------------- */}
               {/* STEP 1: IDENTITY & ROLEPLAY */}
@@ -9080,7 +9089,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                       <Star className="w-5 h-5 text-[#8c672b] shrink-0 mt-0.5" />
                       <div>
                         <h4 className="font-fantasy font-bold text-sm text-[#4a361c] uppercase tracking-wide">
-                          {isSpanish ? '¡Todo listo para comenzar la aventura!' : 'Ready to Begin the Adventure!'}
+                          {readyToFinish ? '¡Todo listo para comenzar la aventura!' : completionMetrics.pendingSummary}
                         </h4>
                         <p className="text-xs text-[#5c4a35] mt-1 leading-relaxed">
                           {isSpanish ? <>Revisa la ficha definitiva de tu aventurero antes de forjarla. Al presionar <strong>"¡Forjar Personaje!"</strong>, tu héroe se integrará de inmediato a la campaña activa con todas sus estadísticas, rasgos, conjuros y equipo.</> : <>Review your adventurer's final character sheet before forging. Press <strong>"Forge Character!"</strong> to save your hero with all stats, traits, spells, and equipment.</>}
@@ -9874,7 +9883,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                     boxShadow: '0 2px 10px rgba(212, 167, 59, 0.45)',
                   }}
                 >
-                  <span>{isSpanish ? 'Siguiente Paso' : 'Next Step'}</span> <ChevronRight className="w-4 h-4" />
+                  <span className="hidden sm:inline">Siguiente Paso</span><span className="sm:hidden">Seguir</span> <ChevronRight className="w-4 h-4" />
                 </button>
               ) : (
                 <button
@@ -9886,13 +9895,13 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
                     background: 'linear-gradient(180deg, #f5d47a 0%, #d4a73b 50%, #9e731e 100%)',
                     boxShadow: '0 2px 10px rgba(212, 167, 59, 0.45)',
                   }}
-                  title="Finalizar y guardar el personaje"
+                  title={initialCharacter && !initialCharacter.isDraft || readyToFinish ? 'Finalizar y guardar el personaje' : 'Faltan datos. Se guardará como borrador.'}
                 >
                   <Sparkles className="w-3.5 h-3.5 text-[#1c130b]" />
                   <span>
                     {initialCharacter && !initialCharacter.isDraft
                       ? (isSpanish ? 'Guardar Cambios' : 'Save Changes')
-                      : (isSpanish ? '¡Forjar Personaje!' : 'Forge Character!')}
+                      : (readyToFinish ? '¡Forjar Personaje!' : 'Guardar borrador')}
                   </span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -9910,7 +9919,7 @@ export const CharacterCreatorModal: React.FC<CharacterCreatorModalProps> = ({
             className="w-72 sm:w-80 md:w-84 lg:w-92 xl:w-[390px] shrink-0 h-full flex flex-col relative z-10 animate-fadeIn"
           >
             {/* Pristine Parchment Folio Card (No scroll rollers, matching the table theme) */}
-            <div className="relative flex-1 h-full flex flex-col rounded-2xl overflow-hidden shadow-[0_18px_40px_rgba(0,0,0,0.8),0_4px_12px_rgba(0,0,0,0.5)] border border-[#a67c3b]/60 bg-[#fbf7ee] bg-[url('./assets/ui/parchment_clean_texture.png')] bg-repeat">
+            <div className="relative flex-1 h-full flex flex-col rounded-2xl overflow-hidden shadow-[0_18px_40px_rgba(0,0,0,0.8),0_4px_12px_rgba(0,0,0,0.5)] border border-[#a67c3b]/60 bg-[#fbf7ee] mw-parchment bg-repeat">
               
               {/* Sleek Top Leather & Bronze Header with Collapse Button */}
               <div

@@ -1,3 +1,5 @@
+import { slotCounts, isThirdCaster } from '../data/wikidotData';
+import { adjustHealth, restoreResources, barbarianLevelOf } from '../utils/playRules';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Character,
@@ -298,7 +300,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
   }, [character]);
 
   const profBonus = useMemo(() => getProficiencyBonus(charData.level), [charData.level]);
-  const isCaster = useMemo(() => isSpellcasterClass(charData.class), [charData.class]);
+  const isCaster = useMemo(() => isSpellcasterClass(charData.class) || (charData.level >= 3 && isThirdCaster(charData.subclass || '')), [charData.class, charData.subclass, charData.level]);
 
   // Storage key for layout customization per character
   const storageKey = `dnd_sheet_layout_v2_${character.id}`;
@@ -517,8 +519,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
   const [isEditingTempHp, setIsEditingTempHp] = useState(false);
 
   const applyHpChange = (amount: number) => {
-    const newHp = Math.max(0, Math.min(charData.maxHp, charData.currentHp + amount));
-    const updated = { ...charData, currentHp: newHp };
+    const updated = adjustHealth(charData, amount);
     setCharData(updated);
     onUpdateCharacter(updated);
   };
@@ -526,26 +527,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
   const applyCustomHpDelta = (isDamage: boolean) => {
     const val = parseInt(quickHpAmount) || 0;
     if (val <= 0) return;
-    if (isDamage) {
-      // Deduct from temp HP first if any
-      let currentTemp = charData.tempHp || 0;
-      let remainingDamage = val;
-      if (currentTemp > 0) {
-        if (remainingDamage <= currentTemp) {
-          currentTemp -= remainingDamage;
-          remainingDamage = 0;
-        } else {
-          remainingDamage -= currentTemp;
-          currentTemp = 0;
-        }
-      }
-      const newHp = Math.max(0, charData.currentHp - remainingDamage);
-      const updated = { ...charData, currentHp: newHp, tempHp: currentTemp };
-      setCharData(updated);
-      onUpdateCharacter(updated);
-    } else {
-      applyHpChange(val);
-    }
+    applyHpChange(isDamage ? -val : val);
     setQuickHpAmount('');
   };
 
@@ -582,48 +564,8 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
     if (charData.multiclass && charData.multiclass.length > 1) {
       return calculateMulticlassSpellSlots(charData.multiclass, charData.edition || '5e').slots;
     }
-    const className = charData.class.toLowerCase();
-    const subName = (charData.subclass || '').toLowerCase();
-    let calculated: Partial<CharacterSpellSlots> = {};
-    if (
-      className.includes('mago') ||
-      className.includes('hechicero') ||
-      className.includes('cler') ||
-      className.includes('dru') ||
-      className.includes('bard')
-    ) {
-      const row = FULL_CASTER_SLOTS_TABLE[charData.level] || {};
-      calculated = Object.fromEntries(
-        Object.entries(row).map(([k, max]) => [k, { max, used: 0 }])
-      );
-    } else if (
-      className.includes('palad') ||
-      className.includes('explorador') ||
-      className.includes('ranger') ||
-      className.includes('artifice') ||
-      className.includes('artífice')
-    ) {
-      const halfTable = getHalfCasterSlotsTable(charData.edition || '5e');
-      const row = halfTable[charData.level] || {};
-      calculated = Object.fromEntries(
-        Object.entries(row).map(([k, max]) => [k, { max, used: 0 }])
-      );
-    } else if (className.includes('brujo') || className.includes('warlock')) {
-      const pact = WARLOCK_PACT_SLOTS_TABLE[charData.level] || { count: 1, slotLevel: 1 };
-      calculated = {
-        [`lvl${pact.slotLevel}`]: { max: pact.count, used: 0 },
-      };
-    } else if (
-      (charData.level || 1) >= 3 &&
-      (subName.includes('sobrenatural') || subName.includes('arcano') || subName.includes('eldritch') || subName.includes('trickster'))
-    ) {
-      const thirdLv = Math.ceil((charData.level || 3) / 3);
-      const row = FULL_CASTER_SLOTS_TABLE[thirdLv] || {};
-      calculated = Object.fromEntries(
-        Object.entries(row).map(([k, max]) => [k, { max, used: 0 }])
-      );
-    }
-    return calculated;
+    const counts = slotCounts(charData.class, charData.level, charData.edition, charData.subclass);
+    return Object.fromEntries(Object.entries(counts).map(([k, max]) => [k, { max, used: 0 }]));
   }, [charData.spellSlots, charData.multiclass, charData.class, charData.subclass, charData.level, charData.edition]);
 
   const [spellSlots, setSpellSlots] = useState<Partial<CharacterSpellSlots>>(initialSpellSlots);
@@ -682,7 +624,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       charData.class.toLowerCase().includes('brujo') ||
       charData.class.toLowerCase().includes('warlock');
 
-    if (result.restType === 'long' || isWarlock) {
+    if (result.restType === 'long' || (isWarlock && (charData.multiclass?.length || 0) < 2)) {
       const resetSlots: Partial<CharacterSpellSlots> = {};
       Object.entries(spellSlots).forEach(([key, val]) => {
         if (val) {
@@ -698,19 +640,10 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
     }
 
     // Class resources handling (long restores all, short respects recoverAmount e.g. +1 in 5.5e)
-    const updatedRes = effectiveClassResources.map((r) => {
-      if (result.restType === 'long') {
-        return { ...r, current: r.max };
-      }
-      if (r.resetOn === 'short') {
-        const rec = typeof r.recoverAmount === 'number' && r.recoverAmount > 0 ? r.recoverAmount : r.max;
-        return { ...r, current: Math.min(r.max, (r.current ?? 0) + rec) };
-      }
-      return r;
-    });
+    const updatedRes = restoreResources(effectiveClassResources, result.restType, result.useSorcery);
 
     const nextExhaustion =
-      result.restType === 'long'
+      result.reduceExhaustion
         ? Math.max(0, (charData.exhaustion || 0) - 1)
         : (charData.exhaustion || 0);
 
@@ -722,6 +655,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       equippedItems,
       notes: charData.notes,
       raceName: charData.race,
+      subrace: charData.subrace,
       strength: charData.stats.str,
       edition: charData.edition || '5e',
       exhaustion: nextExhaustion,
@@ -731,6 +665,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
     const updatedChar: Character = {
       ...charData,
       currentHp: result.newHp,
+      isRaging: false,
       tempHp: result.restType === 'long' ? 0 : charData.tempHp,
       usedHitDice: result.newUsedHitDice,
       exhaustion: nextExhaustion,
@@ -898,7 +833,12 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
     mode: 'normal' | 'advantage' | 'disadvantage' = 'normal',
     extraFormula?: string
   ) => {
-    const exh = charData.edition === '5.5e' ? (charData.exhaustion || 0) : 0;
+    const isCheck = /^(Prueba de |Iniciativa de |Initiative )| Check$/i.test(title);
+    const generic = /Tirada Libre|Free d20/i.test(title);
+    if (!generic && charData.edition !== '5.5e' && (charData.exhaustion || 0) >= (isCheck ? 1 : 3)) {
+      mode = mode === 'advantage' ? 'normal' : 'disadvantage';
+    }
+    const exh = !generic && charData.edition === '5.5e' ? (charData.exhaustion || 0) : 0;
     const exhPenalty = exh > 0 ? -2 * exh : 0;
     const finalTitle = exh > 0 ? `${title} [Agotamiento Nv.${exh}: ${exhPenalty}]` : title;
     return rollDie(finalTitle, bonus + exhPenalty, 'd20', mode, extraFormula);
@@ -914,6 +854,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       equippedItems,
       notes: charData.notes,
       raceName: charData.race,
+      subrace: charData.subrace,
       strength: charData.stats.str,
       edition: charData.edition || '5e',
       exhaustion: clamped,
@@ -1535,6 +1476,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       equippedItems,
       notes: charData.notes,
       raceName: charData.race,
+      subrace: charData.subrace,
       strength: charData.stats.str,
       edition: sheetEdition,
       exhaustion: charData.exhaustion,
@@ -1604,12 +1546,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
   };
 
   const handleRestResources = (restType: 'short' | 'long') => {
-    const updatedRes = effectiveClassResources.map((r) => {
-      if (restType === 'long' || r.resetOn === 'short') {
-        return { ...r, current: r.max };
-      }
-      return r;
-    });
+    const updatedRes = restoreResources(effectiveClassResources, restType);
     const updated = {
       ...charData,
       isRaging: restType === 'long' ? false : charData.isRaging,
@@ -1625,8 +1562,8 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                         (charData.class || '').toLowerCase().includes('bárbaro');
     if (!isBarbarian) return;
 
-    const barbarianLevel = charData.level || 1;
-    const maxRages = getBarbarianMaxRages(barbarianLevel);
+    const barbarianLevel = barbarianLevelOf(charData);
+    const maxRages = getBarbarianMaxRages(barbarianLevel, sheetEdition);
     const rageDmg = getBarbarianRageDamageBonus(barbarianLevel);
     const nextRaging = !charData.isRaging;
 
@@ -1641,13 +1578,13 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
         max: maxRages,
         resetOn: 'long',
         description: isSpanish
-          ? `+${rageDmg} al daño cuerpo a cuerpo con FUE, ventaja en pruebas de Fuerza y resistencia a daño contundente, cortante y perforante.${barbarianLevel >= 20 ? ' (Furia ilimitada a Nivel 20)' : ''}`
-          : `+${rageDmg} melee STR damage, advantage on Strength checks/saves, and resistance to bludgeoning, piercing, and slashing damage.${barbarianLevel >= 20 ? ' (Unlimited Rage at Level 20)' : ''}`,
+          ? `+${rageDmg} al daño cuerpo a cuerpo con FUE, ventaja en pruebas de Fuerza y resistencia a daño contundente, cortante y perforante.${maxRages === 999 ? ' (Furia ilimitada a Nivel 20)' : ''}`
+          : `+${rageDmg} melee STR damage, advantage on Strength checks/saves, and resistance to bludgeoning, piercing, and slashing damage.${maxRages === 999 ? ' (Unlimited Rage at Level 20)' : ''}`,
       });
       rageResIndex = currentResources.length - 1;
     }
 
-    const currentAvailable = currentResources[rageResIndex].current;
+    const currentAvailable = Math.min(maxRages, currentResources[rageResIndex].current);
 
     if (nextRaging) {
       if (currentAvailable <= 0 && maxRages !== 999) {
@@ -1664,7 +1601,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       }
       const newCurrent = maxRages === 999 ? 999 : Math.max(0, currentAvailable - 1);
       currentResources[rageResIndex] = {
-        ...currentResources[rageResIndex],
+        ...currentResources[rageResIndex], max: maxRages, recoverAmount: sheetEdition === '5.5e' ? 1 : undefined,
         current: newCurrent,
       };
       const updated = {
@@ -1773,6 +1710,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       equippedItems: nextEquipped,
       notes: charData.notes,
       raceName: charData.race,
+      subrace: charData.subrace,
       strength: charData.stats.str,
       edition: sheetEdition,
       exhaustion: charData.exhaustion,
@@ -1851,6 +1789,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
         equippedItems: nextEquipped,
         notes: charData.notes,
         raceName: charData.race,
+        subrace: charData.subrace,
         strength: charData.stats.str,
         edition: sheetEdition,
         exhaustion: charData.exhaustion,
@@ -1926,6 +1865,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
       equippedItems: updatedEquipped,
       notes: charData.notes,
       raceName: charData.race,
+      subrace: charData.subrace,
       strength: charData.stats.str,
       edition: sheetEdition,
       exhaustion: charData.exhaustion,
@@ -2863,6 +2803,12 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                 <span className="font-fantasy font-bold text-[#4a361c] uppercase">
                   {isSpanish ? 'Agotamiento' : 'Exhaustion'}
                 </span>
+                {charData.exhaustion === 6 && <strong className="text-red-800">Muerte por agotamiento</strong>}
+                {sheetEdition === '5e' && (charData.exhaustion || 0) > 0 && (
+                  <span className="text-xs font-bold text-red-800">
+                    {['', 'Desventaja en pruebas', 'Velocidad a la mitad', 'Desventaja también en ataques y salvaciones', 'Máximo de PG a la mitad', 'Velocidad 0'][charData.exhaustion || 0]}
+                  </span>
+                )}
                 {sheetEdition === '5.5e' && (charData.exhaustion || 0) > 0 && (
                   <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300">
                     -{2 * (charData.exhaustion || 0)} D20 • -{5 * (charData.exhaustion || 0)} {isSpanish ? 'pies Vel.' : 'ft Speed'}
@@ -2965,7 +2911,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                             </span>
                             <span className="text-[9px] text-[#786450] block">
                               {isSpanish
-                                ? res.resetOn === 'short' ? 'Desc. Corto' : 'Desc. Largo'
+                                ? res.recoverAmount ? '+' + res.recoverAmount + ' corto / total largo' : res.resetOn === 'short' ? 'Desc. Corto' : 'Desc. Largo'
                                 : res.resetOn === 'short' ? 'Short Rest' : 'Long Rest'}
                             </span>
                           </div>
@@ -3521,7 +3467,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                 // Barbarian Rage damage bonus: applies to melee weapon attacks using Strength
                 const isBarbarian = (charData.class || '').toLowerCase().includes('barb') || (charData.class || '').toLowerCase().includes('bárbaro');
                 const isRaging = !!charData.isRaging;
-                const rageDmg = charData.level >= 16 ? 4 : charData.level >= 9 ? 3 : 2;
+                const rageDmg = getBarbarianRageDamageBonus(barbarianLevelOf(charData));
                 const isRangedWeapon = /arco|ballesta|crossbow|bow|cerbatana|honda|sling/i.test(att.name);
                 const appliesRage = isBarbarian && isRaging && !isRangedWeapon;
 
@@ -3980,11 +3926,11 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
                 const subLower = (charData.subclass || '').toLowerCase();
                 const strMod = getMod(charData.stats.str);
                 const barAttBonus = strMod + profBonus;
-                const barbarianLevel = charData.level || 1;
-                const maxRages = getBarbarianMaxRages(barbarianLevel);
+                const barbarianLevel = barbarianLevelOf(charData);
+                const maxRages = getBarbarianMaxRages(barbarianLevel, sheetEdition);
                 const rageDmg = getBarbarianRageDamageBonus(barbarianLevel);
                 const rageRes = effectiveClassResources.find((r) => r.id === 'res-furia');
-                const availableRages = rageRes !== undefined ? rageRes.current : maxRages;
+                const availableRages = rageRes !== undefined ? Math.min(maxRages, rageRes.current) : maxRages;
                 const isRaging = !!charData.isRaging;
                 const inUseRages = isRaging ? 1 : 0;
 
@@ -10631,7 +10577,7 @@ export const CustomizableCharacterSheetModal: React.FC<CustomizableCharacterShee
         <RestModal
           isOpen={isRestModalOpen}
           onClose={() => setIsRestModalOpen(false)}
-          character={charData}
+          character={{ ...charData, classResources: effectiveClassResources }}
           initialRestType={activeRestType}
           onConfirmRest={handleConfirmRest}
         />

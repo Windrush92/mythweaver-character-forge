@@ -1,3 +1,4 @@
+import { restoreResources } from '../utils/playRules';
 import React, { useState } from 'react';
 import { Character, Spell, CharacterSpellSlots, SpellSlotLevel, ClassResource } from '../types';
 import {
@@ -323,12 +324,7 @@ export const ClassSheetModal: React.FC<ClassSheetModalProps> = ({
   const handleConfirmRest = (result: RestResult) => {
     setIsRestModalOpen(false);
 
-    const restoredRes = classResources.map((r) => {
-      if (result.restType === 'long' || r.resetOn === 'short') {
-        return { ...r, current: r.max };
-      }
-      return r;
-    });
+    const restoredRes = restoreResources(classResources, result.restType, result.useSorcery);
     setClassResources(restoredRes);
 
     // If long rest or Warlock, restore spell slots
@@ -336,7 +332,7 @@ export const ClassSheetModal: React.FC<ClassSheetModalProps> = ({
     const isWarlockClass =
       character.class.toLowerCase().includes('bruj') ||
       character.class.toLowerCase().includes('warlock');
-    if ((result.restType === 'long' && isCaster) || isWarlockClass) {
+    if (result.restType === 'long' || (isWarlockClass && (character.multiclass?.length || 0) < 2)) {
       (Object.keys(updatedSlots) as Array<keyof CharacterSpellSlots>).forEach((k) => {
         updatedSlots[k] = { ...updatedSlots[k], used: 0 };
       });
@@ -345,6 +341,8 @@ export const ClassSheetModal: React.FC<ClassSheetModalProps> = ({
     const updatedChar: Character = {
       ...character,
       currentHp: result.newHp,
+      isRaging: false,
+      exhaustion: result.reduceExhaustion ? Math.max(0, (character.exhaustion || 0) - 1) : character.exhaustion,
       tempHp: result.restType === 'long' ? 0 : character.tempHp,
       usedHitDice: result.newUsedHitDice,
       classResources: restoredRes,

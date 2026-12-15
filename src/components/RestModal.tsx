@@ -1,3 +1,4 @@
+import { healFromDie, hitDiceRestored } from '../utils/playRules';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Character, ClassResource } from '../types';
 import { useLanguageStore } from '../hooks/useLanguageStore';
@@ -28,6 +29,8 @@ export interface RestResult {
   diceRolls?: number[];
   isFullHeal: boolean;
   openCantripFormulas?: boolean;
+  useSorcery?: boolean;
+  reduceExhaustion?: boolean;
 }
 
 export interface RestModalProps {
@@ -40,7 +43,7 @@ export interface RestModalProps {
 
 export function getClassHitDie(className: string): 6 | 8 | 10 | 12 {
   const c = (className || '').toLowerCase();
-  if (c.includes('bárbaro') || c.includes('barbarian')) return 12;
+  if (c.includes('bárbaro') || c.includes('barbaro') || c.includes('barbarian')) return 12;
   if (
     c.includes('guerrero') ||
     c.includes('fighter') ||
@@ -73,16 +76,25 @@ export const RestModal: React.FC<RestModalProps> = ({
   const { isSpanish } = useLanguageStore();
   const [restType, setRestType] = useState<'short' | 'long'>(initialRestType);
   const [rollMethod, setRollMethod] = useState<'virtual' | 'manual'>('virtual');
-  const [hitDiceToSpend, setHitDiceToSpend] = useState<number>(1);
+  const [hitDiceToSpend, setHitDiceToSpend] = useState<number>(0);
   const [virtualRolls, setVirtualRolls] = useState<number[]>([]);
   const [manualRolls, setManualRolls] = useState<number[]>([]);
   const [longRestMode, setLongRestMode] = useState<'full' | 'hit_dice'>('full');
   const [wantsCantripFormulas, setWantsCantripFormulas] = useState<boolean>(false);
 
+  const [useSorcery, setUseSorcery] = useState(false);
+  const [fed, setFed] = useState(true);
+  const points = character.classResources?.find(r => r.id === 'res-sorcery-pts');
+  const canRestoreSorcery = points && points.current < points.max &&
+    character.classResources?.some(r => r.id === 'res-restauracion-hechicera' && r.current > 0 && r.resetOn === 'long');
+
   // Sync initial type when opening
   useEffect(() => {
     if (isOpen) {
+      setFed(true);
+      setUseSorcery(false);
       setRestType(initialRestType);
+      setHitDiceToSpend(0);
       setVirtualRolls([]);
       setManualRolls([]);
       setWantsCantripFormulas(false);
@@ -103,8 +115,6 @@ export const RestModal: React.FC<RestModalProps> = ({
   useEffect(() => {
     if (hitDiceToSpend > availableHitDice) {
       setHitDiceToSpend(Math.max(0, availableHitDice));
-    } else if (hitDiceToSpend === 0 && availableHitDice > 0 && restType === 'short') {
-      setHitDiceToSpend(1);
     }
   }, [availableHitDice, hitDiceToSpend, restType]);
 
@@ -148,16 +158,16 @@ export const RestModal: React.FC<RestModalProps> = ({
     if (rollMethod === 'virtual') {
       if (virtualRolls.length === 0) return 0;
       virtualRolls.forEach((die) => {
-        total += Math.max(0, die + conMod);
+        total += healFromDie(die, conMod, character.edition);
       });
     } else {
       manualRolls.forEach((die) => {
         const val = Number(die) || 0;
-        total += Math.max(0, val + conMod);
+        total += healFromDie(val, conMod, character.edition);
       });
     }
     return total;
-  }, [hitDiceToSpend, rollMethod, virtualRolls, manualRolls, conMod]);
+  }, [hitDiceToSpend, rollMethod, virtualRolls, manualRolls, conMod, character.edition]);
 
   // Determine effective HP regain based on rest type and settings
   const { hpRegained, finalHp, isFullHeal } = useMemo(() => {
@@ -173,7 +183,7 @@ export const RestModal: React.FC<RestModalProps> = ({
     const healed = calculatedHitDiceHeal;
     const finalCalculated = Math.min(character.maxHp, character.currentHp + healed);
     return {
-      hpRegained: healed,
+      hpRegained: Math.max(0, finalCalculated - character.currentHp),
       finalHp: finalCalculated,
       isFullHeal: finalCalculated >= character.maxHp,
     };
@@ -182,8 +192,7 @@ export const RestModal: React.FC<RestModalProps> = ({
   // Hit dice recovery on long rest (5.5e recovers ALL Hit Dice; 5e recovers half of total, min 1)
   const is55e = character.edition === '5.5e';
   const longRestRegainedDice = useMemo(() => {
-    if (is55e) return totalHitDice;
-    return Math.max(1, Math.floor(totalHitDice / 2));
+    return hitDiceRestored(totalHitDice, character.edition);
   }, [totalHitDice, is55e]);
 
   const newUsedHitDice = useMemo(() => {
@@ -211,7 +220,7 @@ export const RestModal: React.FC<RestModalProps> = ({
   const rechargeableResources = useMemo(() => {
     const list = character.classResources || [];
     if (restType === 'short') {
-      return list.filter((r) => r.resetOn === 'short');
+      return list.filter((r) => r.resetOn === 'short' || (r.recoverAmount || 0) > 0);
     }
     return list;
   }, [character.classResources, restType]);
@@ -222,6 +231,8 @@ export const RestModal: React.FC<RestModalProps> = ({
       hitDiceSpent: restType === 'short' || longRestMode === 'hit_dice' ? hitDiceToSpend : 0,
       hpRegained,
       newHp: finalHp,
+      useSorcery: !!canRestoreSorcery && useSorcery && is55e,
+      reduceExhaustion: restType === 'long' && (is55e || fed),
       newUsedHitDice,
       rollMethod,
       diceRolls: rollMethod === 'virtual' ? virtualRolls : manualRolls,
@@ -353,7 +364,7 @@ export const RestModal: React.FC<RestModalProps> = ({
                 </span>
                 <p className="text-[11px] text-[#486b85] mt-0.5">
                   {longRestMode === 'full'
-                    ? 'Regla Oficial D&D 5e: Restaura el 100% de PG, todas las ranuras y la mitad de los dados de golpe.'
+                    ? (is55e ? '2024 · Recuperás los PG, espacios y todos los dados gastados.' : '2014 · Recuperás los PG, espacios y hasta la mitad del total de dados, con un mínimo de uno.')
                     : 'Regla de Mesa / Opcional: Eliges cuántos dados de golpe tirar para curarte en este descanso largo.'}
                 </p>
               </div>
@@ -560,7 +571,7 @@ export const RestModal: React.FC<RestModalProps> = ({
                       {/* Dice Cards Grid */}
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
                         {virtualRolls.map((val, idx) => {
-                          const dieTotal = Math.max(0, val + conMod);
+                          const dieTotal = healFromDie(val, conMod, character.edition);
                           return (
                             <div
                               key={idx}
@@ -621,7 +632,7 @@ export const RestModal: React.FC<RestModalProps> = ({
                               className="w-full text-center font-mono font-bold text-base bg-[#fcf9f2] border border-[#d6c4aa] rounded-md py-1 text-[#2c241b] focus:outline-none focus:border-[#8c672b]"
                             />
                             <div className="text-[10px] text-[#5c4a35] font-mono">
-                              + {conMod} CON = <strong className="text-emerald-700">{Math.max(0, val + conMod)} PG</strong>
+                              + {conMod} CON = <strong className="text-emerald-700">{healFromDie(val, conMod, character.edition)} PG</strong>
                             </div>
                           </div>
                         ))}
@@ -661,8 +672,22 @@ export const RestModal: React.FC<RestModalProps> = ({
                 </div>
               )}
 
+              {restType === 'short' && canRestoreSorcery && is55e && (
+                <label className="flex gap-2 p-2">
+                  <input type="checkbox" checked={useSorcery} onChange={e => setUseSorcery(e.target.checked)} />
+                  Usar Restauración Hechicera (+{Math.min(points.max - points.current, Math.floor(points.max / 2))} puntos, una vez por descanso largo)
+                </label>
+              )}
+              {restType === 'long' && !is55e && (character.exhaustion || 0) > 0 && (
+                <label className="flex gap-2 p-2">
+                  <input type="checkbox" checked={fed} onChange={e => setFed(e.target.checked)} />
+                  Comió y bebió lo suficiente para reducir el agotamiento (2014)
+                </label>
+              )}
+              {restType === 'long' && character.currentHp < 1 && <strong>Necesitás al menos 1 PG para iniciar un descanso largo.</strong>}
+              {(character.exhaustion || 0) >= 6 && <strong>El agotamiento de nivel 6 impide recuperar al personaje con un descanso.</strong>}
               {/* Exhaustion Recovery in Long Rest */}
-              {restType === 'long' && (character.exhaustion || 0) > 0 && (
+              {restType === 'long' && (is55e || fed) && (character.exhaustion || 0) > 0 && (
                 <div className="flex items-center gap-2 p-2 bg-[#faf6ee] rounded-lg border border-[#ebdcc7]">
                   <Check className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
@@ -770,6 +795,7 @@ export const RestModal: React.FC<RestModalProps> = ({
 
           <button
             type="button"
+            disabled={(restType === 'long' && character.currentHp < 1) || (character.exhaustion || 0) >= 6}
             onClick={handleConfirm}
             className="px-5 py-2.5 bg-gradient-to-r from-[#b88c32] to-[#8c672b] hover:from-[#cfa344] hover:to-[#a67a33] text-white text-xs font-fantasy font-bold rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer ring-2 ring-[#ffd56b]/40"
           >

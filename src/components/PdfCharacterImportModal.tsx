@@ -42,6 +42,7 @@ export const PdfCharacterImportModal: React.FC<PdfCharacterImportModalProps> = (
 
   const processPdf = async (fileOrBuffer: File | ArrayBuffer) => {
     setLoading(true);
+    setParsedChar(null);
     setError(null);
     try {
       const char = await parsePdfCharacterSheet(fileOrBuffer, campaignId);
@@ -50,7 +51,7 @@ export const PdfCharacterImportModal: React.FC<PdfCharacterImportModalProps> = (
       console.error('Error parseando PDF:', err);
       setError(
         isSpanish
-          ? 'No se pudo procesar el archivo PDF. Asegúrate de que sea una hoja de personaje válida.'
+          ? 'No se pudo leer la ficha. Usá un PDF editable con nombre y clase, o importá el respaldo JSON.'
           : 'Could not process PDF file. Please ensure it is a valid 5e character sheet.'
       );
     } finally {
@@ -100,8 +101,8 @@ export const PdfCharacterImportModal: React.FC<PdfCharacterImportModalProps> = (
               </h2>
               <p className="text-xs text-[#a69986]">
                 {isSpanish
-                  ? 'Importa directamente tus archivos PDF de 5e (editables o escaneados) y extrae sus estadísticas.'
-                  : 'Directly import your 5e PDF files (form-fillable or scanned) and automatically extract character stats.'}
+                  ? 'El PDF editable recupera algunos campos. Para restaurar la ficha completa extraé el JSON del ZIP e importalo desde «Importar JSON». No se admiten escaneos.'
+                  : 'Import a fillable PDF. For a full restore, extract the JSON file from the ZIP. Scans are not supported.'}
               </p>
             </div>
           </div>

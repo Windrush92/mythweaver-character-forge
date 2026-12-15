@@ -1,3 +1,4 @@
+import { barbarianLevelOf } from '../utils/playRules';
 import React, { useState } from 'react';
 import { Character, AbilityScores } from '../types';
 import { ArmorDef } from '../data/weaponsAndArmorData';
@@ -95,9 +96,9 @@ export const RulesInspectorModal: React.FC<RulesInspectorModalProps> = ({
     (subLower.includes('danza') || subLower.includes('dance')) &&
     (character.level || 1) >= 3;
 
-  const barbarianLevel = character.level || 1;
+  const barbarianLevel = barbarianLevelOf(character);
   const rageDmg = getBarbarianRageDamageBonus(barbarianLevel);
-  const maxRages = getBarbarianMaxRages(barbarianLevel);
+  const maxRages = getBarbarianMaxRages(barbarianLevel, edition);
 
   // AC Breakdown calculation
   let acFormulaTitle = 'Sin Armadura Estándar';

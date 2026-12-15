@@ -1,3 +1,4 @@
+import { conditionsFor, tacticsFor } from '../data/editionConditions';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useUserStore } from '../hooks/useUserStore';
 import { useLanguageStore } from '../hooks/useLanguageStore';
@@ -426,7 +427,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
   const [tacticalCategoryFilter, setTacticalCategoryFilter] = useState<string>('all');
 
   const filteredConditions = useMemo(() => {
-    return OFFICIAL_5E_CONDITIONS.filter((c) => {
+    return conditionsFor(edition).filter((c) => {
       if (!searchTerm.trim()) return true;
       const term = searchTerm.toLowerCase();
       return (
@@ -436,10 +437,10 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
         c.effects.some((e) => e.toLowerCase().includes(term))
       );
     });
-  }, [allWeapons, searchTerm]);
+  }, [edition, searchTerm]);
 
   const filteredTacticalRules = useMemo(() => {
-    return OFFICIAL_5E_TACTICAL_RULES.filter((r) => {
+    return tacticsFor(edition).filter((r) => {
       if (tacticalCategoryFilter !== 'all' && r.category !== tacticalCategoryFilter) return false;
       if (!searchTerm.trim()) return true;
       const term = searchTerm.toLowerCase();
@@ -449,7 +450,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
         r.details.some((d) => d.toLowerCase().includes(term))
       );
     });
-  }, [tacticalCategoryFilter, searchTerm]);
+  }, [edition, tacticalCategoryFilter, searchTerm]);
 
   // ---------------------------------------------------------------------------
   // 9. MAGIC ITEMS STATE
@@ -2335,7 +2336,7 @@ export const CompendiumView: React.FC<CompendiumViewProps> = ({
                             {condTitle}
                           </h4>
                           <span className="text-[10px] text-[#8c7b69] font-mono uppercase tracking-wider">
-                            {isSpanish ? `Estado Oficial 5e • ${cond.nameEn}` : 'Official 5e Condition'}
+                            {isSpanish ? `Estado ${edition} • ${cond.nameEn}` : 'Official 5e Condition'}
                           </span>
                         </div>
                         <span className="w-8 h-8 rounded-lg bg-[#a8423d]/10 text-[#a8423d] flex items-center justify-center shrink-0 border border-[#a8423d]/20">

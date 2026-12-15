@@ -13,7 +13,8 @@ export default defineConfig({
         manualChunks(id) {
           const norm = id.replace(/\\/g, '/');
           if (norm.includes('node_modules')) {
-            if (norm.includes('pdf-lib') || norm.includes('pdfjs-dist') || norm.includes('pdf-parse')) {
+            if (norm.includes('fflate')) return 'zip-export';
+            if (norm.includes('pdfjs-dist') || norm.includes('pdf-parse')) {
               return 'vendor-pdf';
             }
             if (norm.includes('react-dom') || norm.includes('/react/')) {

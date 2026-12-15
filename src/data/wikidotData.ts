@@ -1611,34 +1611,24 @@ export const WARLOCK_PACT_SLOTS_TABLE: Record<number, { count: number; slotLevel
   20: { count: 4, slotLevel: 5 },
 };
 
-/**
- * Calcula el nivel máximo de conjuro disponible para una clase y nivel dado
- */
+export const isThirdCaster = (subclass: string) =>
+  /caballero (arcano|sobrenatural)|eldritch[ -]knight|embaucador|brib[oó]n arcano|arcane[ -]trickster/i.test(subclass);
+
+export function slotCounts(name: string, level: number, edition: '5e' | '5.5e' = '5e', subclass = ''): Record<string, number> {
+  if (level < 1 || level > 20) return {};
+  const norm = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (/mago|wizard|hechicero|sorcerer|cler|dru|bard/.test(norm)) return FULL_CASTER_SLOTS_TABLE[level] || {};
+  if (/palad|explorador|ranger|artifice/.test(norm)) return getHalfCasterSlotsTable(norm.includes('artifice') ? '5.5e' : edition)[level] || {};
+  if (/brujo|warlock/.test(norm)) {
+    const pact = WARLOCK_PACT_SLOTS_TABLE[level];
+    return { ['lvl' + pact.slotLevel]: pact.count };
+  }
+  if (level >= 3 && (isThirdCaster(subclass) || isThirdCaster(norm))) return FULL_CASTER_SLOTS_TABLE[Math.ceil(level / 3)] || {};
+  return {};
+}
+
 export function getMaxSpellLevelForClass(className: string, level: number, edition: '5e' | '5.5e' = '5e'): number {
-  const norm = className.toLowerCase();
-  if (norm.includes('mago') || norm.includes('wizard') ||
-      norm.includes('hechicero') || norm.includes('sorcerer') ||
-      norm.includes('cler') || norm.includes('dru') || norm.includes('bard')) {
-    return Math.min(9, Math.ceil(level / 2));
-  }
-  if (norm.includes('artifice') || norm.includes('artífice')) {
-    return Math.min(5, Math.max(1, Math.ceil(level / 4)));
-  }
-  if (norm.includes('palad') || norm.includes('explorador') || norm.includes('ranger')) {
-    if (edition !== '5.5e' && level < 2) return 0;
-    return Math.min(5, Math.ceil(level / 4));
-  }
-  if (norm.includes('brujo') || norm.includes('warlock')) {
-    return Math.min(5, Math.ceil(level / 2));
-  }
-  if (norm.includes('caballero arcano') || norm.includes('embaucador')) {
-    if (level < 3) return 0;
-    if (level < 7) return 1;
-    if (level < 13) return 2;
-    if (level < 19) return 3;
-    return 4;
-  }
-  return 0;
+  return Math.max(0, ...Object.entries(slotCounts(className, level, edition)).map(([key, count]) => count ? Number(key.slice(3)) : 0));
 }
 
 /**
@@ -1653,7 +1643,7 @@ export function getClassSubclassLevel(cls?: WikidotClass | string, edition: '5e'
   if (typeof cls === 'object' && typeof cls.subclassUnlockLevel === 'number') {
     return cls.subclassUnlockLevel;
   }
-  const id = typeof cls === 'string' ? cls.toLowerCase() : cls.id?.toLowerCase() || '';
+  const id = (typeof cls === 'string' ? cls : cls.id || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (
     id.includes('cler') ||
     id.includes('brujo') ||

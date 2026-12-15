@@ -1,3 +1,4 @@
+import { barbarianLevelOf } from '../utils/playRules';
 import React from 'react';
 import { Character, Campaign } from '../types';
 import { formatModifier } from '../utils/crCalculator';
@@ -43,7 +44,7 @@ interface PathfinderGothicCardProps {
   onOpenGrimoire?: (char: Character) => void;
   onUpdateCharacter?: (char: Character) => void;
   setLevelUpCharacter: (char: Character) => void;
-  handleExportPdf: (char: Character) => void;
+  handleExportPdf: (char: Character, backup?: boolean) => void;
   handleExportJson: (char: Character) => void;
   quickDamageId: string | null;
   setQuickDamageId: (id: string | null) => void;
@@ -106,12 +107,12 @@ export const PathfinderGothicCard: React.FC<PathfinderGothicCardProps> = ({
   const spellCount = char.spells?.length || 0;
   const isCaster = isSpellcasterClass(char.class);
   const classLower = char.class.toLowerCase();
-  const isBarbarian = classLower.includes('barb') || classLower.includes('bárbaro');
-  const barbarianLevel = char.level || 1;
-  const maxRages = isBarbarian ? getBarbarianMaxRages(barbarianLevel) : 0;
+  const isBarbarian = barbarianLevelOf(char) > 0;
+  const barbarianLevel = barbarianLevelOf(char);
+  const maxRages = isBarbarian ? getBarbarianMaxRages(barbarianLevel, char.edition) : 0;
   const rageDmg = isBarbarian ? getBarbarianRageDamageBonus(barbarianLevel) : 0;
   const rageRes = isBarbarian ? char.classResources?.find((r) => r.id === 'res-furia') : undefined;
-  const availableRages = rageRes !== undefined ? rageRes.current : maxRages;
+  const availableRages = rageRes !== undefined ? Math.min(maxRages, rageRes.current) : maxRages;
   const isRaging = !!char.isRaging;
 
   const isPugilist = classLower.includes('pugilist') || classLower.includes('boxead') || classLower.includes('boxer');
@@ -323,6 +324,9 @@ export const PathfinderGothicCard: React.FC<PathfinderGothicCardProps> = ({
                         >
                           <FileDown className="w-3.5 h-3.5" />
                         </button>
+                        <button type="button" title="ZIP con PDF y respaldo JSON de la partida (incluye notas privadas)"
+                          onClick={() => handleExportPdf(char, true)} disabled={exportingCharId === char.id}
+                          className="px-1 text-[10px] font-bold rounded hover:bg-[#8c5e31]/15 disabled:opacity-30">ZIP</button>
                         <button
                           onClick={() => handleExportJson(char)}
                           className="p-1 hover:text-[#321c40] hover:bg-[#8c5e31]/15 rounded transition cursor-pointer"

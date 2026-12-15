@@ -1,3 +1,5 @@
+import { adjustHealth, barbarianLevelOf } from './utils/playRules';
+import { downloadJson, importData } from './utils/characterLibrary';
 import React, { useState, useRef, useMemo } from 'react';
 import { Character } from './types';
 import { useCharacterStore } from './hooks/useCharacterStore';
@@ -7,7 +9,7 @@ import { CustomizableCharacterSheetModal } from './components/CustomizableCharac
 import { LevelUpModal } from './components/LevelUpModal';
 import { GrimoireModal } from './components/GrimoireModal';
 import { PdfCharacterImportModal } from './components/PdfCharacterImportModal';
-import { CompendiumView } from './components/CompendiumView';
+const CompendiumView = React.lazy(async () => ({ default: (await import('./components/CompendiumView')).CompendiumView }));
 import { EquipmentBuilderModal } from './components/EquipmentBuilderModal';
 import { PathfinderGothicCard } from './components/PathfinderGothicCard';
 import { ThemedNotificationModal, ThemedModalType } from './components/ThemedNotificationModal';
@@ -31,7 +33,7 @@ import {
 
 export default function App() {
   const {
-    characters,
+    characters, failure, pending, remote, downloadCopy, notice, exportCatalog, importCatalog,
     saveCharacter,
     deleteCharacter,
     duplicateCharacter,
@@ -137,10 +139,11 @@ export default function App() {
     setGrimoireCharacter(char);
   };
 
-  const handleExportPdf = async (char: Character) => {
+  const handleExportPdf = async (char: Character, backup = false) => {
+    if (backup && !window.confirm('El ZIP incluirá el PDF y un JSON de toda la ficha, incluidas notas, imagen y datos privados. Para restaurar, extraé e importá el JSON. Compartilo solo con personas de confianza. ¿Continuar?')) return;
     setExportingPdfId(char.id);
     try {
-      await exportCharacterToOfficialPdf(char);
+      await exportCharacterToOfficialPdf(char, undefined, backup);
     } catch (e) {
       console.error('Error exportando PDF oficial:', e);
       setThemedAlert({
@@ -148,7 +151,7 @@ export default function App() {
         title: isSpanish ? 'Error de Exportación' : 'Export Error',
         subtitle: isSpanish ? 'Hoja de Personaje Oficial D&D 5e' : 'Official D&D 5e Character Sheet',
         type: 'danger',
-        message: isSpanish ? 'Hubo un error al generar la hoja oficial en PDF. Por favor revisa los datos del héroe.' : 'There was an error generating the official PDF sheet. Please check the hero data.',
+        message: isSpanish ? 'No se pudo generar el PDF. Verificá que la app esté actualizada y la plantilla disponible. Podés conservar la ficha exportando el JSON.' : 'There was an error generating the official PDF sheet. Please check the hero data.',
       });
     } finally {
       setExportingPdfId(null);
@@ -158,12 +161,9 @@ export default function App() {
   const handleUpdateHp = (id: string, newHp: number, tempHp?: number) => {
     const char = characters.find((c) => c.id === id);
     if (!char) return;
-    const clampedHp = Math.max(0, Math.min(char.maxHp || 10, newHp));
-    saveCharacter({
-      ...char,
-      currentHp: clampedHp,
-      tempHp: tempHp !== undefined ? tempHp : char.tempHp,
-    });
+    saveCharacter(tempHp === undefined
+      ? adjustHealth(char, newHp - char.currentHp)
+      : { ...char, currentHp: Math.min(char.maxHp, Math.max(0, newHp)), tempHp });
   };
 
   const applyQuickAdjustment = (char: Character, isDamage: boolean) => {
@@ -178,10 +178,10 @@ export default function App() {
   const handleToggleBarbarianRage = (char: Character) => {
     const isBarbarian =
       char.class.toLowerCase().includes('barb') || char.class.toLowerCase().includes('bárbaro');
-    if (!isBarbarian) return;
+    if (!barbarianLevelOf(char)) return;
 
-    const barbarianLevel = char.level || 1;
-    const maxRages = getBarbarianMaxRages(barbarianLevel);
+    const barbarianLevel = barbarianLevelOf(char);
+    const maxRages = getBarbarianMaxRages(barbarianLevel, char.edition);
     const rageDmg = getBarbarianRageDamageBonus(barbarianLevel);
 
     const currentResources = [...(char.classResources || [])];
@@ -195,13 +195,13 @@ export default function App() {
         max: maxRages,
         resetOn: 'long',
         description: `+${rageDmg} al daño cuerpo a cuerpo con FUE, ventaja en pruebas de Fuerza y resistencia a daño contundente, cortante y perforante.${
-          barbarianLevel >= 20 ? ' (Furia ilimitada a Nivel 20)' : ''
+          maxRages === 999 ? ' (Furia ilimitada a Nivel 20)' : ''
         }`,
       });
       rageResIndex = currentResources.length - 1;
     }
 
-    const currentAvailable = currentResources[rageResIndex].current;
+    const currentAvailable = Math.min(maxRages, currentResources[rageResIndex].current);
     const nextRaging = !char.isRaging;
 
     if (nextRaging) {
@@ -219,7 +219,7 @@ export default function App() {
       }
       const newCurrent = maxRages === 999 ? 999 : Math.max(0, currentAvailable - 1);
       currentResources[rageResIndex] = {
-        ...currentResources[rageResIndex],
+        ...currentResources[rageResIndex], max: maxRages, recoverAmount: char.edition === '5.5e' ? 1 : undefined,
         current: newCurrent,
       };
       saveCharacter({
@@ -255,43 +255,25 @@ export default function App() {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onerror = () => setThemedAlert({ isOpen: true, type: 'danger', title: 'Error de lectura', message: 'No se pudo abrir el archivo.' });
+    reader.onload = async (event) => {
       try {
-        const content = event.target?.result as string;
-        const parsed = JSON.parse(content);
-        if (Array.isArray(parsed)) {
-          importCharacters(parsed);
-          setThemedAlert({
-            isOpen: true,
-            title: isSpanish ? 'Importación Exitosa' : 'Import Successful',
-            subtitle: isSpanish ? 'Respaldo Restaurado' : 'Backup Restored',
-            type: 'success',
-            message: isSpanish
-              ? `Se han importado correctamente ${parsed.length} personajes.`
-              : `Successfully imported ${parsed.length} characters.`,
-          });
-        } else if (parsed && typeof parsed === 'object') {
-          saveCharacter(parsed as Character);
-          setThemedAlert({
-            isOpen: true,
-            title: isSpanish ? 'Héroe Importado' : 'Hero Imported',
-            subtitle: parsed.name || (isSpanish ? 'Nuevo Aventurero' : 'New Adventurer'),
-            type: 'success',
-            message: isSpanish
-              ? `¡${parsed.name || 'El personaje'} ha sido importado con éxito!`
-              : `${parsed.name || 'The character'} has been imported successfully!`,
-          });
+        const input = JSON.parse(String(event.target?.result));
+        if (input?.format === 'mythweaver-equipment-v1') {
+          importCatalog(input);
+          setThemedAlert({ isOpen: true, type: 'success', title: 'Equipo importado', message: 'Se agregó el equipo al catálogo sin reemplazar el existente.' });
+          return;
         }
-      } catch (err) {
-        console.error('Error importando JSON:', err);
+        const parsed = importData(input);
+        if (!(await importCharacters(parsed))) return;
         setThemedAlert({
-          isOpen: true,
-          title: isSpanish ? 'Error de Lectura' : 'Read Error',
-          subtitle: isSpanish ? 'Archivo JSON Inválido' : 'Invalid JSON File',
-          type: 'danger',
-          message: isSpanish
-            ? 'El archivo seleccionado no tiene un formato JSON válido de MythWeaver.'
-            : 'The selected file is not a valid MythWeaver JSON format.',
+          isOpen: true, title: 'Importación exitosa', type: 'success',
+          message: 'Fichas guardadas: ' + parsed.length + '. Los ID repetidos se importan como copias independientes.',
+        });
+      } catch (err) {
+        setThemedAlert({
+          isOpen: true, title: 'No se importaron personajes', type: 'danger',
+          message: err instanceof SyntaxError ? 'El JSON está dañado o incompleto.' : String(err),
         });
       } finally {
         if (jsonFileInputRef.current) {
@@ -304,7 +286,7 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen text-[#f4ecd8] flex flex-col font-sans select-none selection:bg-[#b88c32] selection:text-[#fdfaf3]"
+      className="min-h-screen max-w-full overflow-x-clip text-[#f4ecd8] flex flex-col font-sans select-none selection:bg-[#b88c32] selection:text-[#fdfaf3]"
       style={{
         backgroundImage:
           'linear-gradient(rgba(20, 12, 7, 0.30), rgba(20, 12, 7, 0.30)), url(./assets/backgrounds/bg_mahogany_table.jpg)',
@@ -312,11 +294,13 @@ export default function App() {
         backgroundAttachment: 'fixed',
         backgroundSize: '700px auto',
         backgroundColor: '#1b1008',
-      }}
+        '--mw-parchment': "url('" + new URL('./assets/ui/parchment_clean_texture.png', document.baseURI).href + "')",
+      } as React.CSSProperties}
     >
       {/* ========================================================= */}
       {/* TOP CONSOLE HEADER (Antique Wood & Sculpted Assets)        */}
       {/* ========================================================= */}
+      {remote && <div role="status" className="p-2 bg-[#ffdb8b] text-[#261107] text-center text-sm">Hay cambios en otra pestaña. Terminá de guardar y recargá para verlos. En caso de conflicto, descargá tu versión antes de recargar.</div>}
       <header
         className="sticky top-0 z-40 border-t-[3px] border-[#4a3d31] border-b border-[#8c672b]/70 shadow-2xl text-[#f5eee2]"
         style={{
@@ -365,7 +349,7 @@ export default function App() {
                   Mythweaver
                 </span>
                 <span className="text-[11px] sm:text-xs font-fantasy tracking-[0.25em] text-[#a89279] uppercase mt-1">
-                  {isSpanish ? 'Forja de Héroes 5e' : 'Hero Forge 5e'} <span className="text-[#ffd56b] font-semibold lowercase">v2.5 • Standalone</span>
+                  {isSpanish ? 'Forja de Héroes 5e' : 'Hero Forge 5e'} <span className="text-[#ffd56b] font-semibold lowercase">v2.6.0 • Standalone</span>
                 </span>
               </div>
             </div>
@@ -687,6 +671,7 @@ export default function App() {
           /* COMPENDIUM 5E & EQUIPMENT FORGE                           */
           /* ========================================================= */
           <div className="space-y-4">
+            <React.Suspense fallback={<p role="status">Abriendo el compendio…</p>}>
             <CompendiumView
               customWeapons={customWeapons}
               customArmors={customArmors}
@@ -698,6 +683,7 @@ export default function App() {
               onDeleteCustomWeapon={deleteCustomWeapon}
               onDeleteCustomArmor={deleteCustomArmor}
             />
+            </React.Suspense>
           </div>
         )}
       </main>
@@ -729,6 +715,31 @@ export default function App() {
       {/* ========================================================= */}
       {/* MODALS                                                    */}
       {/* ========================================================= */}
+
+      {failure && (
+        <div className="fixed inset-0 bg-black/85 flex items-center justify-center p-4" style={{ zIndex: 2147483647 }} role="alertdialog" aria-modal="true" aria-label="Guardado bloqueado">
+          <div className="rounded-xl max-w-lg p-6 space-y-4 border border-[#d6a759] bg-[#29170e]">
+            <h2 className="font-bold text-xl text-[#ffdc97]">No se guardaron cambios</h2>
+            <p>{failure.message}</p>
+            {failure.raw != null && <button className="bg-[#f4c669] text-black px-4 py-2 font-bold rounded" onClick={() => downloadJson('mythweaver-recuperacion-' + Date.now(), failure.raw!)}>Descargar datos para recuperar</button>}
+            <p className="text-sm">Guardá la descarga antes de volver a cargar la aplicación. Recargar descarta los cambios sin guardar.</p>
+            <button className="underline mr-4" onClick={() => downloadCopy('previous')}>Copia anterior</button>
+            <button className="underline mr-4" onClick={() => downloadCopy('original')}>Primera copia</button>
+            <button className="underline" onClick={() => window.location.reload()}>Recargar</button>
+            {notice && <p role="status">{notice}</p>}
+          </div>
+        </div>
+      )}
+      {pending > 0 && !failure && <div role="status" className="fixed bottom-2 right-2 bg-black text-white px-3 py-2 rounded" style={{ zIndex: 999999 }}>Guardando…</div>}
+
+      <details className="mx-auto px-4 pb-5 text-sm text-[#ffda97]">
+        <summary className="cursor-pointer">Copias de seguridad locales</summary>
+        <p className="my-2">Antes de modificar una colección existente guardamos dos puntos de recuperación en este navegador. Conservá también una copia externa.</p>
+        <button className="underline mr-5" onClick={exportCatalog}>Exportar catálogo de equipo (JSON)</button>
+        <button className="underline mr-5" onClick={() => downloadCopy('previous')}>Antes del último cambio</button>
+        <button className="underline" onClick={() => downloadCopy('original')}>Primera copia automática</button>
+        {notice && <p role="status">{notice}</p>}
+      </details>
 
       {/* 1. Character Creator 9-Step Modal (with Quebracho wood desk & clamped bookmarks) */}
       {characterCreatorModalOpen && (
@@ -797,8 +808,8 @@ export default function App() {
         <PdfCharacterImportModal
           campaignId="standalone"
           onClose={() => setPdfImportModalOpen(false)}
-          onImportCharacter={(imported: Character) => {
-            saveCharacter(imported);
+          onImportCharacter={async (imported: Character) => {
+            if (!(await importCharacters([imported]))) return;
             setPdfImportModalOpen(false);
             setThemedAlert({
               isOpen: true,

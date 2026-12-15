@@ -1,12 +1,13 @@
 {
   "name": "mythweaver-character-forge",
   "description": "MythWeaver: Forja de Héroes 5e - Standalone D&D 5e Character Builder & Sheet Manager",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "author": "Windrush92",
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
+    "test": "node tests/rules.cjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
@@ -39,6 +40,7 @@
   "dependencies": {
     "clsx": "^2.1.1",
     "driver.js": "^1.9.0",
+    "fflate": "0.8.2",
     "lucide-react": "^1.52.0",
     "pdf-lib": "^1.17.1",
     "pdf-parse": "^2.4.5",

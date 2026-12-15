@@ -1,3 +1,4 @@
+import { slotCounts, isThirdCaster } from '../data/wikidotData';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Character, AbilityScores, Spell, CharacterSpellSlots, MulticlassEntry, ClassResource, CharacterFeatEntry } from '../types';
 import {
@@ -373,7 +374,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
   const effectiveSubName = selectedSubclass || existingEntry?.subclass || '';
   const isThirdCasterSub =
     newClassLevel >= 3 &&
-    ['sobrenatural', 'arcano', 'eldritch', 'trickster'].some((k) => effectiveSubName.toLowerCase().includes(k));
+    isThirdCaster(effectiveSubName);
   const isCaster = useMemo(
     () => isSpellcasterClass(classObj.name) || isThirdCasterSub,
     [classObj.name, isThirdCasterSub]
@@ -628,63 +629,12 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       return calculateMulticlassSpellSlots(projectedMulticlass, charEdition).slots;
     }
     if (!isCaster) return character.spellSlots || {};
-    const className = activeClassName.toLowerCase();
-
-    const existing = character.spellSlots || {};
-    const keys: (keyof CharacterSpellSlots)[] = [
-      'lvl1',
-      'lvl2',
-      'lvl3',
-      'lvl4',
-      'lvl5',
-      'lvl6',
-      'lvl7',
-      'lvl8',
-      'lvl9',
-    ];
-    const result: Partial<CharacterSpellSlots> = {};
-
-    if (className.includes('brujo') || className.includes('warlock')) {
-      const pact = WARLOCK_PACT_SLOTS_TABLE[newClassLevel] || WARLOCK_PACT_SLOTS_TABLE[1];
-      keys.forEach((k, idx) => {
-        const slotLevel = idx + 1;
-        const maxSlots = slotLevel === pact.slotLevel ? pact.count : 0;
-        result[k] = {
-          max: maxSlots,
-          used: Math.min(existing[k]?.used || 0, maxSlots),
-        };
-      });
-      return result;
-    }
-
-    let slotDict: Record<string, number> = {};
-    if (
-      ['mago', 'hechicero', 'clerigo', 'clérigo', 'druida', 'bardo'].some((c) =>
-        className.includes(c)
-      )
-    ) {
-      slotDict = FULL_CASTER_SLOTS_TABLE[newClassLevel] || FULL_CASTER_SLOTS_TABLE[1] || {};
-    } else if (
-      ['paladin', 'paladín', 'explorador', 'ranger', 'artifice', 'artífice'].some((c) => className.includes(c))
-    ) {
-      const halfTable = getHalfCasterSlotsTable(charEdition);
-      slotDict = halfTable[newClassLevel] || halfTable[1] || {};
-    } else if (isThirdCasterSub) {
-      const thirdLv = Math.ceil(newClassLevel / 3);
-      slotDict = FULL_CASTER_SLOTS_TABLE[thirdLv] || {};
-    }
-
-    keys.forEach((k) => {
-      const maxSlots = slotDict[k] || 0;
-      const currentUsed = existing[k]?.used || 0;
-      result[k] = {
-        max: maxSlots,
-        used: Math.min(currentUsed, maxSlots),
-      };
-    });
-
-    return result;
-  }, [projectedMulticlass, isCaster, isThirdCasterSub, activeClassName, newClassLevel, character.spellSlots, charEdition]);
+    const slots = slotCounts(activeClassName, newClassLevel, charEdition, effectiveSubName);
+    return Object.fromEntries(Object.entries(slots).map(([k, max]) => {
+      const used = character.spellSlots?.[k as keyof CharacterSpellSlots]?.used || 0;
+      return [k, { max, used: Math.min(max, used) }];
+    }));
+  }, [projectedMulticlass, isCaster, effectiveSubName, activeClassName, newClassLevel, character.spellSlots, charEdition]);
 
   // Max spell level accessible at new level
   const maxSpellLvl = useMemo(() => {
@@ -785,6 +735,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       equippedItems: character.equippedItems || character.inventory || [],
       notes: character.notes,
       raceName: character.race,
+      subrace: character.subrace,
       strength: character.stats.str,
       edition: charEdition,
       exhaustion: character.exhaustion,
@@ -801,6 +752,7 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
       equippedItems: character.equippedItems || character.inventory || [],
       notes: character.notes,
       raceName: character.race,
+      subrace: character.subrace,
       strength: character.stats.str,
       edition: charEdition,
       exhaustion: character.exhaustion,
@@ -1469,6 +1421,10 @@ export const LevelUpModal: React.FC<LevelUpModalProps> = ({
     let finalSpellSlots = character.spellSlots;
     if (updatedMulticlass.length > 1) {
       finalSpellSlots = calculateMulticlassSpellSlots(updatedMulticlass, charEdition).slots;
+      for (const key of Object.keys(finalSpellSlots) as (keyof CharacterSpellSlots)[]) {
+        const slot = finalSpellSlots[key]!;
+        slot.used = Math.min(slot.max, character.spellSlots?.[key]?.used || 0);
+      }
     } else if (isCaster) {
       finalSpellSlots = calculatedNewSpellSlots;
     }

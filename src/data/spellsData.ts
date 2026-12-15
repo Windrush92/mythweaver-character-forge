@@ -14415,7 +14415,7 @@ export function getSpellcastingLimits(
   } else {
     // Subclases 1/3 lanzadoras: Caballero Sobrenatural / Caballero Arcano & Bribón Arcano
     const isArcaneTrickster =
-      c.includes('bribón') || c.includes('bribon') || c.includes('trickster') || c.includes('pícaro') || c.includes('picaro') || c.includes('rogue');
+      c.includes('embaucador') || c.includes('bribón') || c.includes('bribon') || c.includes('trickster') || c.includes('pícaro') || c.includes('picaro') || c.includes('rogue');
     const thirdKnownOrPrepTable = [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13];
     abilityUsed = 'int';
     casterType = edition === '5.5e' ? 'prepared' : 'known';

@@ -5,11 +5,11 @@ const PLAYER_NAME_STORAGE_KEY = 'mythweaver_standalone_player_name';
 
 export function useUserStore() {
   const [username, setUsername] = useState<string>(() => {
-    return localStorage.getItem(PLAYER_NAME_STORAGE_KEY) || 'Aventurero';
+    try { return localStorage.getItem(PLAYER_NAME_STORAGE_KEY) || 'Aventurero'; } catch { return 'Aventurero'; }
   });
 
   useEffect(() => {
-    localStorage.setItem(PLAYER_NAME_STORAGE_KEY, username);
+    try { localStorage.setItem(PLAYER_NAME_STORAGE_KEY, username); } catch { /* Nonessential preference */ }
   }, [username]);
 
   const currentUser: AppUser = {
